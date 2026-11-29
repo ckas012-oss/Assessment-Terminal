@@ -13,7 +13,9 @@ import {
   KeyRound,
   ArrowLeft,
   UserCheck,
-  UserPlus
+  UserPlus,
+  Radio,
+  ShieldAlert
 } from 'lucide-react';
 import { InstructorSession } from '../types';
 
@@ -25,6 +27,9 @@ interface HeaderProps {
   currentTestCode?: string;
   isExamInProgress?: boolean;
   isLocked?: boolean;
+  activeExamineeCount?: number;
+  unacknowledgedAlertCount?: number;
+  onOpenLiveMonitor?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -34,7 +39,10 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   currentTestCode,
   isExamInProgress = false,
-  isLocked = false
+  isLocked = false,
+  activeExamineeCount = 0,
+  unacknowledgedAlertCount = 0,
+  onOpenLiveMonitor
 }) => {
   const isCadetAssessment = currentPage === 'assessment';
 
@@ -180,6 +188,29 @@ export const Header: React.FC<HeaderProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>PROCTORING ACTIVE</span>
               </div>
+            ) : instructorSession.isAuthenticated && onOpenLiveMonitor ? (
+              <button
+                type="button"
+                onClick={onOpenLiveMonitor}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded border font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  unacknowledgedAlertCount > 0
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400 shadow-sm'
+                    : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                }`}
+                title="Open Real-Time Assessment Monitor"
+              >
+                {unacknowledgedAlertCount > 0 ? (
+                  <ShieldAlert className="w-3.5 h-3.5 animate-pulse" />
+                ) : (
+                  <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                )}
+                <span className="hidden sm:inline">Live Monitor</span>
+                <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">
+                  {unacknowledgedAlertCount > 0
+                    ? `${unacknowledgedAlertCount} Alert${unacknowledgedAlertCount > 1 ? 's' : ''}`
+                    : `${activeExamineeCount} Live`}
+                </span>
+              </button>
             ) : (
               <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-full text-[11px] font-bold uppercase tracking-wide">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>

@@ -89,9 +89,12 @@ async function testConnection(db: Firestore) {
 export function getClientDb(): Firestore | null {
   if (clientDb) return clientDb;
   try {
-    const app = getFirebaseApp();
     const databaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
-    clientDb = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+    if (!databaseId) {
+      return null;
+    }
+    const app = getFirebaseApp();
+    clientDb = getFirestore(app, databaseId);
     void testConnection(clientDb);
     return clientDb;
   } catch (err) {

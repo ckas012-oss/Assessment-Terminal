@@ -34,6 +34,7 @@ import { AssessmentTest, Question, CadetSubmission, ViolationRecord, sortQuestio
 import { assessmentApi } from '../services/api';
 import { sampleTests } from '../data/sampleTests';
 import { MathRenderer } from '../components/MathRenderer';
+import { CadetProctorClient } from '../services/proctoringSocket';
 
 interface AssessmentPortalProps {
   initialTestIdOrCode?: string;
@@ -118,8 +119,64 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const isSubmittingRef = useRef<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [autoSubmittingReason, setAutoSubmittingReason] = useState<string | null>(null);
+  const [instructorWarningBanner, setInstructorWarningBanner] = useState<{
+    message: string;
+    instructorName: string;
+    timestamp: string;
+  } | null>(null);
 
   const startTimeRef = useRef<string>('');
+  const proctorClientRef = useRef<CadetProctorClient | null>(null);
+  const proctorSessionIdRef = useRef<string>('');
+  const lastViolationRef = useRef<ViolationRecord | null>(null);
+  const responsesRef = useRef<Record<string, string>>(responses);
+  const currentQuestionIndexRef = useRef<number>(currentQuestionIndex);
+  const timeRemainingRef = useRef<number>(timeRemainingSeconds);
+  const isFullscreenRef = useRef<boolean>(isFullscreen);
+  const triggerAutoSubmissionRef = useRef<(strikes: number, reason?: string) => void>(() => {});
+
+  responsesRef.current = responses;
+  currentQuestionIndexRef.current = currentQuestionIndex;
+  timeRemainingRef.current = timeRemainingSeconds;
+  isFullscreenRef.current = isFullscreen;
+
+  // Cleanup proctoring WebSocket on unmount
+  useEffect(() => {
+    return () => {
+      proctorClientRef.current?.disconnect();
+      proctorClientRef.current = null;
+    };
+  }, []);
+
+  // Push live progress updates to instructor monitor when answers, question, or fullscreen state changes
+  useEffect(() => {
+    if (!examStarted || examSubmitted || !proctorClientRef.current || !proctorSessionIdRef.current) return;
+    const answered = Object.keys(responses).filter(k => (responses[k] || '').trim().length > 0).length;
+    proctorClientRef.current.sendProgress({
+      sessionId: proctorSessionIdRef.current,
+      answeredCount: answered,
+      currentQuestionIndex,
+      timeRemainingSeconds: timeRemainingRef.current,
+      isFullscreen,
+    });
+  }, [examStarted, examSubmitted, responses, currentQuestionIndex, isFullscreen]);
+
+  // 10-second live heartbeat for remaining time and presence awareness
+  useEffect(() => {
+    if (!examStarted || examSubmitted) return;
+    const hb = setInterval(() => {
+      if (!proctorClientRef.current || !proctorSessionIdRef.current) return;
+      const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
+      proctorClientRef.current.sendProgress({
+        sessionId: proctorSessionIdRef.current,
+        answeredCount: answered,
+        currentQuestionIndex: currentQuestionIndexRef.current,
+        timeRemainingSeconds: timeRemainingRef.current,
+        isFullscreen: isFullscreenRef.current,
+      });
+    }, 10000);
+    return () => clearInterval(hb);
+  }, [examStarted, examSubmitted]);
 
   // Load Test and all active tests from Server or Initial Props
   useEffect(() => {
@@ -422,6 +479,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       type,
       description
     };
+    lastViolationRef.current = record;
     violationLogRef.current.push(record);
     setViolationLog(prev => [...prev, record]);
   };
@@ -434,6 +492,33 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setViolationCount(nextCount);
 
     const threshold = test?.lockdownStrictness === 'moderate' ? 5 : test?.lockdownStrictness === 'relaxed' ? 99 : 3;
+
+    // Immediately broadcast real-time violation alert to proctoring instructor
+    if (test && proctorSessionIdRef.current) {
+      const latestRecord = lastViolationRef.current;
+      const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
+      proctorClientRef.current?.sendViolation({
+        alertId: `alert-${proctorSessionIdRef.current}-${nextCount}-${Date.now()}`,
+        sessionId: proctorSessionIdRef.current,
+        testId: test.id,
+        testTitle: test.title,
+        accessCode: test.accessCode,
+        instructorId: test.instructorId,
+        cadetName: cadetName || 'Cadet',
+        cadetId: cadetId || 'N/A',
+        section: section || 'General',
+        violationType: latestRecord?.type || 'tab_switch',
+        description: latestRecord?.description || message,
+        strikeCount: nextCount,
+        maxViolations: threshold,
+        answeredCount: answered,
+        totalQuestions: test.questions.length,
+        currentQuestionIndex: currentQuestionIndexRef.current,
+        timeRemainingSeconds: timeRemainingRef.current,
+        isFullscreen: isFullscreenRef.current,
+        timestamp: latestRecord?.timestamp || new Date().toISOString(),
+      });
+    }
 
     if (nextCount >= threshold) {
       // Enforce automatic submission immediately
@@ -499,7 +584,46 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setViolationLog([]);
 
     await enterFullscreen();
-    startTimeRef.current = new Date().toISOString();
+    const startedIso = new Date().toISOString();
+    startTimeRef.current = startedIso;
+    setInstructorWarningBanner(null);
+
+    if (test) {
+      const sessionId = `sess-${test.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      proctorSessionIdRef.current = sessionId;
+      proctorClientRef.current?.disconnect();
+      const client = new CadetProctorClient({
+        onProctorWarning: (data) => {
+          setInstructorWarningBanner(data);
+        },
+        onProctorTerminate: (data) => {
+          triggerAutoSubmissionRef.current(violationCountRef.current, data.reason);
+        },
+      });
+      proctorClientRef.current = client;
+      const threshold = test.lockdownStrictness === 'moderate' ? 5 : test.lockdownStrictness === 'relaxed' ? 99 : 3;
+      const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
+      client.connect({
+        sessionId,
+        testId: test.id,
+        testTitle: test.title,
+        accessCode: test.accessCode,
+        instructorId: test.instructorId,
+        cadetName: cadetName.trim(),
+        cadetId: cadetId.trim(),
+        section: section.trim() || 'General',
+        startedAt: startedIso,
+        answeredCount: answered,
+        totalQuestions: test.questions.length,
+        currentQuestionIndex: currentQuestionIndexRef.current,
+        timeRemainingSeconds: timeRemainingRef.current || test.timeLimitMinutes * 60,
+        violationCount: 0,
+        maxViolations: threshold,
+        violationLog: [],
+        isFullscreen: true,
+      });
+    }
+
     setExamStarted(true);
   };
 
@@ -585,6 +709,18 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         setHasSavedProgress(false);
       }
 
+      if (proctorSessionIdRef.current) {
+        const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
+        proctorClientRef.current?.sendSubmit({
+          sessionId: proctorSessionIdRef.current,
+          answeredCount: answered,
+          violationCount: currentStrikes,
+          forced: finalStatus === 'auto_submitted_violation',
+        });
+        proctorClientRef.current?.disconnect();
+        proctorClientRef.current = null;
+      }
+
       // Exit fullscreen peacefully
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
@@ -635,6 +771,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setShowSubmitConfirmModal(false);
     handleSubmitAssessment('auto_submitted_violation', strikes);
   };
+  triggerAutoSubmissionRef.current = triggerAutoSubmission;
 
   // Format seconds to mm:ss
   const formatTime = (secs: number) => {
@@ -1201,6 +1338,30 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 select-none pb-12">
+      {/* Live Proctor Warning Banner from Instructor */}
+      {instructorWarningBanner && (
+        <div className="bg-rose-600 text-white px-4 py-3 border-b-2 border-rose-800 sticky top-0 z-50 shadow-md">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-amber-200" />
+              <div>
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-100">
+                  Live Proctor Notice • {instructorWarningBanner.instructorName}
+                </div>
+                <p className="text-sm font-bold leading-snug">{instructorWarningBanner.message}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInstructorWarningBanner(null)}
+              className="px-3 py-1.5 bg-white text-rose-700 hover:bg-rose-50 rounded text-xs font-mono font-bold uppercase tracking-wider shrink-0 cursor-pointer"
+            >
+              Acknowledge
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Lockdown Status Header Bar */}
       <div className="bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">

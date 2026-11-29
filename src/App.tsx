@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { InstructorPortal } from './pages/InstructorPortal';
 import { AssessmentPortal } from './pages/AssessmentPortal';
 import { ResultsDashboard } from './pages/ResultsDashboard';
 import { LoginPage } from './pages/LoginPage';
 import { SignUpPage } from './pages/SignUpPage';
-import { InstructorSession } from './types';
+import { InstructorViolationAlertModal } from './components/InstructorViolationAlertModal';
+import { InstructorMonitorClient, playViolationAlertChime } from './services/proctoringSocket';
+import { InstructorSession, LiveProctorSession, LiveViolationAlert } from './types';
 
 type AppPage = 'instructor' | 'assessment' | 'results' | 'login' | 'signup';
 
@@ -65,6 +67,111 @@ export default function App() {
       rank: ''
     };
   });
+
+  // Real-Time Assessment Proctoring & Violation Monitoring State (Instructor)
+  const [liveSessions, setLiveSessions] = useState<LiveProctorSession[]>([]);
+  const [liveAlerts, setLiveAlerts] = useState<LiveViolationAlert[]>([]);
+  const [proctorWsConnected, setProctorWsConnected] = useState(false);
+  const [alertSoundEnabled, setAlertSoundEnabled] = useState(true);
+  const [highlightedSessionId, setHighlightedSessionId] = useState<string | null>(null);
+  const [requestedInstructorTab, setRequestedInstructorTab] = useState<'create' | 'preview' | 'bank' | 'drive' | 'monitor' | null>(null);
+  const monitorClientRef = useRef<InstructorMonitorClient | null>(null);
+  const alertSoundEnabledRef = useRef(alertSoundEnabled);
+  const seenAlertIdsRef = useRef<Set<string>>(new Set());
+  alertSoundEnabledRef.current = alertSoundEnabled;
+
+  useEffect(() => {
+    if (!instructorSession.isAuthenticated) {
+      monitorClientRef.current?.disconnect();
+      monitorClientRef.current = null;
+      seenAlertIdsRef.current.clear();
+      setProctorWsConnected(false);
+      setLiveSessions([]);
+      setLiveAlerts([]);
+      return;
+    }
+
+    const client = new InstructorMonitorClient({
+      onConnectionChange: (connected) => setProctorWsConnected(connected),
+      onInit: ({ sessions, alerts }) => {
+        const list = alerts || [];
+        list.forEach((a) => seenAlertIdsRef.current.add(a.alertId));
+        setLiveSessions(sessions || []);
+        setLiveAlerts(list);
+      },
+      onSessionUpserted: (session) => {
+        setLiveSessions((prev) => {
+          const exists = prev.some((s) => s.sessionId === session.sessionId);
+          const next = exists
+            ? prev.map((s) => (s.sessionId === session.sessionId ? session : s))
+            : [session, ...prev];
+          return next.sort(
+            (a, b) => new Date(b.lastHeartbeatAt).getTime() - new Date(a.lastHeartbeatAt).getTime()
+          );
+        });
+      },
+      onViolationAlert: (alert) => {
+        if (seenAlertIdsRef.current.has(alert.alertId)) {
+          return;
+        }
+        seenAlertIdsRef.current.add(alert.alertId);
+        if (alertSoundEnabledRef.current) {
+          playViolationAlertChime(alert.severity);
+        }
+        setLiveAlerts((prev) => {
+          if (prev.some((a) => a.alertId === alert.alertId)) {
+            return prev;
+          }
+          return [alert, ...prev].slice(0, 100);
+        });
+      },
+      onAlertAcknowledged: (alertId) => {
+        setLiveAlerts((prev) =>
+          prev.map((a) => (a.alertId === alertId ? { ...a, acknowledged: true } : a))
+        );
+      },
+      onAlertsAcknowledgedAll: () => {
+        setLiveAlerts((prev) => prev.map((a) => ({ ...a, acknowledged: true })));
+      },
+    });
+
+    monitorClientRef.current = client;
+    client.connect(instructorSession.email || undefined);
+
+    return () => {
+      client.disconnect();
+      if (monitorClientRef.current === client) {
+        monitorClientRef.current = null;
+      }
+    };
+  }, [instructorSession.isAuthenticated, instructorSession.email]);
+
+  const handleAcknowledgeAlert = useCallback((alertId: string) => {
+    setLiveAlerts((prev) =>
+      prev.map((a) => (a.alertId === alertId ? { ...a, acknowledged: true } : a))
+    );
+    monitorClientRef.current?.acknowledgeAlert(alertId);
+  }, []);
+
+  const handleAcknowledgeAllAlerts = useCallback(() => {
+    setLiveAlerts((prev) => prev.map((a) => ({ ...a, acknowledged: true })));
+    monitorClientRef.current?.acknowledgeAll();
+  }, []);
+
+  const handleWarnCadet = useCallback((sessionId: string, message: string) => {
+    monitorClientRef.current?.warnCadet(sessionId, message, instructorSession.name || 'Instructor');
+  }, [instructorSession.name]);
+
+  const handleTerminateSession = useCallback((sessionId: string, reason: string) => {
+    monitorClientRef.current?.terminateSession(sessionId, reason);
+  }, []);
+
+  const handleClearFinishedSessions = useCallback(() => {
+    monitorClientRef.current?.clearFinished();
+  }, []);
+
+  const activeExamineeCount = liveSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
+  const unacknowledgedAlertCount = liveAlerts.filter((a) => !a.acknowledged).length;
 
   // Handle URL change
   const navigateTo = (page: AppPage, testIdOrCode?: string, replaceUrl = false) => {
@@ -144,7 +251,34 @@ export default function App() {
         currentTestCode={activeTestCode}
         isExamInProgress={isExamInProgress}
         isLocked={isLockedTerminal}
+        activeExamineeCount={activeExamineeCount}
+        unacknowledgedAlertCount={unacknowledgedAlertCount}
+        onOpenLiveMonitor={() => {
+          setRequestedInstructorTab('monitor');
+          navigateTo('instructor');
+        }}
       />
+
+      {/* Real-Time Instructor Violation Prompt Overlay (active across all instructor pages) */}
+      {instructorSession.isAuthenticated && currentPage !== 'assessment' && !isLockedTerminal && (
+        <InstructorViolationAlertModal
+          alerts={liveAlerts}
+          soundEnabled={alertSoundEnabled}
+          onToggleSound={() => setAlertSoundEnabled((prev) => !prev)}
+          onAcknowledge={handleAcknowledgeAlert}
+          onAcknowledgeAll={handleAcknowledgeAllAlerts}
+          onOpenLiveMonitor={(sessionId) => {
+            if (sessionId) {
+              setHighlightedSessionId(sessionId);
+              setTimeout(() => setHighlightedSessionId((curr) => (curr === sessionId ? null : curr)), 6000);
+            }
+            setRequestedInstructorTab('monitor');
+            navigateTo('instructor');
+          }}
+          onWarnCadet={handleWarnCadet}
+          onTerminateSession={handleTerminateSession}
+        />
+      )}
 
       {/* Main Multi-Page Routed View */}
       <main className="flex-1">
@@ -154,6 +288,19 @@ export default function App() {
               onNavigateToAssessment={(testCode) => navigateTo('assessment', testCode)}
               onNavigateToResults={(testId) => navigateTo('results', testId)}
               instructorSession={instructorSession}
+              liveSessions={liveSessions}
+              liveAlerts={liveAlerts}
+              proctorWsConnected={proctorWsConnected}
+              alertSoundEnabled={alertSoundEnabled}
+              highlightedSessionId={highlightedSessionId}
+              requestedTab={requestedInstructorTab}
+              onClearRequestedTab={() => setRequestedInstructorTab(null)}
+              onToggleAlertSound={() => setAlertSoundEnabled((prev) => !prev)}
+              onAcknowledgeAlert={handleAcknowledgeAlert}
+              onAcknowledgeAllAlerts={handleAcknowledgeAllAlerts}
+              onWarnCadet={handleWarnCadet}
+              onTerminateSession={handleTerminateSession}
+              onClearFinishedSessions={handleClearFinishedSessions}
             />
           ) : (
             <LoginPage

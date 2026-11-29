@@ -85,6 +85,50 @@ export interface InstructorSession {
   rank: string;
 }
 
+export type LiveSessionStatus = 'active' | 'flagged' | 'auto_submitted' | 'submitted' | 'disconnected';
+
+export interface LiveProctorSession {
+  sessionId: string;
+  testId: string;
+  testTitle: string;
+  accessCode: string;
+  instructorId?: string;
+  cadetName: string;
+  cadetId: string;
+  section: string;
+  status: LiveSessionStatus;
+  startedAt: string;
+  lastHeartbeatAt: string;
+  answeredCount: number;
+  totalQuestions: number;
+  currentQuestionIndex: number;
+  timeRemainingSeconds: number;
+  violationCount: number;
+  maxViolations: number;
+  violationLog: ViolationRecord[];
+  isFullscreen: boolean;
+  proctorWarningsSent?: number;
+}
+
+export interface LiveViolationAlert {
+  alertId: string;
+  sessionId: string;
+  testId: string;
+  testTitle: string;
+  accessCode: string;
+  instructorId?: string;
+  cadetName: string;
+  cadetId: string;
+  section: string;
+  violationType: ViolationRecord['type'];
+  description: string;
+  strikeCount: number;
+  maxViolations: number;
+  severity: 'warning' | 'critical';
+  timestamp: string;
+  acknowledged: boolean;
+}
+
 export const QUESTION_FORMAT_ORDER: Record<QuestionFormat, number> = {
   mcq: 1,
   identification: 2,

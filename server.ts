@@ -1,10 +1,12 @@
 import "dotenv/config";
+import http from "http";
 import express from "express";
 import path from "path";
 import mammoth from "mammoth";
+import { WebSocketServer, WebSocket } from "ws";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
-import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, sortQuestionsByExamType } from "./src/types";
+import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, ViolationRecord, LiveProctorSession, LiveViolationAlert, sortQuestionsByExamType } from "./src/types";
 import { sampleTests, sampleSubmissions } from "./src/data/sampleTests";
 
 import fs from "fs";
@@ -902,6 +904,298 @@ Strict Formatting Requirements:
     res.json({ success: true, submission: targetSub });
   });
 
+  // =========================================================================
+  // REAL-TIME PROCTORING & LOCKDOWN VIOLATION MONITORING (Server-Authoritative)
+  // =========================================================================
+  const liveSessions = new Map<string, LiveProctorSession>();
+  const recentAlerts: LiveViolationAlert[] = [];
+  const processedAlertIds = new Set<string>();
+  const instructorClients = new Map<WebSocket, { instructorId?: string }>();
+  const cadetSocketToSession = new Map<WebSocket, string>();
+  const sessionToCadetSocket = new Map<string, WebSocket>();
+
+  function matchesInstructorScope(targetInstructorId: string | undefined, subscriberInstructorId: string | undefined): boolean {
+    if (!subscriberInstructorId || !targetInstructorId) return true;
+    return targetInstructorId.trim().toLowerCase() === subscriberInstructorId.trim().toLowerCase();
+  }
+
+  function safeWsSend(ws: WebSocket | undefined, payload: unknown) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify(payload));
+      } catch (err) {
+        console.warn("[Proctoring WS] Failed to send message:", err);
+      }
+    }
+  }
+
+  function broadcastToInstructors(event: Record<string, unknown>, scopeInstructorId?: string) {
+    for (const [ws, meta] of instructorClients.entries()) {
+      if (matchesInstructorScope(scopeInstructorId, meta.instructorId)) {
+        safeWsSend(ws, event);
+      }
+    }
+  }
+
+  function getScopedSnapshot(instructorId?: string) {
+    const sessions = Array.from(liveSessions.values())
+      .filter((s) => matchesInstructorScope(s.instructorId, instructorId))
+      .sort((a, b) => new Date(b.lastHeartbeatAt).getTime() - new Date(a.lastHeartbeatAt).getTime());
+    const alerts = recentAlerts.filter((a) => matchesInstructorScope(a.instructorId, instructorId));
+    return { sessions, alerts };
+  }
+
+  function handleProctorEvent(msg: any, senderWs?: WebSocket) {
+    if (!msg || typeof msg.type !== "string") return;
+    const now = new Date().toISOString();
+
+    if (msg.type === "cadet:join") {
+      const p = msg.payload || {};
+      const sessionId = String(p.sessionId || "").trim();
+      if (!sessionId) return;
+
+      const existing = liveSessions.get(sessionId);
+      const session: LiveProctorSession = {
+        sessionId,
+        testId: String(p.testId || existing?.testId || ""),
+        testTitle: String(p.testTitle || existing?.testTitle || "Assessment"),
+        accessCode: String(p.accessCode || existing?.accessCode || ""),
+        instructorId: p.instructorId || existing?.instructorId,
+        cadetName: String(p.cadetName || existing?.cadetName || "Cadet"),
+        cadetId: String(p.cadetId || existing?.cadetId || "N/A"),
+        section: String(p.section || existing?.section || "General"),
+        status: existing?.status === "flagged" ? "flagged" : "active",
+        startedAt: p.startedAt || existing?.startedAt || now,
+        lastHeartbeatAt: now,
+        answeredCount: Number(p.answeredCount ?? existing?.answeredCount ?? 0),
+        totalQuestions: Number(p.totalQuestions ?? existing?.totalQuestions ?? 0),
+        currentQuestionIndex: Number(p.currentQuestionIndex ?? existing?.currentQuestionIndex ?? 0),
+        timeRemainingSeconds: Number(p.timeRemainingSeconds ?? existing?.timeRemainingSeconds ?? 0),
+        violationCount: Number(p.violationCount ?? existing?.violationCount ?? 0),
+        maxViolations: Number(p.maxViolations ?? existing?.maxViolations ?? 3),
+        violationLog: Array.isArray(p.violationLog) ? p.violationLog : existing?.violationLog || [],
+        isFullscreen: Boolean(p.isFullscreen ?? existing?.isFullscreen ?? true),
+        proctorWarningsSent: existing?.proctorWarningsSent || 0,
+      };
+      if (session.violationCount > 0 && session.status === "active") {
+        session.status = "flagged";
+      }
+      liveSessions.set(sessionId, session);
+      if (senderWs) {
+        cadetSocketToSession.set(senderWs, sessionId);
+        sessionToCadetSocket.set(sessionId, senderWs);
+      }
+      broadcastToInstructors({ type: "session:upserted", payload: session }, session.instructorId);
+      return;
+    }
+
+    if (msg.type === "cadet:progress") {
+      const p = msg.payload || {};
+      const sessionId = String(p.sessionId || (senderWs ? cadetSocketToSession.get(senderWs) : "") || "").trim();
+      if (!sessionId) return;
+      const existing = liveSessions.get(sessionId);
+      if (!existing) return;
+
+      const updated: LiveProctorSession = {
+        ...existing,
+        lastHeartbeatAt: now,
+        answeredCount: p.answeredCount !== undefined ? Number(p.answeredCount) : existing.answeredCount,
+        currentQuestionIndex: p.currentQuestionIndex !== undefined ? Number(p.currentQuestionIndex) : existing.currentQuestionIndex,
+        timeRemainingSeconds: p.timeRemainingSeconds !== undefined ? Number(p.timeRemainingSeconds) : existing.timeRemainingSeconds,
+        isFullscreen: p.isFullscreen !== undefined ? Boolean(p.isFullscreen) : existing.isFullscreen,
+        status: existing.status === "disconnected" ? (existing.violationCount > 0 ? "flagged" : "active") : existing.status,
+      };
+      liveSessions.set(sessionId, updated);
+      if (senderWs) {
+        cadetSocketToSession.set(senderWs, sessionId);
+        sessionToCadetSocket.set(sessionId, senderWs);
+      }
+      broadcastToInstructors({ type: "session:upserted", payload: updated }, updated.instructorId);
+      return;
+    }
+
+    if (msg.type === "cadet:violation") {
+      const p = msg.payload || {};
+      const sessionId = String(p.sessionId || (senderWs ? cadetSocketToSession.get(senderWs) : "") || "").trim();
+      if (!sessionId) return;
+
+      const alertId = String(p.alertId || `alert-${sessionId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+      if (processedAlertIds.has(alertId)) {
+        return; // Idempotent guard against duplicate WS + HTTP delivery
+      }
+      processedAlertIds.add(alertId);
+
+      const existing = liveSessions.get(sessionId);
+      const maxViolations = Number(p.maxViolations ?? existing?.maxViolations ?? 3);
+      const nextCount = Number(p.strikeCount ?? ((existing?.violationCount || 0) + 1));
+      const violationRecord: ViolationRecord = {
+        timestamp: String(p.timestamp || now),
+        type: p.violationType || "tab_switch",
+        description: String(p.description || "Lockdown proctoring violation detected."),
+      };
+
+      const nextStatus: LiveProctorSession["status"] =
+        nextCount >= maxViolations ? "auto_submitted" : "flagged";
+
+      const updatedSession: LiveProctorSession = {
+        sessionId,
+        testId: String(p.testId || existing?.testId || ""),
+        testTitle: String(p.testTitle || existing?.testTitle || "Assessment"),
+        accessCode: String(p.accessCode || existing?.accessCode || ""),
+        instructorId: p.instructorId || existing?.instructorId,
+        cadetName: String(p.cadetName || existing?.cadetName || "Cadet"),
+        cadetId: String(p.cadetId || existing?.cadetId || "N/A"),
+        section: String(p.section || existing?.section || "General"),
+        status: nextStatus,
+        startedAt: existing?.startedAt || now,
+        lastHeartbeatAt: now,
+        answeredCount: Number(p.answeredCount ?? existing?.answeredCount ?? 0),
+        totalQuestions: Number(p.totalQuestions ?? existing?.totalQuestions ?? 0),
+        currentQuestionIndex: Number(p.currentQuestionIndex ?? existing?.currentQuestionIndex ?? 0),
+        timeRemainingSeconds: Number(p.timeRemainingSeconds ?? existing?.timeRemainingSeconds ?? 0),
+        violationCount: nextCount,
+        maxViolations,
+        violationLog: [...(existing?.violationLog || []), violationRecord],
+        isFullscreen: p.isFullscreen !== undefined ? Boolean(p.isFullscreen) : (existing?.isFullscreen ?? false),
+        proctorWarningsSent: existing?.proctorWarningsSent || 0,
+      };
+
+      liveSessions.set(sessionId, updatedSession);
+
+      const alert: LiveViolationAlert = {
+        alertId,
+        sessionId,
+        testId: updatedSession.testId,
+        testTitle: updatedSession.testTitle,
+        accessCode: updatedSession.accessCode,
+        instructorId: updatedSession.instructorId,
+        cadetName: updatedSession.cadetName,
+        cadetId: updatedSession.cadetId,
+        section: updatedSession.section,
+        violationType: violationRecord.type,
+        description: violationRecord.description,
+        strikeCount: nextCount,
+        maxViolations,
+        severity: nextCount >= maxViolations ? "critical" : "warning",
+        timestamp: violationRecord.timestamp,
+        acknowledged: false,
+      };
+
+      recentAlerts.unshift(alert);
+      if (recentAlerts.length > 100) {
+        recentAlerts.length = 100;
+      }
+
+      broadcastToInstructors({ type: "session:upserted", payload: updatedSession }, updatedSession.instructorId);
+      broadcastToInstructors({ type: "violation:alert", payload: alert }, updatedSession.instructorId);
+      return;
+    }
+
+    if (msg.type === "cadet:submit") {
+      const p = msg.payload || {};
+      const sessionId = String(p.sessionId || (senderWs ? cadetSocketToSession.get(senderWs) : "") || "").trim();
+      if (!sessionId) return;
+      const existing = liveSessions.get(sessionId);
+      if (!existing) return;
+
+      const updated: LiveProctorSession = {
+        ...existing,
+        lastHeartbeatAt: now,
+        answeredCount: p.answeredCount !== undefined ? Number(p.answeredCount) : existing.answeredCount,
+        violationCount: p.violationCount !== undefined ? Number(p.violationCount) : existing.violationCount,
+        status: p.forced ? "auto_submitted" : "submitted",
+      };
+      liveSessions.set(sessionId, updated);
+      broadcastToInstructors({ type: "session:upserted", payload: updated }, updated.instructorId);
+      return;
+    }
+
+    if (msg.type === "instructor:acknowledge_alert") {
+      const alertId = String(msg.payload?.alertId || "");
+      const target = recentAlerts.find((a) => a.alertId === alertId);
+      if (target) {
+        target.acknowledged = true;
+        broadcastToInstructors({ type: "alert:acknowledged", payload: { alertId } }, target.instructorId);
+      }
+      return;
+    }
+
+    if (msg.type === "instructor:acknowledge_all") {
+      const instructorId = msg.payload?.instructorId ? String(msg.payload.instructorId) : undefined;
+      recentAlerts.forEach((a) => {
+        if (matchesInstructorScope(a.instructorId, instructorId)) {
+          a.acknowledged = true;
+        }
+      });
+      broadcastToInstructors({ type: "alerts:acknowledged_all" }, instructorId);
+      return;
+    }
+
+    if (msg.type === "instructor:warn_cadet") {
+      const sessionId = String(msg.payload?.sessionId || "");
+      const message = String(msg.payload?.message || "Instructor proctor warning: Maintain strict lockdown compliance.");
+      const session = liveSessions.get(sessionId);
+      if (session) {
+        session.proctorWarningsSent = (session.proctorWarningsSent || 0) + 1;
+        liveSessions.set(sessionId, session);
+        broadcastToInstructors({ type: "session:upserted", payload: session }, session.instructorId);
+      }
+      const cadetWs = sessionToCadetSocket.get(sessionId);
+      safeWsSend(cadetWs, {
+        type: "proctor:warning",
+        payload: {
+          message,
+          instructorName: String(msg.payload?.instructorName || "Proctoring Instructor"),
+          timestamp: now,
+        },
+      });
+      return;
+    }
+
+    if (msg.type === "instructor:terminate_session") {
+      const sessionId = String(msg.payload?.sessionId || "");
+      const reason = String(msg.payload?.reason || "Assessment terminated by proctoring instructor due to lockdown violations.");
+      const session = liveSessions.get(sessionId);
+      if (session) {
+        session.status = "auto_submitted";
+        session.lastHeartbeatAt = now;
+        liveSessions.set(sessionId, session);
+        broadcastToInstructors({ type: "session:upserted", payload: session }, session.instructorId);
+      }
+      const cadetWs = sessionToCadetSocket.get(sessionId);
+      safeWsSend(cadetWs, {
+        type: "proctor:terminate",
+        payload: { reason, timestamp: now },
+      });
+      return;
+    }
+
+    if (msg.type === "instructor:clear_finished") {
+      const instructorId = msg.payload?.instructorId ? String(msg.payload.instructorId) : undefined;
+      for (const [id, session] of liveSessions.entries()) {
+        if (
+          (session.status === "submitted" || session.status === "auto_submitted" || session.status === "disconnected") &&
+          matchesInstructorScope(session.instructorId, instructorId)
+        ) {
+          liveSessions.delete(id);
+          sessionToCadetSocket.delete(id);
+        }
+      }
+      broadcastToInstructors({ type: "monitor:init", payload: getScopedSnapshot(instructorId) }, instructorId);
+    }
+  }
+
+  // HTTP endpoints for initial snapshot and resilient keepalive violation delivery
+  app.get("/api/proctoring/sessions", (req, res) => {
+    const instructorId = req.query.instructorId ? String(req.query.instructorId) : undefined;
+    res.json(getScopedSnapshot(instructorId));
+  });
+
+  app.post("/api/proctoring/event", (req, res) => {
+    handleProctorEvent(req.body);
+    res.json({ success: true });
+  });
+
   // Vite middleware for development vs static serve for production
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -917,8 +1211,56 @@ Strict Formatting Requirements:
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Educational Assessment System running on http://0.0.0.0:${PORT}`);
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws/proctoring" });
+
+  wss.on("connection", (ws: WebSocket) => {
+    ws.on("message", (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === "ping") {
+          safeWsSend(ws, { type: "pong", timestamp: Date.now() });
+          return;
+        }
+        if (msg.type === "instructor:subscribe") {
+          const instructorId = msg.payload?.instructorId ? String(msg.payload.instructorId) : undefined;
+          instructorClients.set(ws, { instructorId });
+          safeWsSend(ws, {
+            type: "monitor:init",
+            payload: getScopedSnapshot(instructorId),
+          });
+          return;
+        }
+        handleProctorEvent(msg, ws);
+      } catch (err) {
+        console.warn("[Proctoring WS] Malformed message:", err);
+      }
+    });
+
+    ws.on("close", () => {
+      instructorClients.delete(ws);
+      const sessionId = cadetSocketToSession.get(ws);
+      if (sessionId) {
+        cadetSocketToSession.delete(ws);
+        if (sessionToCadetSocket.get(sessionId) === ws) {
+          sessionToCadetSocket.delete(sessionId);
+        }
+        const session = liveSessions.get(sessionId);
+        if (session && (session.status === "active" || session.status === "flagged")) {
+          const updated: LiveProctorSession = {
+            ...session,
+            status: "disconnected",
+            lastHeartbeatAt: new Date().toISOString(),
+          };
+          liveSessions.set(sessionId, updated);
+          broadcastToInstructors({ type: "session:upserted", payload: updated }, updated.instructorId);
+        }
+      }
+    });
+  });
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`Educational Assessment System running on http://0.0.0.0:${PORT} (WebSocket proctoring at /ws/proctoring)`);
   });
 }
 

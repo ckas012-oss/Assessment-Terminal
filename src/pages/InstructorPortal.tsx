@@ -30,9 +30,10 @@ import {
   HelpCircle,
   CheckSquare,
   Square,
-  HardDrive
+  HardDrive,
+  Radio
 } from 'lucide-react';
-import { BloomsLevel, QuestionFormat, DistributionMatrix, AssessmentTest, Question, InstructorSession } from '../types';
+import { BloomsLevel, QuestionFormat, DistributionMatrix, AssessmentTest, Question, InstructorSession, LiveProctorSession, LiveViolationAlert } from '../types';
 import { assessmentApi } from '../services/api';
 import { defaultDistribution, sampleTests } from '../data/sampleTests';
 import { parseDocumentFile, fileToBase64 } from '../utils/documentParser';
@@ -41,11 +42,25 @@ import { MathRenderer } from '../components/MathRenderer';
 import { LatexQuickToolbar } from '../components/LatexQuickToolbar';
 import { GoogleDriveWorkspace } from '../components/GoogleDriveWorkspace';
 import { GoogleDrivePickerModal, DriveExportPayload, DrivePickerMode } from '../components/GoogleDrivePickerModal';
+import { LiveMonitoringPanel } from '../components/LiveMonitoringPanel';
 
 interface InstructorPortalProps {
   onNavigateToAssessment: (testIdOrCode: string) => void;
   onNavigateToResults: (testId?: string) => void;
   instructorSession?: InstructorSession | null;
+  liveSessions?: LiveProctorSession[];
+  liveAlerts?: LiveViolationAlert[];
+  proctorWsConnected?: boolean;
+  alertSoundEnabled?: boolean;
+  highlightedSessionId?: string | null;
+  requestedTab?: 'create' | 'preview' | 'bank' | 'drive' | 'monitor' | null;
+  onClearRequestedTab?: () => void;
+  onToggleAlertSound?: () => void;
+  onAcknowledgeAlert?: (alertId: string) => void;
+  onAcknowledgeAllAlerts?: () => void;
+  onWarnCadet?: (sessionId: string, message: string) => void;
+  onTerminateSession?: (sessionId: string, reason: string) => void;
+  onClearFinishedSessions?: () => void;
 }
 
 const BLOOM_DETAILS: Record<BloomsLevel, { label: string; color: string; desc: string }> = {
@@ -84,7 +99,20 @@ const BLOOM_DETAILS: Record<BloomsLevel, { label: string; color: string; desc: s
 export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   onNavigateToAssessment,
   onNavigateToResults,
-  instructorSession
+  instructorSession,
+  liveSessions = [],
+  liveAlerts = [],
+  proctorWsConnected = false,
+  alertSoundEnabled = true,
+  highlightedSessionId = null,
+  requestedTab = null,
+  onClearRequestedTab,
+  onToggleAlertSound,
+  onAcknowledgeAlert,
+  onAcknowledgeAllAlerts,
+  onWarnCadet,
+  onTerminateSession,
+  onClearFinishedSessions,
 }) => {
   // Test Parameters
   const [title, setTitle] = useState('');
@@ -114,7 +142,17 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const [generatedTest, setGeneratedTest] = useState<AssessmentTest | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'drive'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'drive' | 'monitor'>('create');
+
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab);
+      onClearRequestedTab?.();
+    }
+  }, [requestedTab, onClearRequestedTab]);
+
+  const activeExamineeCount = liveSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
+  const unackViolationCount = liveAlerts.filter((a) => !a.acknowledged).length;
   const [drivePickerState, setDrivePickerState] = useState<{
     isOpen: boolean;
     mode: DrivePickerMode;
@@ -869,6 +907,37 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           >
             <HardDrive className={`w-3.5 h-3.5 ${activeTab === 'drive' ? 'text-white' : 'text-blue-600'}`} />
             <span>Google Drive</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('monitor')}
+            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border flex items-center gap-2 shadow-xs transition-all cursor-pointer ${
+              activeTab === 'monitor'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : unackViolationCount > 0
+                ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300'
+                : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <Radio className={`w-3.5 h-3.5 ${
+              activeTab === 'monitor'
+                ? 'text-emerald-400 animate-pulse'
+                : unackViolationCount > 0
+                ? 'text-rose-600 animate-pulse'
+                : 'text-emerald-600'
+            }`} />
+            <span>Live Monitor</span>
+            {(unackViolationCount > 0 || activeExamineeCount > 0) && (
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-black ${
+                unackViolationCount > 0
+                  ? 'bg-rose-600 text-white'
+                  : activeTab === 'monitor'
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}>
+                {unackViolationCount > 0 ? `${unackViolationCount}!` : activeExamineeCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -1930,6 +1999,22 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             });
           }}
         />
+      ) : activeTab === 'monitor' ? (
+        <div className="mt-6">
+          <LiveMonitoringPanel
+            sessions={liveSessions}
+            alerts={liveAlerts}
+            wsConnected={proctorWsConnected}
+            soundEnabled={alertSoundEnabled}
+            highlightedSessionId={highlightedSessionId}
+            onToggleSound={() => onToggleAlertSound?.()}
+            onAcknowledgeAlert={(id) => onAcknowledgeAlert?.(id)}
+            onAcknowledgeAllAlerts={() => onAcknowledgeAllAlerts?.()}
+            onWarnCadet={(sessionId, msg) => onWarnCadet?.(sessionId, msg)}
+            onTerminateSession={(sessionId, reason) => onTerminateSession?.(sessionId, reason)}
+            onClearFinished={() => onClearFinishedSessions?.()}
+          />
+        </div>
       ) : null}
 
       <GoogleDrivePickerModal
