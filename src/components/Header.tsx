@@ -1,0 +1,224 @@
+import React, { useState } from 'react';
+import { 
+  ShieldCheck, 
+  BookOpen, 
+  BarChart3, 
+  Lock, 
+  LogIn, 
+  LogOut, 
+  Compass, 
+  ExternalLink,
+  ChevronRight,
+  Sparkles,
+  KeyRound,
+  ArrowLeft,
+  UserCheck,
+  UserPlus
+} from 'lucide-react';
+import { InstructorSession } from '../types';
+
+interface HeaderProps {
+  currentPage: 'instructor' | 'assessment' | 'results' | 'login' | 'signup';
+  onNavigate: (page: 'instructor' | 'assessment' | 'results' | 'login' | 'signup', testIdOrCode?: string) => void;
+  instructorSession: InstructorSession;
+  onLogout: () => void;
+  currentTestCode?: string;
+  isExamInProgress?: boolean;
+  isLocked?: boolean;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  currentPage,
+  onNavigate,
+  instructorSession,
+  onLogout,
+  currentTestCode,
+  isExamInProgress = false,
+  isLocked = false
+}) => {
+  const isCadetAssessment = currentPage === 'assessment';
+
+  return (
+    <header className="bg-slate-900 border-b border-slate-800 text-slate-100 sticky top-0 z-40 shadow-sm">
+      {/* Top institution banner */}
+      <div className="bg-slate-950 px-4 sm:px-8 py-2 text-xs border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-slate-400 font-mono">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span className="font-bold text-slate-200 uppercase tracking-wider">Assessment Terminal</span>
+          <span className="text-slate-700">|</span>
+          <span className="text-slate-400 hidden sm:inline">Lockdown Proctoring</span>
+        </div>
+        <div className="flex items-center gap-4 text-[11px]">
+          {isExamInProgress || isLocked ? (
+            <div className="flex items-center gap-2 text-amber-400 font-mono font-bold uppercase tracking-wider text-[10px]">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span>🔒 SECURE EXAMINATION MODE • LOCKDOWN ENFORCED</span>
+            </div>
+          ) : instructorSession.isAuthenticated ? (
+            <div className="flex items-center gap-2.5 text-slate-300 font-sans">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span className="font-bold text-white text-xs">{instructorSession.name}</span>
+              <button 
+                onClick={onLogout}
+                className="text-slate-400 hover:text-rose-400 flex items-center gap-1 ml-1 font-bold uppercase tracking-wider text-[10px] transition-colors cursor-pointer"
+                title="Sign out"
+              >
+                <LogOut className="w-3 h-3" /> Log Out
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onNavigate('login')}
+                className={`flex items-center gap-1 font-bold uppercase tracking-wider text-xs cursor-pointer py-1 px-2.5 rounded transition-colors ${
+                  currentPage === 'login'
+                    ? 'bg-blue-600 text-white border border-blue-500'
+                    : 'text-blue-400 hover:text-blue-300 bg-blue-950/60 border border-blue-800/60'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" /> Sign In
+              </button>
+              <button
+                onClick={() => onNavigate('signup')}
+                className={`flex items-center gap-1 font-bold uppercase tracking-wider text-xs cursor-pointer py-1 px-2.5 rounded transition-colors ${
+                  currentPage === 'signup'
+                    ? 'bg-emerald-600 text-white border border-emerald-500'
+                    : 'text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 border border-emerald-800/60'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" /> Sign Up
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main navigation bar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-4">
+          {/* Logo & title */}
+          <div 
+            onClick={() => {
+              if (!isExamInProgress && !isLocked) {
+                if (instructorSession.isAuthenticated) {
+                  onNavigate('instructor');
+                } else {
+                  onNavigate('assessment');
+                }
+              }
+            }}
+            className={`flex items-center gap-3.5 select-none ${isExamInProgress || isLocked ? 'cursor-default' : 'cursor-pointer group'}`}
+          >
+            <div className="w-9 h-9 rounded bg-blue-600 flex items-center justify-center font-bold text-lg text-white shadow-sm border border-blue-500">
+              A
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-black text-xl tracking-tight text-white">
+                  ASTRA<span className="text-blue-400 font-light">.EDU</span>
+                </span>
+                <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/80 font-mono">
+                  {isCadetAssessment ? 'ASSESSMENT TERMINAL' : 'CADETEVAL'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 uppercase tracking-wider font-mono -mt-0.5">
+                {isCadetAssessment ? 'Cadet Examination Environment' : 'Assessment Generator & Proctor'}
+              </p>
+            </div>
+          </div>
+
+          {/* Navigation Links */}
+          {isExamInProgress || isLocked ? (
+            <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs font-mono font-bold uppercase tracking-wider">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <span>CADET TERMINAL • NAVIGATION RESTRICTED</span>
+            </div>
+          ) : (
+            <nav className="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded border border-slate-800">
+              <button
+                onClick={() => onNavigate('instructor')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  currentPage === 'instructor'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Instructor Portal</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('assessment', currentTestCode)}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  currentPage === 'assessment'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Cadet Assessment</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('results')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  currentPage === 'results'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>Results History</span>
+              </button>
+            </nav>
+          )}
+
+          {/* Right section */}
+          <div className="flex items-center gap-3">
+            {isExamInProgress || isLocked ? (
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded font-mono text-xs font-bold uppercase tracking-wider">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>PROCTORING ACTIVE</span>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-full text-[11px] font-bold uppercase tracking-wide">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                Lockdown Mode Ready
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile nav pills */}
+      {!(isExamInProgress || isLocked) && (
+        <div className="md:hidden flex items-center justify-around border-t border-slate-800 bg-slate-950 px-2 py-2 text-xs">
+          <button
+            onClick={() => onNavigate('instructor')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider ${
+              currentPage === 'instructor' ? 'bg-blue-600 text-white' : 'text-slate-400'
+            }`}
+          >
+            <BookOpen className="w-3 h-3" /> Instructor
+          </button>
+          <button
+            onClick={() => onNavigate('assessment', currentTestCode)}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider ${
+              currentPage === 'assessment' ? 'bg-blue-600 text-white' : 'text-slate-400'
+            }`}
+          >
+            <ShieldCheck className="w-3 h-3" /> Cadet
+          </button>
+          <button
+            onClick={() => onNavigate('results')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider ${
+              currentPage === 'results' ? 'bg-blue-600 text-white' : 'text-slate-400'
+            }`}
+          >
+            <BarChart3 className="w-3 h-3" /> Results
+          </button>
+        </div>
+      )}
+    </header>
+  );
+};

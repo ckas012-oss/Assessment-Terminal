@@ -1,0 +1,122 @@
+export type BloomsLevel = 
+  | 'remembering' 
+  | 'understanding' 
+  | 'applying' 
+  | 'analyzing' 
+  | 'evaluating' 
+  | 'creating';
+
+export type QuestionFormat = 'mcq' | 'identification' | 'essay';
+
+export interface Question {
+  id: string;
+  bloomLevel: BloomsLevel;
+  format: QuestionFormat;
+  stem: string;
+  options?: string[]; // For MCQ: 4 options
+  correctAnswer?: string; // For MCQ: option index or letter; for Identification: target answer
+  explanation?: string;
+  rubrics?: string[]; // For Essay: evaluation criteria
+  sampleAnswer?: string; // For Essay: model response
+  points: number;
+}
+
+export type DistributionMatrix = Record<BloomsLevel, Record<QuestionFormat, number>>;
+
+export interface AssessmentTest {
+  id: string;
+  accessCode: string;
+  title: string;
+  subjectCode: string;
+  instructorName: string;
+  instructorId?: string;
+  timeLimitMinutes: number;
+  passingPercentage: number;
+  lockdownStrictness: 'strict' | 'moderate' | 'relaxed';
+  maxAttempts?: number;
+  instructions: string;
+  referenceMaterialName?: string;
+  referenceText?: string;
+  distribution: DistributionMatrix;
+  questions: Question[];
+  totalPoints: number;
+  createdAt: string;
+  status: 'active' | 'archived' | 'draft';
+  generationSource?: 'gemini-ai' | 'algorithmic';
+  generationModel?: string;
+}
+
+export interface ViolationRecord {
+  timestamp: string;
+  type: 'tab_switch' | 'fullscreen_exit' | 'context_menu' | 'copy_paste_attempt' | 'devtools_or_key';
+  description: string;
+}
+
+export interface CadetSubmission {
+  id: string;
+  testId: string;
+  instructorId?: string;
+  cadetName: string;
+  cadetId: string;
+  section: string;
+  startedAt: string;
+  submittedAt: string;
+  status: 'completed' | 'auto_submitted_violation' | 'in_progress' | 'under_review';
+  violationCount: number;
+  violationLog: ViolationRecord[];
+  responses: Record<string, string>; // questionId -> answer text
+  mcqScore: number;
+  identificationScore: number;
+  identificationScores?: Record<string, number>; // questionId -> manual score
+  identificationFeedback?: Record<string, string>; // questionId -> manual remark
+  essayScores: Record<string, number>; // questionId -> assigned score
+  essayFeedback: Record<string, string>; // questionId -> instructor comment
+  isGradingComplete?: boolean;
+  totalScore: number;
+  maxScore: number;
+  percentage: number;
+  passed: boolean;
+}
+
+export interface InstructorSession {
+  isAuthenticated: boolean;
+  email: string;
+  name: string;
+  rank: string;
+}
+
+export const QUESTION_FORMAT_ORDER: Record<QuestionFormat, number> = {
+  mcq: 1,
+  identification: 2,
+  essay: 3
+};
+
+export const QUESTION_FORMAT_METADATA: Record<QuestionFormat, { partNumber: string; partTitle: string; shortName: string; scoringType: string }> = {
+  mcq: {
+    partNumber: 'Part I',
+    partTitle: 'Multiple Choice Questions',
+    shortName: 'Multiple Choice',
+    scoringType: 'Automated Key'
+  },
+  identification: {
+    partNumber: 'Part II',
+    partTitle: 'Identification Questions',
+    shortName: 'Identification',
+    scoringType: 'Manual Scoring'
+  },
+  essay: {
+    partNumber: 'Part III',
+    partTitle: 'Essay & Scenario Analysis',
+    shortName: 'Essay',
+    scoringType: 'Manual Rubrics'
+  }
+};
+
+export function sortQuestionsByExamType(questions: Question[]): Question[] {
+  return [...questions].sort((a, b) => {
+    const orderA = QUESTION_FORMAT_ORDER[a.format] || 99;
+    const orderB = QUESTION_FORMAT_ORDER[b.format] || 99;
+    if (orderA !== orderB) return orderA - orderB;
+    return 0;
+  });
+}

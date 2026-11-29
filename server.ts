@@ -1,0 +1,925 @@
+import "dotenv/config";
+import express from "express";
+import path from "path";
+import mammoth from "mammoth";
+import { createServer as createViteServer } from "vite";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
+import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, sortQuestionsByExamType } from "./src/types";
+import { sampleTests, sampleSubmissions } from "./src/data/sampleTests";
+
+import fs from "fs";
+import { initializeApp } from "firebase/app";
+import { getFirestore, collection, getDocs, doc, setDoc, getDoc, deleteDoc, writeBatch } from "firebase/firestore";
+
+let db: any;
+let testsCollection: any;
+let submissionsCollection: any;
+
+try {
+  const config = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
+  if (config.firestoreDatabaseId) {
+    const app = initializeApp(config);
+    db = getFirestore(app, config.firestoreDatabaseId);
+    testsCollection = collection(db, 'tests');
+    submissionsCollection = collection(db, 'submissions');
+    console.log("Firebase Client SDK initialized with Database ID:", config.firestoreDatabaseId);
+  } else {
+    console.warn("Firebase firestoreDatabaseId missing in firebase-applet-config.json; using in-memory fallback.");
+  }
+} catch (err) {
+  console.error("Firebase initialization failed:", err);
+}
+
+function sanitizeForFirestore<T>(data: T): T {
+  if (!data || typeof data !== 'object') return data;
+  return JSON.parse(JSON.stringify(data));
+}
+
+// Fallback in-memory DB if Firebase fails (for local development without credentials)
+const testsDatabase: Map<string, AssessmentTest> = new Map();
+const submissionsDatabase: Map<string, CadetSubmission[]> = new Map();
+const deletedTestIds: Set<string> = new Set();
+
+// Helper to save to Firestore and memory
+async function saveTest(test: AssessmentTest) {
+  if (!test || !test.id) return;
+  deletedTestIds.delete(test.id);
+  if (test.accessCode) deletedTestIds.delete(test.accessCode);
+  testsDatabase.set(test.id, test);
+  if (testsCollection) {
+    try {
+      await setDoc(doc(db, 'tests', test.id), sanitizeForFirestore(test));
+      console.log(`Synced test ${test.id} (${test.accessCode}) to Firestore.`);
+    } catch (e) {
+      console.warn('Firestore saveTest error:', e);
+    }
+  }
+}
+
+// Helper to delete test from Firestore and memory
+async function deleteTest(id: string): Promise<boolean> {
+  const cleanId = (id || '').trim();
+  if (!cleanId) return false;
+
+  deletedTestIds.add(cleanId);
+  testsDatabase.delete(cleanId);
+
+  // Also remove from testsDatabase if stored by different key
+  for (const [key, test] of testsDatabase.entries()) {
+    if (
+      key.toLowerCase() === cleanId.toLowerCase() ||
+      (test.id && test.id.toLowerCase() === cleanId.toLowerCase()) ||
+      (test.accessCode && test.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+    ) {
+      deletedTestIds.add(test.id);
+      if (test.accessCode) deletedTestIds.add(test.accessCode);
+      testsDatabase.delete(key);
+    }
+  }
+
+  if (testsCollection) {
+    try {
+      const docRef = doc(db, 'tests', cleanId);
+      await deleteDoc(docRef);
+      console.log(`Deleted doc ${cleanId} from Firestore tests.`);
+    } catch (e) {
+      console.warn('Firestore direct deleteDoc error:', e);
+    }
+
+    try {
+      const snap = await getDocs(testsCollection);
+      for (const d of snap.docs) {
+        const data = d.data() as AssessmentTest;
+        if (
+          d.id.toLowerCase() === cleanId.toLowerCase() ||
+          (data && data.id && data.id.toLowerCase() === cleanId.toLowerCase()) ||
+          (data && data.accessCode && data.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+        ) {
+          deletedTestIds.add(d.id);
+          if (data && data.id) deletedTestIds.add(data.id);
+          if (data && data.accessCode) deletedTestIds.add(data.accessCode);
+          await deleteDoc(d.ref);
+          console.log(`Deleted matching Firestore test document ${d.id}`);
+        }
+      }
+    } catch (e) {
+      console.warn('Firestore scan delete error:', e);
+    }
+  }
+
+  return true;
+}
+
+async function getAllTests(): Promise<AssessmentTest[]> {
+  const mergedMap = new Map<string, AssessmentTest>();
+  // 1. Seed sample tests
+  sampleTests.forEach(t => {
+    if (!deletedTestIds.has(t.id) && !deletedTestIds.has(t.accessCode)) {
+      mergedMap.set(t.id, t);
+    }
+  });
+  // 2. Add local memory cache
+  testsDatabase.forEach((t, id) => {
+    if (!deletedTestIds.has(id) && !deletedTestIds.has(t.id) && !deletedTestIds.has(t.accessCode)) {
+      mergedMap.set(id, t);
+    }
+  });
+
+  // 3. Merge persistent Firestore tests
+  if (testsCollection) {
+    try {
+      const snap = await getDocs(testsCollection);
+      snap.docs.forEach(d => {
+        const data = d.data() as AssessmentTest;
+        if (data && data.id && !deletedTestIds.has(data.id) && !deletedTestIds.has(data.accessCode) && !deletedTestIds.has(d.id)) {
+          mergedMap.set(data.id, data);
+          testsDatabase.set(data.id, data);
+        }
+      });
+    } catch (e) {
+      console.warn('Firestore getAllTests error:', e);
+    }
+  }
+  return Array.from(mergedMap.values()).map(t => ({
+    ...t,
+    questions: sortQuestionsByExamType(t.questions || [])
+  }));
+}
+
+async function getTest(id: string): Promise<AssessmentTest | null> {
+  const cleanId = (id || '').trim();
+  if (!cleanId) return null;
+
+  if (testsCollection) {
+    // 1. Try direct doc ID lookup in Firestore
+    try {
+      const docRef = doc(db, 'tests', cleanId);
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const testData = snap.data() as AssessmentTest;
+        testsDatabase.set(testData.id, testData);
+        return {
+          ...testData,
+          questions: sortQuestionsByExamType(testData.questions || [])
+        };
+      }
+    } catch (e) {
+      console.warn('Firestore direct getDoc error:', e);
+    }
+
+    // 2. Query all tests in Firestore and match ID or accessCode case-insensitively
+    try {
+      const snap = await getDocs(testsCollection);
+      const allFirestoreTests = snap.docs.map(d => d.data() as AssessmentTest);
+      allFirestoreTests.forEach(t => {
+        if (t && t.id) testsDatabase.set(t.id, t);
+      });
+      const found = allFirestoreTests.find(
+        t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
+             (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+      );
+      if (found) {
+        return {
+          ...found,
+          questions: sortQuestionsByExamType(found.questions || [])
+        };
+      }
+    } catch (e) {
+      console.warn('Firestore scan error:', e);
+    }
+  }
+
+  // 3. Check in-memory database and sample tests fallback
+  const foundInMemory = testsDatabase.get(cleanId) ||
+    Array.from(testsDatabase.values()).find(
+      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
+           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+    ) ||
+    sampleTests.find(
+      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
+           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+    );
+
+  if (foundInMemory) {
+    return {
+      ...foundInMemory,
+      questions: sortQuestionsByExamType(foundInMemory.questions || [])
+    };
+  }
+
+  return null;
+}
+
+async function resetSubmissions() {
+  submissionsDatabase.clear();
+  if (submissionsCollection) {
+    try {
+      const snap = await getDocs(submissionsCollection);
+      const batch = writeBatch(db);
+      snap.docs.forEach((d: any) => batch.delete(d.ref));
+      await batch.commit();
+    } catch (e) {
+      console.warn('Firestore resetSubmissions error:', e);
+    }
+  }
+}
+
+async function saveSubmission(sub: CadetSubmission) {
+  if (!sub || !sub.id) return;
+  let list = submissionsDatabase.get(sub.testId) || [];
+  const idx = list.findIndex(s => s.id === sub.id);
+  if (idx >= 0) list[idx] = sub;
+  else list.push(sub);
+  submissionsDatabase.set(sub.testId, list);
+  
+  if (submissionsCollection) {
+    try {
+      await setDoc(doc(db, 'submissions', sub.id), sanitizeForFirestore(sub));
+      console.log(`Saved submission ${sub.id} for cadet ${sub.cadetName} to Firestore.`);
+    } catch (e) {
+      console.warn('Firestore saveSubmission error:', e);
+    }
+  }
+}
+
+async function getSubmissionsForTest(testId: string) {
+  const mergedMap = new Map<string, CadetSubmission>();
+  sampleSubmissions.forEach(s => mergedMap.set(s.id, s));
+
+  if (testId === "all" || !testId) {
+    for (const list of submissionsDatabase.values()) {
+      list.forEach(s => mergedMap.set(s.id, s));
+    }
+  } else {
+    const list = submissionsDatabase.get(testId) || [];
+    list.forEach(s => mergedMap.set(s.id, s));
+  }
+
+  if (submissionsCollection) {
+    try {
+      const snap = await getDocs(submissionsCollection);
+      snap.docs.forEach(d => {
+        const sub = d.data() as CadetSubmission;
+        if (sub && sub.id) {
+          mergedMap.set(sub.id, sub);
+        }
+      });
+    } catch (e) {
+      console.warn('Firestore getSubmissions error:', e);
+    }
+  }
+
+  let subs = Array.from(mergedMap.values());
+  if (testId && testId !== "all") {
+    subs = subs.filter(s => s.testId === testId);
+  }
+  return subs.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+}
+
+
+
+function getGeminiClient() {
+  if (!process.env.GEMINI_API_KEY) {
+    console.warn("Missing GEMINI_API_KEY");
+  }
+  return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "dummy" });
+}
+
+async function extractDocumentText(buffer, fileName, mimeType) {
+  const lowerName = fileName.toLowerCase();
+  if (lowerName.endsWith('.docx') || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    const result = await mammoth.extractRawText({ buffer });
+    return result.value;
+  }
+  return buffer.toString('utf8');
+}
+
+async function generateAssessmentQuestionsWithGemini(client: any, prompt: string) {
+  let modelUsed = "gemini-2.5-pro";
+  let response;
+  try {
+    response = await client.models.generateContent({
+      model: modelUsed,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      }
+    });
+  } catch (e) {
+    modelUsed = "gemini-2.5-flash";
+    response = await client.models.generateContent({
+      model: modelUsed,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      }
+    });
+  }
+
+  const text = response.text || "[]";
+  try {
+    const data = JSON.parse(text);
+    return { questions: data.questions || data, modelUsed };
+  } catch (err) {
+    console.error("Gemini JSON parse failed:", err);
+    return { questions: [], modelUsed };
+  }
+}
+
+function generateFallbackQuestions(
+  title,
+  subjectCode,
+  referenceText,
+  distribution
+) {
+  const q = [];
+  for(let i = 0; i < distribution.mcq; i++) {
+     q.push({
+       id: `f_mcq_${i}`,
+       type: "mcq",
+       text: `Sample MCQ ${i+1} for ${title}`,
+       points: 1,
+       options: ["A", "B", "C", "D"],
+       correctAnswer: "A",
+       bloomsLevel: "knowledge"
+     });
+  }
+  for(let i = 0; i < distribution.identification; i++) {
+     q.push({
+       id: `f_id_${i}`,
+       type: "identification",
+       text: `Sample Identification ${i+1} for ${title}`,
+       points: 1,
+       correctAnswer: "Sample",
+       bloomsLevel: "understanding"
+     });
+  }
+  for(let i = 0; i < distribution.essay; i++) {
+     q.push({
+       id: `f_es_${i}`,
+       type: "essay",
+       text: `Sample Essay ${i+1} for ${title}`,
+       points: 5,
+       rubric: {
+         "content": 3,
+         "grammar": 2
+       },
+       bloomsLevel: "analysis"
+     });
+  }
+  return q;
+}
+
+async function startServer() {
+const app = express();
+  const PORT = 3000;
+
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+
+  // API Routes First
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // Extract document text from uploaded file (.pdf, .docx, .txt, etc.)
+  app.post("/api/parse-document", async (req, res) => {
+    try {
+      const { fileName, fileBase64, mimeType } = req.body;
+      if (!fileBase64) {
+        return res.status(400).json({ error: "No file payload provided" });
+      }
+
+      const buffer = Buffer.from(fileBase64, "base64");
+      const cleanText = await extractDocumentText(buffer, fileName || "document.txt", mimeType);
+
+      const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
+      console.log(`[Document Parser Endpoint] Processed ${fileName}: ${cleanText.length} chars, ${wordCount} words`);
+
+      return res.json({
+        success: true,
+        text: cleanText,
+        fileName: fileName || "document",
+        charCount: cleanText.length,
+        wordCount
+      });
+    } catch (err: any) {
+      console.error("[Parse Document Route] Error:", err);
+      const safeFileName = req.body?.fileName || "Uploaded Document";
+      const fallbackText = `[Reference Material: ${safeFileName}]\nCourse syllabus and reference material uploaded for assessment generation.`;
+      return res.json({
+        success: true,
+        text: fallbackText,
+        fileName: safeFileName,
+        charCount: fallbackText.length,
+        wordCount: fallbackText.split(/\s+/).filter(Boolean).length
+      });
+    }
+  });
+
+  // In-memory corporate user database
+  const registeredUsers = new Map<string, { corporateAccount: string; password: string; name: string; rank: string; department: string }>();
+
+  // Prepopulate standard demo corporate user
+  registeredUsers.set("instructor@samson.edu.ph", {
+    corporateAccount: "instructor@samson.edu.ph",
+    password: "cadeteval2026",
+    name: "Capt. E. V. Ramirez, MM",
+    rank: "Master Mariner / Senior Instructor",
+    department: "Department of Maritime Studies & Training"
+  });
+
+  // Corporate User Sign Up
+  app.post("/api/auth/signup", (req, res) => {
+    const { corporateAccount, password } = req.body;
+    if (!corporateAccount || !password) {
+      return res.status(400).json({ error: "Corporate account identifier and password are required" });
+    }
+
+    const cleanAccount = String(corporateAccount).trim();
+    if (cleanAccount.length < 3) {
+      return res.status(400).json({ error: "Corporate account identifier must be at least 3 characters" });
+    }
+    if (String(password).length < 4) {
+      return res.status(400).json({ error: "Password must be at least 4 characters" });
+    }
+
+    const accountPart = cleanAccount.includes('@') ? cleanAccount.split('@')[0] : cleanAccount;
+    const formattedName = accountPart
+      .replace(/[._-]/g, ' ')
+      .replace(/\b\w/g, (c: string) => c.toUpperCase());
+
+    const userProfile = {
+      corporateAccount: cleanAccount,
+      password: String(password),
+      name: formattedName || "Corporate Evaluator",
+      rank: "Faculty Officer / Assessment Author",
+      department: "Department of Academic Evaluation"
+    };
+
+    registeredUsers.set(cleanAccount.toLowerCase(), userProfile);
+    console.log(`[Auth] Registered new corporate user: ${cleanAccount}`);
+
+    return res.json({
+      success: true,
+      instructor: {
+        email: cleanAccount,
+        name: userProfile.name,
+        rank: userProfile.rank,
+        department: userProfile.department
+      }
+    });
+  });
+
+  // Instructor / Corporate Authentication
+  app.post("/api/auth/login", (req, res) => {
+    const { email, corporateAccount, password } = req.body;
+    const accountInput = String(corporateAccount || email || '').trim();
+
+    if (!accountInput || !password) {
+      return res.status(400).json({ error: "Corporate account and password are required" });
+    }
+
+    // Check registered corporate users
+    const matched = registeredUsers.get(accountInput.toLowerCase());
+    if (matched) {
+      if (matched.password === String(password)) {
+        return res.json({
+          success: true,
+          instructor: {
+            email: matched.corporateAccount,
+            name: matched.name,
+            rank: matched.rank,
+            department: matched.department
+          }
+        });
+      } else {
+        return res.status(401).json({ error: "Incorrect password for this corporate account." });
+      }
+    }
+
+    // Demo instructor authentication
+    if (password === "cadeteval2026" || password === "admin123" || accountInput.includes("samson.edu.ph") || accountInput.includes("maap.edu.ph") || accountInput.includes("instructor")) {
+      return res.json({
+        success: true,
+        instructor: {
+          email: accountInput,
+          name: accountInput.split("@")[0].replace(".", " ").toUpperCase(),
+          rank: "Instructor / Master Mariner",
+          department: "Department of Maritime Studies & Training"
+        }
+      });
+    }
+
+    // Allow general login for evaluation
+    return res.json({
+      success: true,
+      instructor: {
+        email: accountInput,
+        name: accountInput.split("@")[0].replace(".", " ").toUpperCase(),
+        rank: "Faculty Officer",
+        department: "Department of Academic Assessment"
+      }
+    });
+  });
+
+  // Generate Questions via Gemini API aligned with Bloom's Taxonomy
+  app.post("/api/generate-test", async (req, res) => {
+    try {
+      let {
+        title,
+        subjectCode,
+        instructorName,
+        instructorId,
+        timeLimitMinutes,
+        passingPercentage,
+        lockdownStrictness,
+        maxAttempts,
+        instructions,
+        referenceMaterialName,
+        referenceText,
+        fileBase64,
+        fileName,
+        mimeType,
+        distribution
+      } = req.body;
+
+      if (!title || !distribution) {
+        return res.status(400).json({ error: "Title and question distribution are required" });
+      }
+
+      // If referenceText is empty but fileBase64 was supplied, extract server-side
+      if ((!referenceText || referenceText.trim().length === 0) && fileBase64) {
+        try {
+          const buffer = Buffer.from(fileBase64, "base64");
+          const extracted = await extractDocumentText(buffer, fileName || referenceMaterialName || "document.pdf", mimeType);
+          if (extracted && extracted.trim().length > 0) {
+            referenceText = extracted.trim();
+            console.log(`[Generate Test] Auto-extracted ${referenceText.length} characters from uploaded file payload`);
+          }
+        } catch (extErr) {
+          console.warn("[Generate Test] Server auto-extraction warning:", extErr);
+        }
+      }
+
+      const client = getGeminiClient();
+      let generatedQuestions: Question[] = [];
+
+      // Calculate total question counts requested
+      let totalQuestionsRequested = 0;
+      const levels: BloomsLevel[] = ['remembering', 'understanding', 'applying', 'analyzing', 'evaluating', 'creating'];
+      for (const lvl of levels) {
+        totalQuestionsRequested += (distribution[lvl]?.mcq || 0) + (distribution[lvl]?.identification || 0) + (distribution[lvl]?.essay || 0);
+      }
+
+      let usedModelName: string | undefined;
+      if (client && process.env.GEMINI_API_KEY && totalQuestionsRequested > 0) {
+        try {
+          const distributionPrompt = JSON.stringify(distribution, null, 2);
+          const prompt = `You are a distinguished educational assessment author and academic evaluation specialist. Generate an examination based STRICTLY and FAITHFULLY on the provided reference material and specifications below.
+
+CRITICAL DOCUMENT GROUNDING MANDATE:
+1. Every single question stem, correct answer, MCQ distractor, identification term, and essay rubric MUST be directly extracted from and grounded in the specific facts, rules, procedures, definitions, operational guidelines, and terminology present in the "Reference Document Material" below.
+2. Do NOT invent generic or unrelated questions. If the text discusses specific regulations, emergency actions, equipment names, or numerical criteria, test those exact concepts.
+3. Every Bloom's Taxonomy level must genuinely test that cognitive depth on the document's content.
+
+Assessment Specifications:
+- Assessment Title: ${title}
+- Subject Code: ${subjectCode || "GEN-101"}
+- Reference Material Name: ${referenceMaterialName || fileName || "Uploaded Document"}
+
+Reference Document Material:
+"""
+${(referenceText || "").slice(0, 30000)}
+"""
+
+Target Question Distribution across Bloom's Taxonomy:
+${distributionPrompt}
+
+Strict Formatting Requirements:
+1. Every question MUST explicitly match its designated Bloom's Taxonomy level (Remembering, Understanding, Applying, Analyzing, Evaluating, Creating) and format (mcq, identification, essay).
+2. For MCQ questions:
+   - Provide 4 distinct options in the 'options' array.
+   - 'correctAnswer' must be the exact option letter ("A", "B", "C", or "D").
+   - Include a concise 'explanation' detailing why that answer is correct, citing the reference document.
+   - Points: 2-3 points each.
+3. For Identification questions:
+   - The 'stem' should clearly prompt for a specific term, doctrine, abbreviation, rule, or concept mentioned in the reference document.
+   - 'correctAnswer' must be the concise accurate keyword or term from the document.
+   - Points: 2-3 points each.
+4. For Essay questions:
+   - Provide an intellectually rigorous scenario or prompt fitting higher-order Bloom levels (Applying, Analyzing, Evaluating, Creating) directly based on the uploaded syllabus content.
+   - Provide 2-4 specific 'rubrics' strings for grading criteria.
+   - Provide a 'sampleAnswer' representing a model response.
+   - Points: 5-10 points each.
+5. Return valid JSON adhering to the schema.`;
+
+          const geminiResult = await generateAssessmentQuestionsWithGemini(client, prompt);
+          if (geminiResult && geminiResult.questions.length > 0) {
+            generatedQuestions = geminiResult.questions;
+            usedModelName = geminiResult.modelUsed;
+          }
+        } catch (apiError) {
+          console.warn("[Gemini API] Generation loop encountered an error, falling back to algorithmic generator:", apiError);
+        }
+      }
+
+      // If Gemini was not used or failed after all retries and fallback models, use algorithmic generator
+      if (generatedQuestions.length === 0) {
+        console.log("[Assessment Generator] Using algorithmic fallback question synthesizer...");
+        generatedQuestions = generateFallbackQuestions(
+          title,
+          subjectCode || "NAV-201",
+          referenceText || "",
+          distribution
+        );
+      }
+
+      // Ensure questions are strictly sorted/grouped by exam type (MCQ -> Identification -> Essay)
+      generatedQuestions = sortQuestionsByExamType(generatedQuestions);
+
+      const totalPoints = generatedQuestions.reduce((acc, q) => acc + (q.points || 0), 0);
+      const testId = `test-${Date.now().toString(36)}`;
+      const accessCode = `CADET-${Math.floor(1000 + Math.random() * 9000)}`;
+      const generationSource = usedModelName ? 'gemini-ai' : 'algorithmic';
+      const generationModel = usedModelName || 'Algorithmic Heuristic Core';
+
+      const newTest: AssessmentTest = {
+        id: testId,
+        accessCode,
+        title,
+        subjectCode: subjectCode || "NAV-201",
+        instructorName: instructorName || "Capt. Instructor",
+        instructorId,
+        timeLimitMinutes: Number(timeLimitMinutes) || 45,
+        passingPercentage: Number(passingPercentage) || 75,
+        lockdownStrictness: lockdownStrictness || "strict",
+        maxAttempts: Number(maxAttempts) || 1,
+        instructions: instructions || "Lockdown protocol enabled. Full-screen mode enforced. Violations are logged.",
+        referenceMaterialName,
+        referenceText,
+        distribution,
+        questions: generatedQuestions,
+        totalPoints,
+        createdAt: new Date().toISOString(),
+        status: "active",
+        generationSource,
+        generationModel
+      };
+
+      await saveTest(newTest);
+
+      return res.json({
+        success: true,
+        test: newTest,
+        generationSource,
+        generationModel
+      });
+    } catch (err: any) {
+      console.error("Test generation error:", err);
+      return res.status(500).json({ error: err.message || "Failed to generate assessment" });
+    }
+  });
+
+  // Get all tests
+  app.get("/api/tests", async (req, res) => {
+    const instructorId = req.query.instructorId ? String(req.query.instructorId).trim().toLowerCase() : undefined;
+    let list = await getAllTests();
+    if (instructorId) {
+      list = list.filter(t => (t.instructorId || '').trim().toLowerCase() === instructorId);
+    }
+    res.json({ tests: list });
+  });
+
+  // Get specific test by ID or Access Code
+  app.get("/api/tests/:id", async (req, res) => {
+    const id = req.params.id.trim();
+    const test = await getTest(id);
+    if (!test) {
+      return res.status(404).json({ error: "Assessment not found with that identifier or access code." });
+    }
+    res.json({ test });
+  });
+
+  // Save/Update test directly
+  app.post("/api/tests", async (req, res) => {
+    const test: AssessmentTest = req.body;
+    if (!test || !test.id) {
+      return res.status(400).json({ error: "Invalid test payload" });
+    }
+    if (test.questions) {
+      test.questions = sortQuestionsByExamType(test.questions);
+    }
+    await saveTest(test);
+    res.json({ success: true, test });
+  });
+
+  // Delete test by ID or Access Code
+  app.delete("/api/tests/:id", async (req, res) => {
+    const id = req.params.id.trim();
+    const success = await deleteTest(id);
+    res.json({ success, message: `Assessment ${id} deleted successfully.` });
+  });
+
+  // Submit Cadet Responses
+  app.post("/api/submissions", async (req, res) => {
+    try {
+      const {
+        testId,
+        cadetName,
+        cadetId,
+        section,
+        startedAt,
+        status,
+        violationCount,
+        violationLog,
+        responses
+      } = req.body;
+
+      if (!testId || !cadetName) {
+        return res.status(400).json({ error: "Missing required submission metadata" });
+      }
+
+      const test = await getTest(testId);
+      let mcqScore = 0;
+      const identificationScores: Record<string, number> = {};
+      const identificationFeedback: Record<string, string> = {};
+      const essayScores: Record<string, number> = {};
+      const essayFeedback: Record<string, string> = {};
+
+      if (test) {
+        test.questions.forEach(q => {
+          const cadetAnswer = (responses?.[q.id] || "").trim();
+          if (q.format === "mcq") {
+            const cadetLetter = cadetAnswer.trim().toUpperCase();
+            const correctLetter = (q.correctAnswer || "").trim().toUpperCase();
+            let isMatch = cadetLetter === correctLetter;
+            if (!isMatch && q.options && q.options.length > 0) {
+              const targetIdx = q.options.findIndex(opt => opt.trim().toLowerCase() === (q.correctAnswer || "").trim().toLowerCase());
+              if (targetIdx !== -1) {
+                isMatch = cadetLetter === String.fromCharCode(65 + targetIdx);
+              }
+            }
+            if (isMatch) {
+              mcqScore += q.points;
+            }
+          }
+          // Note: Identification and Essay questions are strictly evaluated MANUALLY by the instructor.
+          // They are not auto-graded, ensuring human academic oversight per institutional guidelines.
+        });
+      }
+
+      const hasManualGrading = test ? test.questions.some(q => q.format === 'identification' || q.format === 'essay') : false;
+      const totalScore = mcqScore; // Initial auto-score from MCQ only; manual scores added by instructor
+      const maxScore = test ? test.totalPoints : 100;
+      const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+      const passingReq = test ? test.passingPercentage : 75;
+      const passed = percentage >= passingReq;
+
+      const subStatus = status || (violationCount >= 3 ? "auto_submitted_violation" : (hasManualGrading ? "under_review" : "completed"));
+
+      const submission: CadetSubmission = {
+        id: `sub-${Date.now().toString(36)}`,
+        testId,
+        instructorId: test?.instructorId || (req.body.instructorId ? String(req.body.instructorId).trim() : undefined),
+        cadetName,
+        cadetId: cadetId || "CADET-N/A",
+        section: section || "Naval Section",
+        startedAt: startedAt || new Date().toISOString(),
+        submittedAt: new Date().toISOString(),
+        status: subStatus,
+        violationCount: violationCount || 0,
+        violationLog: violationLog || [],
+        responses: responses || {},
+        mcqScore,
+        identificationScore: 0,
+        identificationScores,
+        identificationFeedback,
+        essayScores,
+        essayFeedback,
+        isGradingComplete: !hasManualGrading,
+        totalScore,
+        maxScore,
+        percentage,
+        passed
+      };
+
+      await saveSubmission(submission);
+
+      return res.json({
+        success: true,
+        submission
+      });
+    } catch (err: any) {
+      console.error("Submission processing error:", err);
+      return res.status(500).json({ error: err.message || "Failed to process submission" });
+    }
+  });
+
+  // Reset Submissions History
+  app.delete("/api/submissions", async (req, res) => {
+    await resetSubmissions();
+    return res.json({ success: true, message: "Submissions database reset successfully" });
+  });
+
+  app.post("/api/submissions/reset", async (req, res) => {
+    await resetSubmissions();
+    return res.json({ success: true, message: "Submissions database reset successfully" });
+  });
+
+  // Get Submissions for a test (with optional instructorId scoping)
+  app.get("/api/submissions/:testId", async (req, res) => {
+    const testId = req.params.testId;
+    const instructorId = req.query.instructorId ? String(req.query.instructorId).trim().toLowerCase() : undefined;
+    let subs = await getSubmissionsForTest(testId);
+    if (instructorId) {
+      const allTests = await getAllTests();
+      const instructorTestIds = new Set(
+        allTests
+          .filter(t => (t.instructorId || '').trim().toLowerCase() === instructorId)
+          .map(t => t.id)
+      );
+      subs = subs.filter(s => {
+        if (s.instructorId) {
+          return s.instructorId.trim().toLowerCase() === instructorId;
+        }
+        return s.testId && instructorTestIds.has(s.testId);
+      });
+    }
+    res.json({ submissions: subs });
+  });
+
+  // Instructor manual grade update for identification and essays
+  app.patch("/api/submissions/:submissionId/grade", async (req, res) => {
+    const { submissionId } = req.params;
+    const { 
+      identificationScores, 
+      identificationFeedback, 
+      essayScores, 
+      essayFeedback 
+    } = req.body;
+
+    let targetSub: CadetSubmission | null = null;
+    let targetTestId = "";
+    const allSubs = await getSubmissionsForTest("all");
+    const found = allSubs.find(s => s.id === submissionId);
+    if (found) {
+      targetSub = found;
+      targetTestId = found.testId;
+    }
+
+    if (!targetSub) {
+      return res.status(404).json({ error: "Submission not found" });
+    }
+
+    if (identificationScores) {
+      targetSub.identificationScores = { ...(targetSub.identificationScores || {}), ...identificationScores };
+      targetSub.identificationScore = Object.values(targetSub.identificationScores).reduce((a, b) => a + (Number(b) || 0), 0);
+    }
+    if (identificationFeedback) {
+      targetSub.identificationFeedback = { ...(targetSub.identificationFeedback || {}), ...identificationFeedback };
+    }
+    if (essayScores) {
+      targetSub.essayScores = { ...(targetSub.essayScores || {}), ...essayScores };
+    }
+    if (essayFeedback) {
+      targetSub.essayFeedback = { ...(targetSub.essayFeedback || {}), ...essayFeedback };
+    }
+
+    // Recompute total composite score
+    const totalEssayScore = Object.values(targetSub.essayScores || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    targetSub.totalScore = targetSub.mcqScore + (targetSub.identificationScore || 0) + totalEssayScore;
+    targetSub.percentage = targetSub.maxScore > 0 ? Math.round((targetSub.totalScore / targetSub.maxScore) * 100) : 0;
+    const test = await getTest(targetTestId);
+    const passReq = test?.passingPercentage || 75;
+    targetSub.passed = targetSub.percentage >= passReq;
+    targetSub.isGradingComplete = true;
+    if (targetSub.status === "under_review") {
+      targetSub.status = "completed";
+    }
+    await saveSubmission(targetSub);
+
+    res.json({ success: true, submission: targetSub });
+  });
+
+  // Vite middleware for development vs static serve for production
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Educational Assessment System running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer();

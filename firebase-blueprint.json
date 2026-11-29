@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "AssessmentTest": {
+      "title": "AssessmentTest",
+      "description": "Institutional assessment test containing questions, rubrics, and settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accessCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "subjectCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "instructorName": { "type": "string", "maxLength": 200 },
+        "instructorId": { "type": "string", "maxLength": 200 },
+        "timeLimitMinutes": { "type": "number" },
+        "passingPercentage": { "type": "number" },
+        "lockdownStrictness": { "type": "string", "enum": ["strict", "moderate", "relaxed"] },
+        "maxAttempts": { "type": "number" },
+        "instructions": { "type": "string", "maxLength": 10000 },
+        "referenceMaterialName": { "type": "string", "maxLength": 500 },
+        "referenceText": { "type": "string", "maxLength": 100000 },
+        "distribution": { "type": "object" },
+        "questions": { "type": "array" },
+        "totalPoints": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "archived", "draft"] },
+        "generationSource": { "type": "string", "maxLength": 64 },
+        "generationModel": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "accessCode", "title", "subjectCode"]
+    },
+    "CadetSubmission": {
+      "title": "CadetSubmission",
+      "description": "Cadet exam submission record including scores and integrity violations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "instructorId": { "type": "string", "maxLength": 200 },
+        "cadetName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "cadetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "section": { "type": "string", "maxLength": 128 },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["completed", "auto_submitted_violation", "in_progress", "under_review"] },
+        "violationCount": { "type": "number" },
+        "violationLog": { "type": "array" },
+        "responses": { "type": "object" },
+        "mcqScore": { "type": "number" },
+        "identificationScore": { "type": "number" },
+        "identificationScores": { "type": "object" },
+        "identificationFeedback": { "type": "object" },
+        "essayScores": { "type": "object" },
+        "essayFeedback": { "type": "object" },
+        "isGradingComplete": { "type": "boolean" },
+        "totalScore": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "percentage": { "type": "number" },
+        "passed": { "type": "boolean" }
+      },
+      "required": ["id", "testId", "cadetName", "cadetId"]
+    }
+  },
+  "firestore": {
+    "/tests/{testId}": {
+      "schema": "AssessmentTest",
+      "description": "Assessment tests published by instructors"
+    },
+    "/submissions/{submissionId}": {
+      "schema": "CadetSubmission",
+      "description": "Cadet exam submissions and grading records"
+    }
+  }
+}

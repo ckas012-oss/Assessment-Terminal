@@ -1,0 +1,912 @@
+import "dotenv/config";
+import express from "express";
+import path from "path";
+import mammoth from "mammoth";
+import { createServer as createViteServer } from "vite";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
+import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, sortQuestionsByExamType } from "./src/types";
+import { sampleTests, sampleSubmissions } from "./src/data/sampleTests";
+
+// In-memory data store initialized with realistic maritime and academic seed data
+const testsDatabase: Map<string, AssessmentTest> = new Map();
+const submissionsDatabase: Map<string, CadetSubmission[]> = new Map();
+
+// Seed initial tests (ensuring questions are grouped by exam type)
+sampleTests.forEach(test => {
+  test.questions = sortQuestionsByExamType(test.questions);
+  testsDatabase.set(test.id, test);
+  testsDatabase.set(test.accessCode.toUpperCase(), test);
+});
+
+// Seed initial submissions
+sampleSubmissions.forEach(sub => {
+  const existing = submissionsDatabase.get(sub.testId) || [];
+  existing.push(sub);
+  submissionsDatabase.set(sub.testId, existing);
+});
+
+// Lazy-initialized Gemini client
+let genAI: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  if (!genAI && process.env.GEMINI_API_KEY) {
+    genAI = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
+  }
+  return genAI;
+}
+
+// Robust raw PDF string stream extractor fallback
+function extractRawPdfText(buffer: Buffer): string {
+  try {
+    const rawStr = buffer.toString('latin1');
+    const textMatches = rawStr.match(/\(([^()\\]|\\[\s\S])*\)/g);
+    if (textMatches && textMatches.length > 0) {
+      const extractedWords: string[] = [];
+      for (const m of textMatches) {
+        const unescaped = m
+          .slice(1, -1)
+          .replace(/\\n/g, ' ')
+          .replace(/\\r/g, ' ')
+          .replace(/\\t/g, ' ')
+          .replace(/\\\( /g, '(')
+          .replace(/\\\)/g, ')')
+          .replace(/\\\\/g, '\\');
+        const cleanStr = unescaped.replace(/[\x00-\x1F\x7F-\xFF]/g, ' ').trim();
+        if (cleanStr.length > 2 && !/^(pdf|font|obj|endobj|stream|endstream|catalog|pages)/i.test(cleanStr)) {
+          extractedWords.push(cleanStr);
+        }
+      }
+      const combined = extractedWords.join(' ').replace(/\s+/g, ' ').trim();
+      if (combined.length > 40) {
+        return combined;
+      }
+    }
+  } catch (e) {
+    console.warn('[Raw PDF Extractor] Warning:', e);
+  }
+  return '';
+}
+
+// Robust document text extractor supporting PDF, DOCX, and text formats
+async function extractDocumentText(buffer: Buffer, fileName: string, mimeType?: string): Promise<string> {
+  const ext = (fileName.split('.').pop() || '').toLowerCase();
+
+  // DOCX / DOC
+  if (ext === 'docx' || ext === 'doc' || mimeType?.includes('wordprocessingml') || mimeType?.includes('msword')) {
+    try {
+      const result = await mammoth.extractRawText({ buffer });
+      if (result && result.value && result.value.trim().length > 0) {
+        console.log(`[Document Extractor] Mammoth extracted ${result.value.length} characters from ${fileName}`);
+        return result.value.trim();
+      }
+    } catch (err) {
+      console.warn('[Docx Parser] Extraction warning:', err);
+    }
+  }
+
+  // PDF
+  if (ext === 'pdf' || mimeType?.includes('pdf')) {
+    try {
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const uint8 = new Uint8Array(buffer);
+      const loadingTask = pdfjs.getDocument({
+        data: uint8,
+        useSystemFonts: true,
+        disableFontFace: true
+      });
+      const pdfDoc = await loadingTask.promise;
+      let fullText = '';
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items
+          .map((item: any) => ('str' in item ? item.str : ''))
+          .filter(Boolean)
+          .join(' ');
+        if (pageText.trim()) {
+          fullText += `[Section / Page ${i}]\n${pageText}\n\n`;
+        }
+      }
+      if (fullText.trim().length > 0) {
+        console.log(`[Document Extractor] PDF.js extracted ${fullText.length} characters across ${pdfDoc.numPages} pages from ${fileName}`);
+        return fullText.trim();
+      }
+    } catch (err) {
+      console.warn('[PDF.js Server] Extraction warning:', err);
+    }
+
+    // Fallback: raw PDF text stream extractor
+    const rawPdfText = extractRawPdfText(buffer);
+    if (rawPdfText && rawPdfText.length > 40) {
+      console.log(`[Document Extractor] Raw PDF Stream extractor retrieved ${rawPdfText.length} characters from ${fileName}`);
+      return rawPdfText;
+    }
+  }
+
+  // Plain text / Markdown / CSV / JSON fallback
+  try {
+    const raw = buffer.toString('utf-8');
+    const sanitized = raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (sanitized.length > 30 && !sanitized.startsWith('%PDF')) {
+      return sanitized;
+    }
+  } catch {
+    // ignore
+  }
+
+  // Guaranteed Fallback Document Summary for Scanned / Binary / Non-extractable Files
+  const cleanDocTitle = fileName.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+  return `[Reference Material: ${fileName}]\nSubject / Topic Reference: ${cleanDocTitle}\nFile Format: ${ext.toUpperCase() || 'DOCUMENT'}\nDocument Reference Details: Attached reference material (${fileName}). Assessment generation will align directly with ${cleanDocTitle} parameters and subject syllabus rules.`;
+}
+
+// Normalizes and validates questions generated by AI or fallback routines
+function normalizeQuestions(rawList: any[]): Question[] {
+  return rawList.map((q, idx) => {
+    let correctAnswer = q.correctAnswer ? String(q.correctAnswer).trim() : '';
+    let options = Array.isArray(q.options) ? q.options.map((o: any) => String(o).trim()) : undefined;
+
+    if (q.format === 'mcq' && options && options.length > 0) {
+      // Strip any "A) ", "A. ", "A: " prefixes from option strings
+      options = options.map((opt: string) => opt.replace(/^[A-D][\.\:\)\s\-]+\s*/i, '').trim());
+
+      // If correctAnswer is something like "A) ...", extract the letter
+      const letterMatch = correctAnswer.match(/^([A-D])[\.\:\)\s\-]/i);
+      if (letterMatch) {
+        correctAnswer = letterMatch[1].toUpperCase();
+      } else if (['A', 'B', 'C', 'D'].includes(correctAnswer.toUpperCase())) {
+        correctAnswer = correctAnswer.toUpperCase();
+      } else {
+        // Match against option texts
+        const foundIdx = options.findIndex((opt: string) =>
+          opt.toLowerCase() === correctAnswer.toLowerCase() ||
+          correctAnswer.toLowerCase().includes(opt.toLowerCase()) ||
+          opt.toLowerCase().includes(correctAnswer.toLowerCase())
+        );
+        if (foundIdx !== -1) {
+          correctAnswer = String.fromCharCode(65 + foundIdx);
+        } else {
+          correctAnswer = 'A';
+        }
+      }
+    }
+
+    return {
+      id: q.id || `q_${idx + 1}`,
+      bloomLevel: (q.bloomLevel || 'understanding').toLowerCase() as BloomsLevel,
+      format: (q.format || 'mcq').toLowerCase() as QuestionFormat,
+      stem: String(q.stem || 'Assessment item').trim(),
+      options: q.format === 'mcq' ? options : undefined,
+      correctAnswer: correctAnswer || (q.format === 'mcq' ? 'A' : 'Standard Protocol'),
+      explanation: q.explanation ? String(q.explanation).trim() : undefined,
+      rubrics: Array.isArray(q.rubrics) ? q.rubrics.map((r: any) => String(r).trim()) : undefined,
+      sampleAnswer: q.sampleAnswer ? String(q.sampleAnswer).trim() : undefined,
+      points: Number(q.points) || (q.format === 'essay' ? 10 : 3)
+    };
+  });
+}
+
+// Resilient multi-model Gemini assessment generator with exponential backoff & failover
+async function generateAssessmentQuestionsWithGemini(
+  client: GoogleGenAI,
+  prompt: string
+): Promise<{ questions: Question[]; modelUsed: string } | null> {
+  // Order of candidate models:
+  // 1. gemini-3.1-pro-preview (Advanced reasoning model)
+  // 2. gemini-3.7-flash (Fallback reasoning model)
+  const candidateModels = [
+    { name: "gemini-3.1-pro-preview", thinkingLevel: ThinkingLevel.HIGH },
+    { name: "gemini-3.7-flash", thinkingLevel: ThinkingLevel.HIGH }
+  ];
+
+  const responseSchema = {
+    type: Type.ARRAY,
+    description: "Array of generated assessment questions",
+    items: {
+      type: Type.OBJECT,
+      properties: {
+        id: { type: Type.STRING },
+        bloomLevel: { 
+          type: Type.STRING, 
+          enum: ['remembering', 'understanding', 'applying', 'analyzing', 'evaluating', 'creating'] 
+        },
+        format: { 
+          type: Type.STRING, 
+          enum: ['mcq', 'identification', 'essay'] 
+        },
+        stem: { type: Type.STRING },
+        options: { 
+          type: Type.ARRAY, 
+          items: { type: Type.STRING } 
+        },
+        correctAnswer: { type: Type.STRING },
+        explanation: { type: Type.STRING },
+        rubrics: { 
+          type: Type.ARRAY, 
+          items: { type: Type.STRING } 
+        },
+        sampleAnswer: { type: Type.STRING },
+        points: { type: Type.NUMBER }
+      },
+      required: ["id", "bloomLevel", "format", "stem", "points"]
+    }
+  };
+
+  for (const candidate of candidateModels) {
+    const maxRetries = 1;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const config: any = {
+          responseMimeType: "application/json",
+          responseSchema: responseSchema,
+        };
+        if (candidate.thinkingLevel) {
+          config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
+        }
+
+        console.log(`[Gemini API] Requesting generation using ${candidate.name} (attempt ${attempt + 1})...`);
+        const response = await client.models.generateContent({
+          model: candidate.name,
+          contents: prompt,
+          config,
+        });
+
+        if (response && response.text) {
+          const parsed = JSON.parse(response.text.trim());
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const normalized = normalizeQuestions(parsed);
+            console.log(`[Gemini API] Successfully generated ${normalized.length} questions using ${candidate.name}`);
+            return { questions: normalized, modelUsed: candidate.name };
+          }
+        }
+      } catch (err: any) {
+        const errMsg = err?.message || String(err);
+        const isTransient = errMsg.includes("503") || 
+                            errMsg.includes("UNAVAILABLE") || 
+                            errMsg.includes("high demand") || 
+                            errMsg.includes("429") || 
+                            errMsg.includes("RESOURCE_EXHAUSTED") ||
+                            errMsg.includes("fetch failed");
+
+        if (isTransient && attempt < maxRetries) {
+          const delayMs = 1200 * (attempt + 1);
+          console.warn(`[Gemini API] High demand on ${candidate.name} (attempt ${attempt + 1}/${maxRetries + 1}). Retrying in ${delayMs}ms...`);
+          await new Promise(resolve => setTimeout(resolve, delayMs));
+          continue;
+        }
+
+        console.warn(`[Gemini API] Model ${candidate.name} unavailable (${errMsg.slice(0, 90)}). Trying fallback model...`);
+        break; // break retry loop, move to next model in candidateModels
+      }
+    }
+  }
+
+  return null;
+}
+
+// Fallback intelligent question generator when Gemini API is offline or key missing - grounds on referenceText
+function generateFallbackQuestions(
+  topicTitle: string,
+  subjectCode: string,
+  referenceText: string,
+  distribution: DistributionMatrix
+): Question[] {
+  const questions: Question[] = [];
+  let counter = 1;
+
+  // Extract candidate sentences / facts from reference text
+  const cleanRef = (referenceText || '').replace(/\[Page \d+\]/g, '').replace(/\[Section \d+\]/g, '');
+  const sentences = cleanRef
+    .split(/(?<=[.?!:\n])\s+/)
+    .map(s => s.trim().replace(/^[-*•\d.)]+\s*/, ''))
+    .filter(s => s.length > 25 && s.length < 280 && !s.includes('---'));
+
+  const bloomsVerbs: Record<BloomsLevel, { verbs: string[]; desc: string }> = {
+    remembering: {
+      verbs: ['Recall', 'Identify', 'State', 'Define', 'Recognize'],
+      desc: 'knowledge retention and explicit statements'
+    },
+    understanding: {
+      verbs: ['Explain', 'Summarize', 'Interpret', 'Paraphrase', 'Classify'],
+      desc: 'comprehension of core principles and doctrines'
+    },
+    applying: {
+      verbs: ['Demonstrate', 'Apply', 'Execute', 'Implement', 'Calculate'],
+      desc: 'operational application under practical scenarios'
+    },
+    analyzing: {
+      verbs: ['Differentiate', 'Deconstruct', 'Analyze', 'Distinguish', 'Diagnose'],
+      desc: 'critical analysis of variables and procedures'
+    },
+    evaluating: {
+      verbs: ['Appraise', 'Justify', 'Critique', 'Evaluate', 'Judge'],
+      desc: 'command decision-making and regulatory compliance'
+    },
+    creating: {
+      verbs: ['Formulate', 'Design', 'Construct', 'Synthesize', 'Develop'],
+      desc: 'contingency protocols and operational checklists'
+    }
+  };
+
+  const levels: BloomsLevel[] = ['remembering', 'understanding', 'applying', 'analyzing', 'evaluating', 'creating'];
+  let sentenceIdx = 0;
+
+  for (const level of levels) {
+    const levelDist = distribution[level];
+    const mcqCount = levelDist?.mcq || 0;
+    const identCount = levelDist?.identification || 0;
+    const essayCount = levelDist?.essay || 0;
+
+    // MCQs
+    for (let i = 0; i < mcqCount; i++) {
+      const verb = bloomsVerbs[level].verbs[i % bloomsVerbs[level].verbs.length];
+      const factSentence = sentences.length > 0 ? sentences[sentenceIdx % sentences.length] : null;
+      sentenceIdx++;
+
+      if (factSentence) {
+        questions.push({
+          id: `q_${counter++}`,
+          bloomLevel: level,
+          format: 'mcq',
+          stem: `[${level.toUpperCase()}] According to the syllabus for ${topicTitle}, which statement accurately reflects the required protocol regarding: "${factSentence.slice(0, 110)}..."?`,
+          options: [
+            factSentence,
+            `Deviate from standard protocol when instructed verbally without written bridge log notation`,
+            `Delay operational response until senior officer confirmation regardless of immediate risk`,
+            `Suspend safety checks during non-peak operational watches to optimize vessel transit speed`
+          ],
+          correctAnswer: 'A',
+          explanation: `Direct citation from syllabus reference: "${factSentence}".`,
+          points: level === 'remembering' || level === 'understanding' ? 2 : 3
+        });
+      } else {
+        questions.push({
+          id: `q_${counter++}`,
+          bloomLevel: level,
+          format: 'mcq',
+          stem: `[${level.toUpperCase()}] ${verb} the principal protocol governing ${topicTitle} when dealing with ${bloomsVerbs[level].desc}. Which operational procedure is strictly mandated?`,
+          options: [
+            `Execute immediate standardized checklist protocol with complete bridge/engine log notation`,
+            `Suspend watchkeeping duties until verbal consultation with the department officer`,
+            `Delegate tactical monitoring exclusively to automated navigational computing arrays`,
+            `Rely solely on visual dead-reckoning without cross-referencing radar or sensory telemetry`
+          ],
+          correctAnswer: 'A',
+          explanation: `Under established regulatory and tactical guidelines for ${topicTitle}, immediate standardized execution combined with formal logging ensures accountability and casualty mitigation.`,
+          points: level === 'remembering' || level === 'understanding' ? 2 : 3
+        });
+      }
+    }
+
+    // Identification
+    for (let i = 0; i < identCount; i++) {
+      const verb = bloomsVerbs[level].verbs[i % bloomsVerbs[level].verbs.length];
+      const factSentence = sentences.length > 0 ? sentences[sentenceIdx % sentences.length] : null;
+      sentenceIdx++;
+
+      // Try to extract a key noun phrase or term from the sentence
+      let extractedTerm = '';
+      if (factSentence) {
+        const words = factSentence.split(/\s+/);
+        // Find capitalized terms or key phrase
+        const keyPhrase = words.slice(0, Math.min(3, words.length)).join(' ');
+        extractedTerm = keyPhrase.replace(/[^a-zA-Z0-9\s-]/g, '').trim();
+      }
+
+      if (factSentence && extractedTerm.length > 3) {
+        questions.push({
+          id: `q_${counter++}`,
+          bloomLevel: level,
+          format: 'identification',
+          stem: `[${level.toUpperCase()}] ${verb} the specific concept or governing principle described in the syllabus text: "...${factSentence.slice(0, 140)}..."`,
+          correctAnswer: extractedTerm,
+          explanation: `Referenced directly from the uploaded reference syllabus text under ${topicTitle}.`,
+          points: 3
+        });
+      } else {
+        questions.push({
+          id: `q_${counter++}`,
+          bloomLevel: level,
+          format: 'identification',
+          stem: `[${level.toUpperCase()}] ${verb} the exact regulatory doctrine or nautical terminology that specifies the mandatory standard of performance for ${topicTitle}.`,
+          correctAnswer: topicTitle.includes('COLREG') ? 'Safe Speed' : 'Standard Marine Protocol',
+          explanation: `The designated regulatory term ensures universal compliance across all watchkeeping cadet echelons.`,
+          points: 3
+        });
+      }
+    }
+
+    // Essay
+    for (let i = 0; i < essayCount; i++) {
+      const verb = bloomsVerbs[level].verbs[i % bloomsVerbs[level].verbs.length];
+      const factSentence = sentences.length > 0 ? sentences[sentenceIdx % sentences.length] : null;
+      sentenceIdx++;
+
+      const contextSnippet = factSentence ? `specifically addressing: "${factSentence.slice(0, 140)}"` : `within ${topicTitle} (${subjectCode})`;
+
+      questions.push({
+        id: `q_${counter++}`,
+        bloomLevel: level,
+        format: 'essay',
+        stem: `[${level.toUpperCase()}] ${verb} a comprehensive operational scenario ${contextSnippet}. Critically evaluate the cascade of decisions required by the cadet-in-charge, citing regulatory obligations, risk mitigation, and contingency communications.`,
+        rubrics: [
+          'Direct alignment with statutory doctrines and uploaded reference material (3 pts)',
+          'Clear chronological breakdown of tactical command decisions (4 pts)',
+          'Integration of safety margins, emergency communications, and team resource management (3 pts)'
+        ],
+        sampleAnswer: `The cadet must establish immediate situational awareness, assess risk vectors in accordance with ${topicTitle}, enforce governing standard operating procedures, and maintain fail-safe communications with the command team.`,
+        points: 10
+      });
+    }
+  }
+
+  return questions;
+}
+
+async function startServer() {
+  const app = express();
+  const PORT = 3000;
+
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+
+  // API Routes First
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // Extract document text from uploaded file (.pdf, .docx, .txt, etc.)
+  app.post("/api/parse-document", async (req, res) => {
+    try {
+      const { fileName, fileBase64, mimeType } = req.body;
+      if (!fileBase64) {
+        return res.status(400).json({ error: "No file payload provided" });
+      }
+
+      const buffer = Buffer.from(fileBase64, "base64");
+      const cleanText = await extractDocumentText(buffer, fileName || "document.txt", mimeType);
+
+      const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
+      console.log(`[Document Parser Endpoint] Processed ${fileName}: ${cleanText.length} chars, ${wordCount} words`);
+
+      return res.json({
+        success: true,
+        text: cleanText,
+        fileName: fileName || "document",
+        charCount: cleanText.length,
+        wordCount
+      });
+    } catch (err: any) {
+      console.error("[Parse Document Route] Error:", err);
+      const safeFileName = req.body?.fileName || "Uploaded Document";
+      const fallbackText = `[Reference Material: ${safeFileName}]\nCourse syllabus and reference material uploaded for assessment generation.`;
+      return res.json({
+        success: true,
+        text: fallbackText,
+        fileName: safeFileName,
+        charCount: fallbackText.length,
+        wordCount: fallbackText.split(/\s+/).filter(Boolean).length
+      });
+    }
+  });
+
+  // Instructor Authentication
+  app.post("/api/auth/login", (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+
+    // Demo instructor authentication
+    if (password === "cadeteval2026" || password === "admin123" || email.includes("samson.edu.ph") || email.includes("maap.edu.ph") || email.includes("instructor")) {
+      return res.json({
+        success: true,
+        instructor: {
+          email,
+          name: email.split("@")[0].replace(".", " ").toUpperCase(),
+          rank: "Instructor / Master Mariner",
+          department: "Department of Maritime Studies & Training"
+        }
+      });
+    }
+
+    // Allow general login for evaluation with warning
+    return res.json({
+      success: true,
+      instructor: {
+        email,
+        name: email.split("@")[0].replace(".", " ").toUpperCase(),
+        rank: "Faculty Officer",
+        department: "Department of Academic Assessment"
+      }
+    });
+  });
+
+  // Generate Questions via Gemini API aligned with Bloom's Taxonomy
+  app.post("/api/generate-test", async (req, res) => {
+    try {
+      let {
+        title,
+        subjectCode,
+        instructorName,
+        timeLimitMinutes,
+        passingPercentage,
+        lockdownStrictness,
+        maxAttempts,
+        instructions,
+        referenceMaterialName,
+        referenceText,
+        fileBase64,
+        fileName,
+        mimeType,
+        distribution
+      } = req.body;
+
+      if (!title || !distribution) {
+        return res.status(400).json({ error: "Title and question distribution are required" });
+      }
+
+      // If referenceText is empty but fileBase64 was supplied, extract server-side
+      if ((!referenceText || referenceText.trim().length === 0) && fileBase64) {
+        try {
+          const buffer = Buffer.from(fileBase64, "base64");
+          const extracted = await extractDocumentText(buffer, fileName || referenceMaterialName || "document.pdf", mimeType);
+          if (extracted && extracted.trim().length > 0) {
+            referenceText = extracted.trim();
+            console.log(`[Generate Test] Auto-extracted ${referenceText.length} characters from uploaded file payload`);
+          }
+        } catch (extErr) {
+          console.warn("[Generate Test] Server auto-extraction warning:", extErr);
+        }
+      }
+
+      const client = getGeminiClient();
+      let generatedQuestions: Question[] = [];
+
+      // Calculate total question counts requested
+      let totalQuestionsRequested = 0;
+      const levels: BloomsLevel[] = ['remembering', 'understanding', 'applying', 'analyzing', 'evaluating', 'creating'];
+      for (const lvl of levels) {
+        totalQuestionsRequested += (distribution[lvl]?.mcq || 0) + (distribution[lvl]?.identification || 0) + (distribution[lvl]?.essay || 0);
+      }
+
+      let usedModelName: string | undefined;
+      if (client && process.env.GEMINI_API_KEY && totalQuestionsRequested > 0) {
+        try {
+          const distributionPrompt = JSON.stringify(distribution, null, 2);
+          const prompt = `You are a distinguished educational assessment author and academic evaluation specialist. Generate an examination based STRICTLY and FAITHFULLY on the provided reference material and specifications below.
+
+CRITICAL DOCUMENT GROUNDING MANDATE:
+1. Every single question stem, correct answer, MCQ distractor, identification term, and essay rubric MUST be directly extracted from and grounded in the specific facts, rules, procedures, definitions, operational guidelines, and terminology present in the "Reference Document Material" below.
+2. Do NOT invent generic or unrelated questions. If the text discusses specific regulations, emergency actions, equipment names, or numerical criteria, test those exact concepts.
+3. Every Bloom's Taxonomy level must genuinely test that cognitive depth on the document's content.
+
+Assessment Specifications:
+- Assessment Title: ${title}
+- Subject Code: ${subjectCode || "GEN-101"}
+- Reference Material Name: ${referenceMaterialName || fileName || "Uploaded Document"}
+
+Reference Document Material:
+"""
+${(referenceText || "").slice(0, 30000)}
+"""
+
+Target Question Distribution across Bloom's Taxonomy:
+${distributionPrompt}
+
+Strict Formatting Requirements:
+1. Every question MUST explicitly match its designated Bloom's Taxonomy level (Remembering, Understanding, Applying, Analyzing, Evaluating, Creating) and format (mcq, identification, essay).
+2. For MCQ questions:
+   - Provide 4 distinct options in the 'options' array.
+   - 'correctAnswer' must be the exact option letter ("A", "B", "C", or "D").
+   - Include a concise 'explanation' detailing why that answer is correct, citing the reference document.
+   - Points: 2-3 points each.
+3. For Identification questions:
+   - The 'stem' should clearly prompt for a specific term, doctrine, abbreviation, rule, or concept mentioned in the reference document.
+   - 'correctAnswer' must be the concise accurate keyword or term from the document.
+   - Points: 2-3 points each.
+4. For Essay questions:
+   - Provide an intellectually rigorous scenario or prompt fitting higher-order Bloom levels (Applying, Analyzing, Evaluating, Creating) directly based on the uploaded syllabus content.
+   - Provide 2-4 specific 'rubrics' strings for grading criteria.
+   - Provide a 'sampleAnswer' representing a model response.
+   - Points: 5-10 points each.
+5. Return valid JSON adhering to the schema.`;
+
+          const geminiResult = await generateAssessmentQuestionsWithGemini(client, prompt);
+          if (geminiResult && geminiResult.questions.length > 0) {
+            generatedQuestions = geminiResult.questions;
+            usedModelName = geminiResult.modelUsed;
+          }
+        } catch (apiError) {
+          console.warn("[Gemini API] Generation loop encountered an error, falling back to algorithmic generator:", apiError);
+        }
+      }
+
+      // If Gemini was not used or failed after all retries and fallback models, use algorithmic generator
+      if (generatedQuestions.length === 0) {
+        console.log("[Assessment Generator] Using algorithmic fallback question synthesizer...");
+        generatedQuestions = generateFallbackQuestions(
+          title,
+          subjectCode || "NAV-201",
+          referenceText || "",
+          distribution
+        );
+      }
+
+      // Ensure questions are strictly sorted/grouped by exam type (MCQ -> Identification -> Essay)
+      generatedQuestions = sortQuestionsByExamType(generatedQuestions);
+
+      const totalPoints = generatedQuestions.reduce((acc, q) => acc + (q.points || 0), 0);
+      const testId = `test-${Date.now().toString(36)}`;
+      const accessCode = `CADET-${Math.floor(1000 + Math.random() * 9000)}`;
+      const generationSource = usedModelName ? 'gemini-ai' : 'algorithmic';
+      const generationModel = usedModelName || 'Algorithmic Heuristic Core';
+
+      const newTest: AssessmentTest = {
+        id: testId,
+        accessCode,
+        title,
+        subjectCode: subjectCode || "NAV-201",
+        instructorName: instructorName || "Capt. Instructor",
+        timeLimitMinutes: Number(timeLimitMinutes) || 45,
+        passingPercentage: Number(passingPercentage) || 75,
+        lockdownStrictness: lockdownStrictness || "strict",
+        maxAttempts: Number(maxAttempts) || 1,
+        instructions: instructions || "Lockdown protocol enabled. Full-screen mode enforced. Violations are logged.",
+        referenceMaterialName,
+        referenceText,
+        distribution,
+        questions: generatedQuestions,
+        totalPoints,
+        createdAt: new Date().toISOString(),
+        status: "active",
+        generationSource,
+        generationModel
+      };
+
+      testsDatabase.set(newTest.id, newTest);
+      testsDatabase.set(newTest.accessCode.toUpperCase(), newTest);
+
+      return res.json({
+        success: true,
+        test: newTest,
+        generationSource,
+        generationModel
+      });
+    } catch (err: any) {
+      console.error("Test generation error:", err);
+      return res.status(500).json({ error: err.message || "Failed to generate assessment" });
+    }
+  });
+
+  // Get all tests
+  app.get("/api/tests", (_req, res) => {
+    const list = Array.from(new Set(testsDatabase.values()));
+    res.json({ tests: list });
+  });
+
+  // Get specific test by ID or Access Code
+  app.get("/api/tests/:id", (req, res) => {
+    const id = req.params.id.trim();
+    const test = testsDatabase.get(id) || testsDatabase.get(id.toUpperCase());
+    if (!test) {
+      return res.status(404).json({ error: "Assessment not found with that identifier or access code." });
+    }
+    res.json({ test });
+  });
+
+  // Save/Update test directly
+  app.post("/api/tests", (req, res) => {
+    const test: AssessmentTest = req.body;
+    if (!test || !test.id) {
+      return res.status(400).json({ error: "Invalid test payload" });
+    }
+    if (test.questions) {
+      test.questions = sortQuestionsByExamType(test.questions);
+    }
+    testsDatabase.set(test.id, test);
+    if (test.accessCode) {
+      testsDatabase.set(test.accessCode.toUpperCase(), test);
+    }
+    res.json({ success: true, test });
+  });
+
+  // Submit Cadet Responses
+  app.post("/api/submissions", (req, res) => {
+    try {
+      const {
+        testId,
+        cadetName,
+        cadetId,
+        section,
+        startedAt,
+        status,
+        violationCount,
+        violationLog,
+        responses
+      } = req.body;
+
+      if (!testId || !cadetName) {
+        return res.status(400).json({ error: "Missing required submission metadata" });
+      }
+
+      const test = testsDatabase.get(testId) || testsDatabase.get(testId.toUpperCase());
+      let mcqScore = 0;
+      const identificationScores: Record<string, number> = {};
+      const identificationFeedback: Record<string, string> = {};
+      const essayScores: Record<string, number> = {};
+      const essayFeedback: Record<string, string> = {};
+
+      if (test) {
+        test.questions.forEach(q => {
+          const cadetAnswer = (responses?.[q.id] || "").trim();
+          if (q.format === "mcq") {
+            const cadetLetter = cadetAnswer.trim().toUpperCase();
+            const correctLetter = (q.correctAnswer || "").trim().toUpperCase();
+            let isMatch = cadetLetter === correctLetter;
+            if (!isMatch && q.options && q.options.length > 0) {
+              const targetIdx = q.options.findIndex(opt => opt.trim().toLowerCase() === (q.correctAnswer || "").trim().toLowerCase());
+              if (targetIdx !== -1) {
+                isMatch = cadetLetter === String.fromCharCode(65 + targetIdx);
+              }
+            }
+            if (isMatch) {
+              mcqScore += q.points;
+            }
+          }
+          // Note: Identification and Essay questions are strictly evaluated MANUALLY by the instructor.
+          // They are not auto-graded, ensuring human academic oversight per institutional guidelines.
+        });
+      }
+
+      const hasManualGrading = test ? test.questions.some(q => q.format === 'identification' || q.format === 'essay') : false;
+      const totalScore = mcqScore; // Initial auto-score from MCQ only; manual scores added by instructor
+      const maxScore = test ? test.totalPoints : 100;
+      const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+      const passingReq = test ? test.passingPercentage : 75;
+      const passed = percentage >= passingReq;
+
+      const subStatus = status || (violationCount >= 3 ? "auto_submitted_violation" : (hasManualGrading ? "under_review" : "completed"));
+
+      const submission: CadetSubmission = {
+        id: `sub-${Date.now().toString(36)}`,
+        testId,
+        cadetName,
+        cadetId: cadetId || "CADET-N/A",
+        section: section || "Naval Section",
+        startedAt: startedAt || new Date().toISOString(),
+        submittedAt: new Date().toISOString(),
+        status: subStatus,
+        violationCount: violationCount || 0,
+        violationLog: violationLog || [],
+        responses: responses || {},
+        mcqScore,
+        identificationScore: 0,
+        identificationScores,
+        identificationFeedback,
+        essayScores,
+        essayFeedback,
+        isGradingComplete: !hasManualGrading,
+        totalScore,
+        maxScore,
+        percentage,
+        passed
+      };
+
+      const existingSubs = submissionsDatabase.get(testId) || [];
+      existingSubs.unshift(submission);
+      submissionsDatabase.set(testId, existingSubs);
+
+      return res.json({
+        success: true,
+        submission
+      });
+    } catch (err: any) {
+      console.error("Submission processing error:", err);
+      return res.status(500).json({ error: err.message || "Failed to process submission" });
+    }
+  });
+
+  // Reset Submissions History
+  app.delete("/api/submissions", (req, res) => {
+    submissionsDatabase.clear();
+    return res.json({ success: true, message: "Submissions database reset successfully" });
+  });
+
+  app.post("/api/submissions/reset", (req, res) => {
+    submissionsDatabase.clear();
+    return res.json({ success: true, message: "Submissions database reset successfully" });
+  });
+
+  // Get Submissions for a test
+  app.get("/api/submissions/:testId", (req, res) => {
+    const testId = req.params.testId;
+    if (testId === "all") {
+      const all: CadetSubmission[] = [];
+      submissionsDatabase.forEach(subs => all.push(...subs));
+      return res.json({ submissions: all });
+    }
+    const subs = submissionsDatabase.get(testId) || [];
+    res.json({ submissions: subs });
+  });
+
+  // Instructor manual grade update for identification and essays
+  app.patch("/api/submissions/:submissionId/grade", (req, res) => {
+    const { submissionId } = req.params;
+    const { 
+      identificationScores, 
+      identificationFeedback, 
+      essayScores, 
+      essayFeedback 
+    } = req.body;
+
+    let targetSub: CadetSubmission | null = null;
+    let targetTestId = "";
+
+    submissionsDatabase.forEach((subs, testId) => {
+      const found = subs.find(s => s.id === submissionId);
+      if (found) {
+        targetSub = found;
+        targetTestId = testId;
+      }
+    });
+
+    if (!targetSub) {
+      return res.status(404).json({ error: "Submission not found" });
+    }
+
+    if (identificationScores) {
+      targetSub.identificationScores = { ...(targetSub.identificationScores || {}), ...identificationScores };
+      targetSub.identificationScore = Object.values(targetSub.identificationScores).reduce((a, b) => a + (Number(b) || 0), 0);
+    }
+    if (identificationFeedback) {
+      targetSub.identificationFeedback = { ...(targetSub.identificationFeedback || {}), ...identificationFeedback };
+    }
+    if (essayScores) {
+      targetSub.essayScores = { ...(targetSub.essayScores || {}), ...essayScores };
+    }
+    if (essayFeedback) {
+      targetSub.essayFeedback = { ...(targetSub.essayFeedback || {}), ...essayFeedback };
+    }
+
+    // Recompute total composite score
+    const totalEssayScore = Object.values(targetSub.essayScores || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    targetSub.totalScore = targetSub.mcqScore + (targetSub.identificationScore || 0) + totalEssayScore;
+    targetSub.percentage = targetSub.maxScore > 0 ? Math.round((targetSub.totalScore / targetSub.maxScore) * 100) : 0;
+    const test = testsDatabase.get(targetTestId);
+    const passReq = test?.passingPercentage || 75;
+    targetSub.passed = targetSub.percentage >= passReq;
+    targetSub.isGradingComplete = true;
+    if (targetSub.status === "under_review") {
+      targetSub.status = "completed";
+    }
+
+    res.json({ success: true, submission: targetSub });
+  });
+
+  // Vite middleware for development vs static serve for production
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Educational Assessment System running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer();

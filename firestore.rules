@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Validation Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || data[key] == null || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptionalMap(data, key) {
+      return !(key in data) || data[key] == null || data[key] is map;
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] == null || data[key] is bool;
+    }
+
+    // --- AssessmentTest Validation Blueprint ---
+    function isValidTest(data, testId) {
+      return data.keys().hasAll(['id', 'accessCode', 'title', 'subjectCode', 'questions'])
+        && data.keys().hasOnly([
+          'id', 'accessCode', 'title', 'subjectCode', 'instructorName', 'instructorId',
+          'timeLimitMinutes', 'passingPercentage', 'lockdownStrictness', 'maxAttempts',
+          'instructions', 'referenceMaterialName', 'referenceText', 'distribution',
+          'questions', 'totalPoints', 'createdAt', 'status', 'generationSource', 'generationModel'
+        ])
+        && data.id == testId
+        && isValidId(data.id)
+        && isValidString(data.accessCode, 1, 64)
+        && isValidString(data.title, 1, 300)
+        && isValidString(data.subjectCode, 1, 64)
+        && isOptionalString(data, 'instructorName', 200)
+        && isOptionalString(data, 'instructorId', 200)
+        && isOptionalNumber(data, 'timeLimitMinutes', 1, 1440)
+        && isOptionalNumber(data, 'passingPercentage', 0, 100)
+        && (!('lockdownStrictness' in data) || data.lockdownStrictness in ['strict', 'moderate', 'relaxed'])
+        && isOptionalNumber(data, 'maxAttempts', 1, 100)
+        && isOptionalString(data, 'instructions', 10000)
+        && isOptionalString(data, 'referenceMaterialName', 500)
+        && isOptionalString(data, 'referenceText', 100000)
+        && isOptionalMap(data, 'distribution')
+        && data.questions is list && data.questions.size() <= 500
+        && isOptionalNumber(data, 'totalPoints', 0, 100000)
+        && isOptionalString(data, 'createdAt', 64)
+        && (!('status' in data) || data.status in ['active', 'archived', 'draft'])
+        && isOptionalString(data, 'generationSource', 64)
+        && isOptionalString(data, 'generationModel', 128);
+    }
+
+    // --- CadetSubmission Validation Blueprint ---
+    function isValidSubmission(data, submissionId) {
+      return data.keys().hasAll(['id', 'testId', 'cadetName', 'cadetId'])
+        && data.keys().hasOnly([
+          'id', 'testId', 'instructorId', 'cadetName', 'cadetId', 'section',
+          'startedAt', 'submittedAt', 'status', 'violationCount', 'violationLog',
+          'responses', 'mcqScore', 'identificationScore', 'identificationScores',
+          'identificationFeedback', 'essayScores', 'essayFeedback', 'isGradingComplete',
+          'totalScore', 'maxScore', 'percentage', 'passed'
+        ])
+        && data.id == submissionId
+        && isValidId(data.id)
+        && isValidString(data.testId, 1, 128)
+        && isOptionalString(data, 'instructorId', 200)
+        && isValidString(data.cadetName, 1, 200)
+        && isValidString(data.cadetId, 1, 128)
+        && isOptionalString(data, 'section', 128)
+        && isOptionalString(data, 'startedAt', 64)
+        && isOptionalString(data, 'submittedAt', 64)
+        && (!('status' in data) || data.status in ['completed', 'auto_submitted_violation', 'in_progress', 'under_review'])
+        && isOptionalNumber(data, 'violationCount', 0, 1000)
+        && (!('violationLog' in data) || data.violationLog == null || (data.violationLog is list && data.violationLog.size() <= 500))
+        && isOptionalMap(data, 'responses')
+        && isOptionalNumber(data, 'mcqScore', 0, 100000)
+        && isOptionalNumber(data, 'identificationScore', 0, 100000)
+        && isOptionalMap(data, 'identificationScores')
+        && isOptionalMap(data, 'identificationFeedback')
+        && isOptionalMap(data, 'essayScores')
+        && isOptionalMap(data, 'essayFeedback')
+        && isOptionalBool(data, 'isGradingComplete')
+        && isOptionalNumber(data, 'totalScore', 0, 100000)
+        && isOptionalNumber(data, 'maxScore', 0, 100000)
+        && isOptionalNumber(data, 'percentage', 0, 100)
+        && isOptionalBool(data, 'passed');
+    }
+
+    // --- Collection: /tests/{testId} ---
+    match /tests/{testId} {
+      allow get: if isValidId(testId);
+      allow list: if true;
+      allow create, update: if isValidId(testId) && isValidTest(incoming(), testId);
+      allow delete: if isValidId(testId);
+    }
+
+    // --- Collection: /submissions/{submissionId} ---
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId);
+      allow list: if true;
+      allow create, update: if isValidId(submissionId) && isValidSubmission(incoming(), submissionId);
+      allow delete: if isValidId(submissionId);
+    }
+  }
+}
