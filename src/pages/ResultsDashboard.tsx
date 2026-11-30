@@ -22,18 +22,16 @@ import {
   Copy,
   Check,
   Trophy,
-  PieChart,
-  HardDrive
+  PieChart
 } from 'lucide-react';
 import { AssessmentTest, CadetSubmission, Question, InstructorSession } from '../types';
 import { assessmentApi } from '../services/api';
 import { sampleTests, sampleSubmissions } from '../data/sampleTests';
-import { exportSessionResultPdf, generateSessionPdfBlob } from '../utils/pdfExport';
+import { exportSessionResultPdf } from '../utils/pdfExport';
 import { getPublicUrl } from '../utils/url';
 import { MathRenderer } from '../components/MathRenderer';
 import { LeaderboardView } from '../components/LeaderboardView';
 import { ItemAnalysisView } from '../components/ItemAnalysisView';
-import { GoogleDrivePickerModal, DriveExportPayload } from '../components/GoogleDrivePickerModal';
 
 interface ResultsDashboardProps {
   selectedTestId?: string;
@@ -67,11 +65,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   const [isResetting, setIsResetting] = useState(false);
   const [activeReviewTab, setActiveReviewTab] = useState<'responses' | 'proctoring'>('responses');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [driveExportModal, setDriveExportModal] = useState<{
-    isOpen: boolean;
-    payload: DriveExportPayload | null;
-  }>({ isOpen: false, payload: null });
-  const [driveNotice, setDriveNotice] = useState<string | null>(null);
 
   const handleCopyLink = () => {
     if (!currentTestId || currentTestId === 'all') return;
@@ -273,44 +266,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     document.body.removeChild(link);
   };
 
-  // Save Cohort Results CSV / Google Sheet to Drive
-  const handleSaveCohortToDrive = () => {
-    if (filteredSubmissions.length === 0) {
-      setDriveNotice('No submission records available to save to Google Drive.');
-      setTimeout(() => setDriveNotice(null), 3500);
-      return;
-    }
-    setDriveNotice(null);
-    const csvData = buildCsvString();
-    setDriveExportModal({
-      isOpen: true,
-      payload: {
-        title: 'Save Cohort Results to Google Drive',
-        defaultFileName: `CadetEval_Results_${currentTestId}_${new Date().toISOString().slice(0, 10)}.csv`,
-        content: csvData,
-        mimeType: 'text/csv',
-        allowGoogleSheetConvert: true,
-        defaultConvertToSheet: true
-      }
-    });
-  };
-
-  // Save Individual Cadet Session PDF Transcript to Drive
-  const handleSaveTranscriptPdfToDrive = (sub: CadetSubmission) => {
-    const parentTest = tests.find(t => t.id === sub.testId) || reviewTest || activeTest || sampleTests[0];
-    const { blob, filename } = generateSessionPdfBlob(sub, parentTest);
-    setDriveExportModal({
-      isOpen: true,
-      payload: {
-        title: `Save ${sub.cadetName}'s Transcript PDF to Google Drive`,
-        defaultFileName: filename,
-        content: blob,
-        mimeType: 'application/pdf',
-        allowGoogleSheetConvert: false
-      }
-    });
-  };
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Page Header */}
@@ -363,16 +318,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           >
             <Download className="w-4 h-4 text-slate-600" />
             <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSaveCohortToDrive}
-            className="px-4 py-2 border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 rounded shadow-xs transition-colors cursor-pointer"
-            title="Save cohort results to Google Drive or Google Sheets"
-          >
-            <HardDrive className="w-4 h-4 text-emerald-700" />
-            <span>Save to Drive</span>
           </button>
 
           <button
@@ -759,20 +704,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (reviewingSubmission) {
-                      handleSaveTranscriptPdfToDrive(reviewingSubmission);
-                    }
-                  }}
-                  className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-600 rounded text-xs font-mono font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  title="Save cadet transcript PDF directly to Google Drive"
-                >
-                  <HardDrive className="w-3.5 h-3.5 text-emerald-200" />
-                  <span>Save to Drive</span>
-                </button>
-
-                <button
-                  type="button"
                   id="modal-download-transcript-button"
                   onClick={() => {
                     if (reviewingSubmission) {
@@ -1084,19 +1015,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           </div>
         </div>
       )}
-
-      {driveNotice && (
-        <div className="fixed bottom-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded shadow-lg border border-slate-700 text-xs font-mono">
-          {driveNotice}
-        </div>
-      )}
-
-      <GoogleDrivePickerModal
-        isOpen={driveExportModal.isOpen}
-        mode="export_file"
-        exportPayload={driveExportModal.payload}
-        onClose={() => setDriveExportModal({ isOpen: false, payload: null })}
-      />
     </div>
   );
 };

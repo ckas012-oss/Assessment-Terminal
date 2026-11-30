@@ -74,7 +74,7 @@ export default function App() {
   const [proctorWsConnected, setProctorWsConnected] = useState(false);
   const [alertSoundEnabled, setAlertSoundEnabled] = useState(true);
   const [highlightedSessionId, setHighlightedSessionId] = useState<string | null>(null);
-  const [requestedInstructorTab, setRequestedInstructorTab] = useState<'create' | 'preview' | 'bank' | 'drive' | 'monitor' | null>(null);
+  const [requestedInstructorTab, setRequestedInstructorTab] = useState<'create' | 'preview' | 'bank' | 'monitor' | null>(null);
   const monitorClientRef = useRef<InstructorMonitorClient | null>(null);
   const alertSoundEnabledRef = useRef(alertSoundEnabled);
   const seenAlertIdsRef = useRef<Set<string>>(new Set());

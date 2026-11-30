@@ -34,6 +34,8 @@ export interface AssessmentTest {
   passingPercentage: number;
   lockdownStrictness: 'strict' | 'moderate' | 'relaxed';
   maxAttempts?: number;
+  shuffleQuestions?: boolean;
+  shuffleChoices?: boolean;
   instructions: string;
   referenceMaterialName?: string;
   referenceText?: string;

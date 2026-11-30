@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import QRCode from 'qrcode';
 import { getPublicUrl } from '../utils/url';
 import { 
@@ -42,6 +42,15 @@ interface AssessmentPortalProps {
   onNavigateToResults: (testId?: string) => void;
   onNavigateToInstructor: () => void;
   onExamStatusChange?: (inProgress: boolean) => void;
+}
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
@@ -101,8 +110,33 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<string, boolean>>({});
+  const [questionOrder, setQuestionOrder] = useState<string[]>([]);
+  const [choiceOrders, setChoiceOrders] = useState<Record<string, number[]>>({});
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(45 * 60);
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
+
+  const orderedQuestions = useMemo(() => {
+    if (!test) return [] as Question[];
+    if (!test.shuffleQuestions || questionOrder.length === 0) {
+      return test.questions;
+    }
+    const byId = new Map<string, Question>(test.questions.map((q) => [q.id, q]));
+    const ordered: Question[] = [];
+    const seen = new Set<string>();
+    for (const id of questionOrder) {
+      const q = byId.get(id);
+      if (q && !seen.has(id)) {
+        ordered.push(q);
+        seen.add(id);
+      }
+    }
+    for (const q of test.questions) {
+      if (!seen.has(q.id)) {
+        ordered.push(q);
+      }
+    }
+    return ordered;
+  }, [test, questionOrder]);
 
   // Lockdown & Proctoring State
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -263,6 +297,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             setCadetName(parsed.cadetName || '');
             setCadetId(parsed.cadetId || '');
             setSection(parsed.section || '');
+            setQuestionOrder(Array.isArray(parsed.questionOrder) ? parsed.questionOrder : []);
+            setChoiceOrders(parsed.choiceOrders && typeof parsed.choiceOrders === 'object' ? parsed.choiceOrders : {});
             setHonorPledgeAccepted(true);
           } else {
             localStorage.removeItem(`cadet_exam_progress_${test.id}`);
@@ -272,6 +308,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         }
       } else {
         setHasSavedProgress(false);
+        setQuestionOrder([]);
+        setChoiceOrders({});
         setTimeRemainingSeconds(test.timeLimitMinutes * 60);
       }
     }
@@ -292,6 +330,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
           cadetName,
           cadetId,
           section,
+          questionOrder,
+          choiceOrders,
           testId: test.id,
           timestamp: Date.now()
         };
@@ -299,7 +339,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       }, 15000);
     }
     return () => clearInterval(interval);
-  }, [examStarted, examSubmitted, responses, flaggedQuestions, timeRemainingSeconds, currentQuestionIndex, violationCount, violationLog, cadetName, cadetId, section, test]);
+  }, [examStarted, examSubmitted, responses, flaggedQuestions, timeRemainingSeconds, currentQuestionIndex, violationCount, violationLog, cadetName, cadetId, section, questionOrder, choiceOrders, test]);
 
   // Clear cadet inputs
   const handleClearCadetInputs = () => {
@@ -589,6 +629,19 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setInstructorWarningBanner(null);
 
     if (test) {
+      if (test.shuffleQuestions && questionOrder.length !== test.questions.length) {
+        setQuestionOrder(shuffleArray(test.questions.map((q) => q.id)));
+      }
+      if (test.shuffleChoices && Object.keys(choiceOrders).length === 0) {
+        const nextChoiceOrders: Record<string, number[]> = {};
+        test.questions.forEach((q) => {
+          if (q.format === 'mcq' && q.options && q.options.length > 1) {
+            nextChoiceOrders[q.id] = shuffleArray(q.options.map((_, idx) => idx));
+          }
+        });
+        setChoiceOrders(nextChoiceOrders);
+      }
+
       const sessionId = `sess-${test.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       proctorSessionIdRef.current = sessionId;
       proctorClientRef.current?.disconnect();
@@ -1016,7 +1069,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                      Cadet Service ID / Student Number <span className="text-rose-500">*</span>
+                      Midshipman Number <span className="text-rose-500">*</span>
                     </label>
                     {isSampleData.id && (
                       <span className="text-[10px] font-mono text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
@@ -1037,7 +1090,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                           ? 'bg-amber-50/50 border-amber-300 text-slate-900'
                           : 'bg-slate-50 border-slate-200 text-slate-800'
                       }`}
-                      placeholder="Enter student number (e.g. 2024-0142-M)"
+                      placeholder="Enter midshipman number (e.g. 2024-0142-M)"
                       required
                     />
                     {cadetId && (
@@ -1048,7 +1101,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                           setIsSampleData(prev => ({ ...prev, id: false }));
                         }}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer"
-                        title="Clear student number"
+                        title="Clear midshipman number"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1060,7 +1113,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                    Section / Company Assignment
+                    Section
                   </label>
                   {isSampleData.section && (
                     <span className="text-[10px] font-mono text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
@@ -1081,7 +1134,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                         ? 'bg-amber-50/50 border-amber-300 text-slate-900'
                         : 'bg-slate-50 border-slate-200 text-slate-800'
                     }`}
-                    placeholder="Enter section or company (e.g. Alpha Company - Deck Department)"
+                    placeholder="Enter section"
                   />
                   {section && (
                     <button
@@ -1307,6 +1360,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 setCurrentQuestionIndex(0);
                 setResponses({});
                 setFlaggedQuestions({});
+                setQuestionOrder([]);
+                setChoiceOrders({});
                 setViolationCount(0);
                 setViolationLog([]);
                 violationCountRef.current = 0;
@@ -1331,10 +1386,11 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   }
 
   // 3. Active Examination Terminal (Lockdown Mode)
-  const currentQuestion = test.questions[currentQuestionIndex];
-  const isLastQuestion = currentQuestionIndex === test.questions.length - 1;
+  const activeQuestions = orderedQuestions.length > 0 ? orderedQuestions : test.questions;
+  const currentQuestion = activeQuestions[currentQuestionIndex] || activeQuestions[0];
+  const isLastQuestion = currentQuestionIndex === activeQuestions.length - 1;
   const answeredCount = Object.keys(responses).filter(k => (responses[k] || '').trim().length > 0).length;
-  const progressPercent = Math.round((answeredCount / test.questions.length) * 100);
+  const progressPercent = Math.round((answeredCount / activeQuestions.length) * 100);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 select-none pb-12">
@@ -1463,14 +1519,19 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 {/* 1. MCQ Radio Selection */}
                 {currentQuestion.format === 'mcq' && currentQuestion.options && (
                   <div className="space-y-2.5">
-                    {currentQuestion.options.map((opt, oIdx) => {
-                      const letter = String.fromCharCode(65 + oIdx);
-                      const isSelected = responses[currentQuestion.id] === letter;
+                    {(test.shuffleChoices && choiceOrders[currentQuestion.id]?.length === currentQuestion.options.length
+                      ? choiceOrders[currentQuestion.id]
+                      : currentQuestion.options.map((_, i) => i)
+                    ).map((origIdx, displayIdx) => {
+                      const opt = currentQuestion.options![origIdx];
+                      const displayLetter = String.fromCharCode(65 + displayIdx);
+                      const canonicalLetter = String.fromCharCode(65 + origIdx);
+                      const isSelected = responses[currentQuestion.id] === canonicalLetter;
 
                       return (
                         <div
-                          key={oIdx}
-                          onClick={() => handleRecordAnswer(currentQuestion.id, letter)}
+                          key={origIdx}
+                          onClick={() => handleRecordAnswer(currentQuestion.id, canonicalLetter)}
                           className={`p-3.5 rounded border text-sm flex items-center gap-3 cursor-pointer transition-all ${
                             isSelected
                               ? 'bg-blue-50/70 border-blue-500 text-slate-900 font-medium'
@@ -1480,7 +1541,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                           <div className={`w-6 h-6 rounded flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors ${
                             isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600'
                           }`}>
-                            {letter}
+                            {displayLetter}
                           </div>
                           <span className="leading-snug">
                             <MathRenderer text={opt} inline />
@@ -1595,7 +1656,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
               {/* Question Item Grid */}
               <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 pt-1">
-                {test.questions.map((q, idx) => {
+                {activeQuestions.map((q, idx) => {
                   const isCurrent = idx === currentQuestionIndex;
                   const isAnswered = !!(responses[q.id] && responses[q.id].trim().length > 0);
                   const isFlagged = !!flaggedQuestions[q.id];

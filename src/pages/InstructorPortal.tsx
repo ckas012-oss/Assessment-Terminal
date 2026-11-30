@@ -30,8 +30,8 @@ import {
   HelpCircle,
   CheckSquare,
   Square,
-  HardDrive,
-  Radio
+  Radio,
+  Shuffle
 } from 'lucide-react';
 import { BloomsLevel, QuestionFormat, DistributionMatrix, AssessmentTest, Question, InstructorSession, LiveProctorSession, LiveViolationAlert } from '../types';
 import { assessmentApi } from '../services/api';
@@ -40,8 +40,6 @@ import { parseDocumentFile, fileToBase64 } from '../utils/documentParser';
 import { parseMoodleXML } from '../utils/moodleParser';
 import { MathRenderer } from '../components/MathRenderer';
 import { LatexQuickToolbar } from '../components/LatexQuickToolbar';
-import { GoogleDriveWorkspace } from '../components/GoogleDriveWorkspace';
-import { GoogleDrivePickerModal, DriveExportPayload, DrivePickerMode } from '../components/GoogleDrivePickerModal';
 import { LiveMonitoringPanel } from '../components/LiveMonitoringPanel';
 
 interface InstructorPortalProps {
@@ -53,7 +51,7 @@ interface InstructorPortalProps {
   proctorWsConnected?: boolean;
   alertSoundEnabled?: boolean;
   highlightedSessionId?: string | null;
-  requestedTab?: 'create' | 'preview' | 'bank' | 'drive' | 'monitor' | null;
+  requestedTab?: 'create' | 'preview' | 'bank' | 'monitor' | null;
   onClearRequestedTab?: () => void;
   onToggleAlertSound?: () => void;
   onAcknowledgeAlert?: (alertId: string) => void;
@@ -117,7 +115,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   // Test Parameters
   const [title, setTitle] = useState('');
   const [subjectCode, setSubjectCode] = useState('');
-  const [instructorName, setInstructorName] = useState('Capt. E. V. Ramirez, MM');
+  const [instructorName, setInstructorName] = useState('');
   const [timeLimitMinutes, setTimeLimitMinutes] = useState(45);
   const [passingPercentage, setPassingPercentage] = useState(75);
   const [lockdownStrictness, setLockdownStrictness] = useState<'strict' | 'moderate' | 'relaxed'>('strict');
@@ -142,7 +140,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const [generatedTest, setGeneratedTest] = useState<AssessmentTest | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'drive' | 'monitor'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'monitor'>('create');
 
   useEffect(() => {
     if (requestedTab) {
@@ -153,13 +151,10 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
   const activeExamineeCount = liveSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
   const unackViolationCount = liveAlerts.filter((a) => !a.acknowledged).length;
-  const [drivePickerState, setDrivePickerState] = useState<{
-    isOpen: boolean;
-    mode: DrivePickerMode;
-    exportPayload?: DriveExportPayload | null;
-  }>({ isOpen: false, mode: 'import_bank', exportPayload: null });
   const [generationStepText, setGenerationStepText] = useState('');
   const [maxAttempts, setMaxAttempts] = useState(1);
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
+  const [shuffleChoices, setShuffleChoices] = useState(false);
   const [collapsedTopics, setCollapsedTopics] = useState<Record<string, boolean>>({});
   const toggleTopicCollapse = (topic: string) => {
     setCollapsedTopics(prev => ({ ...prev, [topic]: !prev[topic] }));
@@ -505,6 +500,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       passingPercentage: passingPercentage || 75,
       lockdownStrictness: lockdownStrictness || 'strict',
       maxAttempts: maxAttempts || 1,
+      shuffleQuestions,
+      shuffleChoices,
       instructions: instructions || 'Quiz generated from Question Bank.',
       distribution: defaultDistribution,
       questions: finalQuestions,
@@ -553,6 +550,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
         passingPercentage,
         lockdownStrictness,
         maxAttempts,
+        shuffleQuestions,
+        shuffleChoices,
         instructions,
         referenceMaterialName: referenceFile?.name,
         referenceText,
@@ -711,6 +710,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       timeLimitMinutes: 45,
       passingPercentage: 75,
       lockdownStrictness: 'strict',
+      shuffleQuestions,
+      shuffleChoices,
       instructions: 'Assessment generated from Question Bank.',
       distribution: defaultDistribution,
       questions: questions,
@@ -897,16 +898,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           >
             <Layers className={`w-3.5 h-3.5 ${activeTab === 'bank' ? 'text-white' : 'text-slate-600'}`} />
             <span>Question Bank</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('drive')}
-            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded border flex items-center gap-2 shadow-xs transition-all cursor-pointer ${
-              activeTab === 'drive' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
-            }`}
-          >
-            <HardDrive className={`w-3.5 h-3.5 ${activeTab === 'drive' ? 'text-white' : 'text-blue-600'}`} />
-            <span>Google Drive</span>
           </button>
 
           <button
@@ -1104,7 +1095,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="w-full text-sm font-mono bg-white border border-slate-200 rounded p-2 text-slate-800 focus:outline-none focus:border-blue-500"
-                    placeholder="e.g. COLREGs & Watchkeeping Quiz"
                   />
                 </div>
 
@@ -1118,7 +1108,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       value={subjectCode}
                       onChange={(e) => setSubjectCode(e.target.value)}
                       className="w-full text-sm font-mono bg-white border border-slate-200 rounded p-2 text-slate-800 focus:outline-none focus:border-blue-500"
-                      placeholder="NAV-201"
                     />
                   </div>
                   <div>
@@ -1130,7 +1119,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       value={instructorName}
                       onChange={(e) => setInstructorName(e.target.value)}
                       className="w-full text-sm font-mono bg-white border border-slate-200 rounded p-2 text-slate-800 focus:outline-none focus:border-blue-500"
-                      placeholder="Capt. Instructor"
                     />
                   </div>
                 </div>
@@ -1223,6 +1211,51 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5 flex items-center gap-1">
+                    <Shuffle className="w-3 h-3 text-blue-600" /> Randomization Options
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label
+                      className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-all select-none ${
+                        shuffleQuestions
+                          ? 'bg-blue-50/70 border-blue-300 text-slate-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={shuffleQuestions}
+                        onChange={(e) => setShuffleQuestions(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                      />
+                      <span className="leading-tight">
+                        <span className="block text-xs font-bold text-slate-800">Shuffle Questions</span>
+                        <span className="block text-[10px] font-mono text-slate-500 mt-0.5">Randomize item order</span>
+                      </span>
+                    </label>
+
+                    <label
+                      className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-all select-none ${
+                        shuffleChoices
+                          ? 'bg-blue-50/70 border-blue-300 text-slate-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={shuffleChoices}
+                        onChange={(e) => setShuffleChoices(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                      />
+                      <span className="leading-tight">
+                        <span className="block text-xs font-bold text-slate-800">Shuffle Choices</span>
+                        <span className="block text-[10px] font-mono text-slate-500 mt-0.5">Randomize MCQ options</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* CTA Button to Generate Quiz from Bank - Moved after setting quiz parameters & lockdown */}
                 <div className="pt-2">
                   <button
@@ -1297,6 +1330,17 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         <div className="mt-2 text-[11px] font-mono text-slate-500 space-y-0.5">
                           <p>{test.subjectCode} • {test.timeLimitMinutes || 45} mins</p>
                           <p>{test.questions?.length || 0} Questions • {test.totalPoints || 0} Points</p>
+                          {(test.shuffleQuestions || test.shuffleChoices) && (
+                            <p className="text-[10px] text-blue-700 font-bold flex items-center gap-1 pt-0.5">
+                              <Shuffle className="w-3 h-3 shrink-0" />
+                              <span>
+                                {[
+                                  test.shuffleQuestions ? 'Shuffle Questions' : null,
+                                  test.shuffleChoices ? 'Shuffle Choices' : null
+                                ].filter(Boolean).join(' • ')}
+                              </span>
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -1402,6 +1446,20 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   <p className="text-xs text-slate-500 mt-1 font-mono">
                     {generatedTest.subjectCode} • {generatedTest.timeLimitMinutes} Mins • {generatedTest.questions.length} Items • {generatedTest.totalPoints} Points
                   </p>
+                  {(generatedTest.shuffleQuestions || generatedTest.shuffleChoices) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {generatedTest.shuffleQuestions && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          <Shuffle className="w-3 h-3" /> Questions Shuffled
+                        </span>
+                      )}
+                      {generatedTest.shuffleChoices && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <Shuffle className="w-3 h-3" /> Choices Shuffled
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="my-6 p-6 bg-slate-900 rounded-md text-center flex flex-col items-center justify-center border border-slate-800">
                     <div className="bg-white p-3 rounded border border-slate-700 shadow-sm">
@@ -1682,45 +1740,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     onChange={handleImportMoodleXML} 
                   />
                 </label>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDrivePickerState({
-                      isOpen: true,
-                      mode: 'import_bank',
-                      exportPayload: null
-                    })
-                  }
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors shadow-xs cursor-pointer"
-                >
-                  <HardDrive className="w-4 h-4" />
-                  <span>Import from Drive</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDrivePickerState({
-                      isOpen: true,
-                      mode: 'export_file',
-                      exportPayload: {
-                        title: 'Save Question Bank to Google Drive',
-                        defaultFileName: `ASTRA_QuestionBank_${new Date().toISOString().slice(0, 10)}.json`,
-                        content: JSON.stringify(
-                          { exportedAt: new Date().toISOString(), app: 'ASTRA.EDU', questionBank },
-                          null,
-                          2
-                        ),
-                        mimeType: 'application/json'
-                      }
-                    })
-                  }
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors shadow-xs cursor-pointer"
-                >
-                  <HardDrive className="w-4 h-4" />
-                  <span>Save Bank to Drive</span>
-                </button>
               </div>
             </div>
 
@@ -1971,34 +1990,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             )}
           </div>
         </div>
-      ) : activeTab === 'drive' ? (
-        <GoogleDriveWorkspace
-          questionBank={questionBank}
-          onImportQuestionsToTopic={(topicName, questions) => {
-            setQuestionBank(prev => ({
-              ...prev,
-              [topicName]: [...(prev[topicName] || []), ...questions]
-            }));
-            setSelectedBankTopics(prev => (prev.includes(topicName) ? prev : [...prev, topicName]));
-          }}
-          onRestoreQuestionBank={(bank, mode) => {
-            setQuestionBank(prev => {
-              if (mode === 'replace') return bank;
-              const merged = { ...prev };
-              (Object.entries(bank) as [string, Question[]][]).forEach(([topic, qs]) => {
-                const existing = merged[topic] || [];
-                const existingStems = new Set(existing.map(q => q.stem));
-                const filtered = (qs || []).filter(q => !existingStems.has(q.stem));
-                merged[topic] = [...existing, ...filtered];
-              });
-              return merged;
-            });
-            setSelectedBankTopics(prev => {
-              const all = new Set([...prev, ...Object.keys(bank)]);
-              return Array.from(all);
-            });
-          }}
-        />
       ) : activeTab === 'monitor' ? (
         <div className="mt-6">
           <LiveMonitoringPanel
@@ -2016,33 +2007,6 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           />
         </div>
       ) : null}
-
-      <GoogleDrivePickerModal
-        isOpen={drivePickerState.isOpen}
-        mode={drivePickerState.mode}
-        exportPayload={drivePickerState.exportPayload}
-        onClose={() => setDrivePickerState(prev => ({ ...prev, isOpen: false }))}
-        onImportMoodleQuestions={(topicName, questions) => {
-          setQuestionBank(prev => ({
-            ...prev,
-            [topicName]: [...(prev[topicName] || []), ...questions]
-          }));
-          setSelectedBankTopics(prev => (prev.includes(topicName) ? prev : [...prev, topicName]));
-        }}
-        onImportBankJson={(bank) => {
-          setQuestionBank(prev => {
-            const merged = { ...prev };
-            (Object.entries(bank) as [string, Question[]][]).forEach(([topic, qs]) => {
-              const existing = merged[topic] || [];
-              const existingStems = new Set(existing.map(q => q.stem));
-              const filtered = (qs || []).filter(q => !existingStems.has(q.stem));
-              merged[topic] = [...existing, ...filtered];
-            });
-            return merged;
-          });
-          setSelectedBankTopics(prev => Array.from(new Set([...prev, ...Object.keys(bank)])));
-        }}
-      />
 
       {/* QUESTION EDITOR MODAL */}
       {questionModal.isOpen && (

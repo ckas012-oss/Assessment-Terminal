@@ -369,6 +369,8 @@ export const assessmentApi = {
     passingPercentage: number;
     lockdownStrictness: 'strict' | 'moderate' | 'relaxed';
     maxAttempts: number;
+    shuffleQuestions?: boolean;
+    shuffleChoices?: boolean;
     instructions: string;
     referenceMaterialName?: string;
     referenceText?: string;
@@ -405,6 +407,9 @@ export const assessmentApi = {
       timeLimitMinutes: payload.timeLimitMinutes || 45,
       passingPercentage: payload.passingPercentage || 75,
       lockdownStrictness: payload.lockdownStrictness || 'strict',
+      maxAttempts: payload.maxAttempts || 1,
+      shuffleQuestions: Boolean(payload.shuffleQuestions),
+      shuffleChoices: Boolean(payload.shuffleChoices),
       instructions: payload.instructions || 'Lockdown mode enforced.',
       referenceMaterialName: payload.referenceMaterialName,
       referenceText: payload.referenceText,
