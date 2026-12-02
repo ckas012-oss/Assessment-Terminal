@@ -53,6 +53,17 @@ function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+function shuffleQuestionsByType(questions: Question[]): string[] {
+  const sorted = sortQuestionsByExamType(questions);
+  const mcq = shuffleArray(sorted.filter((q) => q.format === 'mcq'));
+  const identification = shuffleArray(sorted.filter((q) => q.format === 'identification'));
+  const essay = shuffleArray(sorted.filter((q) => q.format === 'essay'));
+  const other = shuffleArray(
+    sorted.filter((q) => q.format !== 'mcq' && q.format !== 'identification' && q.format !== 'essay')
+  );
+  return [...mcq, ...identification, ...essay, ...other].map((q) => q.id);
+}
+
 export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   initialTestIdOrCode,
   isInstructorPreview,
@@ -135,7 +146,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         ordered.push(q);
       }
     }
-    return ordered;
+    return sortQuestionsByExamType(ordered);
   }, [test, questionOrder]);
 
   // Lockdown & Proctoring State
@@ -630,7 +641,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     if (test) {
       if (test.shuffleQuestions && questionOrder.length !== test.questions.length) {
-        setQuestionOrder(shuffleArray(test.questions.map((q) => q.id)));
+        setQuestionOrder(shuffleQuestionsByType(test.questions));
       }
       if (test.shuffleChoices && Object.keys(choiceOrders).length === 0) {
         const nextChoiceOrders: Record<string, number[]> = {};
