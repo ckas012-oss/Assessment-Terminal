@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 import { AssessmentTest, CadetSubmission } from '../types';
+import { matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';
 
 export const firebaseConfig = firebaseAppletConfig;
 
@@ -148,7 +149,7 @@ export const firestoreService = {
   },
 
   async getTestByIdOrCode(idOrCode: string): Promise<AssessmentTest | null> {
-    const clean = (idOrCode || '').trim();
+    const clean = normalizeAccessCodeInput(idOrCode);
     if (!clean) return null;
     const path = `tests/${clean}`;
     try {
@@ -176,13 +177,9 @@ export const firestoreService = {
         }
       } catch {}
 
-      // Fallback scan across all docs in case casing differed
+      // Fallback scan across all docs with flexible identifier normalization
       const all = await this.getTests();
-      const found = all.find(
-        (t) =>
-          (t.id && t.id.toLowerCase() === clean.toLowerCase()) ||
-          (t.accessCode && t.accessCode.trim().toUpperCase() === clean.toUpperCase())
-      );
+      const found = all.find((t) => matchesTestIdentifier(t, clean));
       return found || null;
     } catch (err) {
       handleFirestoreError(err, OperationType.GET, path);
@@ -191,7 +188,7 @@ export const firestoreService = {
   },
 
   async deleteTest(testId: string): Promise<boolean> {
-    const clean = (testId || '').trim();
+    const clean = normalizeAccessCodeInput(testId);
     if (!clean) return false;
     const path = `tests/${clean}`;
     try {
@@ -207,10 +204,7 @@ export const firestoreService = {
       // Also clean up by accessCode query if needed
       const all = await this.getTests();
       for (const t of all) {
-        if (
-          t.id.toLowerCase() === clean.toLowerCase() ||
-          (t.accessCode && t.accessCode.trim().toUpperCase() === clean.toUpperCase())
-        ) {
+        if (matchesTestIdentifier(t, clean)) {
           await deleteDoc(doc(db, 'tests', t.id));
         }
       }

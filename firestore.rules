@@ -41,6 +41,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'accessCode', 'title', 'subjectCode', 'instructorName', 'instructorId',
           'timeLimitMinutes', 'passingPercentage', 'lockdownStrictness', 'maxAttempts',
+          'shuffleQuestions', 'shuffleChoices',
           'instructions', 'referenceMaterialName', 'referenceText', 'distribution',
           'questions', 'totalPoints', 'createdAt', 'status', 'generationSource', 'generationModel'
         ])
@@ -55,6 +56,8 @@ service cloud.firestore {
         && isOptionalNumber(data, 'passingPercentage', 0, 100)
         && (!('lockdownStrictness' in data) || data.lockdownStrictness in ['strict', 'moderate', 'relaxed'])
         && isOptionalNumber(data, 'maxAttempts', 1, 100)
+        && isOptionalBool(data, 'shuffleQuestions')
+        && isOptionalBool(data, 'shuffleChoices')
         && isOptionalString(data, 'instructions', 10000)
         && isOptionalString(data, 'referenceMaterialName', 500)
         && isOptionalString(data, 'referenceText', 100000)

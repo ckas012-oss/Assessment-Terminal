@@ -28,7 +28,7 @@ import { AssessmentTest, CadetSubmission, Question, InstructorSession } from '..
 import { assessmentApi } from '../services/api';
 import { sampleTests, sampleSubmissions } from '../data/sampleTests';
 import { exportSessionResultPdf } from '../utils/pdfExport';
-import { getPublicUrl } from '../utils/url';
+import { buildAssessmentPath, getPublicUrl } from '../utils/url';
 import { MathRenderer } from '../components/MathRenderer';
 import { LeaderboardView } from '../components/LeaderboardView';
 import { ItemAnalysisView } from '../components/ItemAnalysisView';
@@ -71,7 +71,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     const test = tests.find(t => t.id === currentTestId);
     if (!test) return;
     
-    const url = getPublicUrl(`/?page=assessment&locked=true&testId=${encodeURIComponent(test.id)}&code=${encodeURIComponent(test.accessCode)}`);
+    const url = getPublicUrl(buildAssessmentPath(test));
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);

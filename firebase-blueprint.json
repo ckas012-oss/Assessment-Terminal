@@ -15,6 +15,8 @@
         "passingPercentage": { "type": "number" },
         "lockdownStrictness": { "type": "string", "enum": ["strict", "moderate", "relaxed"] },
         "maxAttempts": { "type": "number" },
+        "shuffleQuestions": { "type": "boolean" },
+        "shuffleChoices": { "type": "boolean" },
         "instructions": { "type": "string", "maxLength": 10000 },
         "referenceMaterialName": { "type": "string", "maxLength": 500 },
         "referenceText": { "type": "string", "maxLength": 100000 },

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import QRCode from 'qrcode';
-import { getPublicUrl } from '../utils/url';
+import { buildAssessmentPath, getPublicUrl } from '../utils/url';
 import { 
   UploadCloud, 
   FileText, 
@@ -200,10 +200,39 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const [isDeletingTest, setIsDeletingTest] = useState(false);
 
   const buildAssessmentUrl = (test: AssessmentTest) => {
-    return getPublicUrl(
-      `/?page=assessment&locked=true&testId=${encodeURIComponent(test.id)}&code=${encodeURIComponent(test.accessCode)}`
-    );
+    return getPublicUrl(buildAssessmentPath(test));
   };
+
+  // Always keep QR code strictly synchronized with the currently selected generatedTest
+  useEffect(() => {
+    if (!generatedTest) {
+      setQrCodeDataUrl('');
+      return;
+    }
+    let cancelled = false;
+    const reqId = ++qrRequestIdRef.current;
+    const targetAssessmentUrl = buildAssessmentUrl(generatedTest);
+    void assessmentApi.syncTestToServer(generatedTest);
+
+    QRCode.toDataURL(targetAssessmentUrl, {
+      width: 360,
+      margin: 3,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0f172a', light: '#ffffff' }
+    })
+      .then((qr) => {
+        if (!cancelled && reqId === qrRequestIdRef.current) {
+          setQrCodeDataUrl(qr);
+        }
+      })
+      .catch((e) => {
+        console.warn('QR generation error:', e);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [generatedTest?.id, generatedTest?.accessCode]);
 
   const fetchPublishedAssessments = async (preserveCurrent = false) => {
     try {
@@ -211,7 +240,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       const list = await assessmentApi.getTests(instructorSession?.email);
       setPublishedAssessments(list);
       if (list.length > 0 && !preserveCurrent && !generatedTestRef.current) {
-        selectActiveAssessment(list[0]);
+        await selectActiveAssessment(list[0]);
       }
     } catch (e) {
       console.warn('Failed to load published assessments', e);
@@ -227,24 +256,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const selectActiveAssessment = async (test: AssessmentTest) => {
     generatedTestRef.current = test;
     setGeneratedTest(test);
-    const reqId = ++qrRequestIdRef.current;
-    const targetAssessmentUrl = buildAssessmentUrl(test);
-
-    // Ensure the quiz exists on the backend server so mobile QR scans resolve it immediately
-    void assessmentApi.syncTestToServer(test);
-
-    try {
-      const qr = await QRCode.toDataURL(targetAssessmentUrl, {
-        width: 320,
-        margin: 2,
-        color: { dark: '#0f172a', light: '#ffffff' }
-      });
-      if (reqId === qrRequestIdRef.current) {
-        setQrCodeDataUrl(qr);
-      }
-    } catch (e) {
-      console.warn('QR generation error:', e);
-    }
+    // Ensure the quiz exists on the backend server so mobile QR scans and manual access codes resolve immediately
+    await assessmentApi.syncTestToServer(test);
   };
 
   const handleDeletePublishedTest = async () => {

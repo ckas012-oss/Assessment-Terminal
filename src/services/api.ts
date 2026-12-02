@@ -1,6 +1,7 @@
 import { AssessmentTest, CadetSubmission, DistributionMatrix, InstructorSession, sortQuestionsByExamType } from '../types';
 import { sampleTests, sampleSubmissions } from '../data/sampleTests';
 import { firestoreService } from './firebaseClient';
+import { matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';
 
 export const API_BASE = '/api';
 
@@ -45,7 +46,15 @@ function saveDeletedStoredSubIds(ids: string[]) {
 // Safe fetch helper that handles SPA HTML fallbacks gracefully on Vercel
 async function safeFetchJson<T = any>(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: T | null }> {
   try {
-    const res = await fetch(url, init);
+    const headers = new Headers(init?.headers || {});
+    if (!headers.has('Accept')) {
+      headers.set('Accept', 'application/json');
+    }
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      ...init,
+      headers,
+    });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
       const data = await res.json();
@@ -328,7 +337,15 @@ export const assessmentApi = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(test)
       });
-      return result.ok;
+      if (result.ok) return true;
+      // Retry once briefly if first attempt hit a transient error
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const retry = await safeFetchJson(`${API_BASE}/tests`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(test)
+      });
+      return retry.ok;
     } catch (e) {
       console.warn('Server API save note:', e);
       return false;
@@ -336,18 +353,14 @@ export const assessmentApi = {
   },
 
   async deleteTest(testId: string): Promise<boolean> {
-    const cleanId = (testId || '').trim();
+    const cleanId = normalizeAccessCodeInput(testId);
     if (!cleanId) return false;
 
     // Save to deleted IDs set
     saveDeletedStoredTestId(cleanId);
 
     // Filter out from local stored tests
-    const localTests = getLocalStoredTests().filter(
-      t => t.id !== cleanId && 
-           t.id.toLowerCase() !== cleanId.toLowerCase() && 
-           t.accessCode?.trim().toUpperCase() !== cleanId.toUpperCase()
-    );
+    const localTests = getLocalStoredTests().filter(t => !matchesTestIdentifier(t, cleanId));
     saveLocalStoredTests(localTests);
 
     // Delete from Firestore directly
@@ -531,40 +544,38 @@ export const assessmentApi = {
   },
 
   async getTestById(idOrCode: string): Promise<AssessmentTest | null> {
-    const cleanId = (idOrCode || '').trim();
+    const cleanId = normalizeAccessCodeInput(idOrCode);
     if (!cleanId) return null;
     const deletedIds = new Set(getDeletedStoredTestIds().map(id => id.toLowerCase()));
+    const isDeleted = (t: AssessmentTest) =>
+      deletedIds.has((t.id || '').toLowerCase()) ||
+      Boolean(t.accessCode && deletedIds.has(t.accessCode.toLowerCase()));
+
     if (deletedIds.has(cleanId.toLowerCase())) return null;
 
     // 1. Check local storage for quick match
     const localTests = getLocalStoredTests();
-    const localFound = localTests.find(
-      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) || 
-           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
-    );
-    if (localFound && !deletedIds.has(localFound.id.toLowerCase()) && (!localFound.accessCode || !deletedIds.has(localFound.accessCode.toLowerCase()))) {
+    const localFound = localTests.find(t => matchesTestIdentifier(t, cleanId));
+    if (localFound && !isDeleted(localFound)) {
       return {
         ...localFound,
         questions: sortQuestionsByExamType(localFound.questions || [])
       };
     }
 
-    // 2. Fetch directly from Cloud Firestore (ensures cadet on phone on Vercel gets the test immediately)
+    // 2. Fetch directly from Cloud Firestore (ensures cadet on phone/other devices gets the test immediately)
     try {
       const firestoreFound = await firestoreService.getTestByIdOrCode(cleanId);
-      if (firestoreFound) {
-        if (!deletedIds.has(firestoreFound.id?.toLowerCase()) && (!firestoreFound.accessCode || !deletedIds.has(firestoreFound.accessCode.toLowerCase()))) {
-          // Cache locally
-          const updated = getLocalStoredTests();
-          if (!updated.some(t => t.id === firestoreFound.id)) {
-            updated.unshift(firestoreFound);
-            saveLocalStoredTests(updated);
-          }
-          return {
-            ...firestoreFound,
-            questions: sortQuestionsByExamType(firestoreFound.questions || [])
-          };
+      if (firestoreFound && !isDeleted(firestoreFound)) {
+        const updated = getLocalStoredTests();
+        if (!updated.some(t => t.id === firestoreFound.id)) {
+          updated.unshift(firestoreFound);
+          saveLocalStoredTests(updated);
         }
+        return {
+          ...firestoreFound,
+          questions: sortQuestionsByExamType(firestoreFound.questions || [])
+        };
       }
     } catch (err) {
       console.warn('Firestore direct getTestByIdOrCode error:', err);
@@ -574,8 +585,8 @@ export const assessmentApi = {
     try {
       const result = await safeFetchJson(`${API_BASE}/tests/${encodeURIComponent(cleanId)}`, { cache: 'no-store' });
       if (result.ok && result.data && result.data.test) {
-        const t = result.data.test;
-        if (!deletedIds.has(t.id?.toLowerCase()) && (!t.accessCode || !deletedIds.has(t.accessCode.toLowerCase()))) {
+        const t = result.data.test as AssessmentTest;
+        if (!isDeleted(t)) {
           return {
             ...t,
             questions: sortQuestionsByExamType(t.questions || [])
@@ -588,14 +599,8 @@ export const assessmentApi = {
 
     // 4. Scan all merged tests as final fallback
     const allTests = await this.getTests();
-    const found = allTests.find(
-      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) || 
-           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
-    );
+    const found = allTests.find(t => !isDeleted(t) && matchesTestIdentifier(t, cleanId));
     if (found) {
-      if (deletedIds.has(found.id.toLowerCase()) || (found.accessCode && deletedIds.has(found.accessCode.toLowerCase()))) {
-        return null;
-      }
       return {
         ...found,
         questions: sortQuestionsByExamType(found.questions || [])

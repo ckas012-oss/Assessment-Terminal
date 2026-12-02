@@ -7,6 +7,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, ViolationRecord, LiveProctorSession, LiveViolationAlert, sortQuestionsByExamType } from "./src/types";
+import { matchesTestIdentifier, normalizeAccessCodeInput } from "./src/utils/url";
 import { sampleTests, sampleSubmissions } from "./src/data/sampleTests";
 
 import fs from "fs";
@@ -91,6 +92,22 @@ function persistLocalStore() {
 
 loadLocalStore();
 
+// Sync any persisted local tests to Firestore in the background on startup so existing quizzes work cross-device
+if (testsCollection && testsDatabase.size > 0) {
+  (async () => {
+    for (const t of testsDatabase.values()) {
+      if (t && t.id && !deletedTestIds.has(t.id) && (!t.accessCode || !deletedTestIds.has(t.accessCode))) {
+        try {
+          await setDoc(doc(db, 'tests', t.id), sanitizeForFirestore(t), { merge: true });
+        } catch (e) {
+          console.warn(`Startup Firestore sync note for ${t.id}:`, e);
+        }
+      }
+    }
+    console.log(`Synced ${testsDatabase.size} persisted local assessment(s) to Firestore.`);
+  })();
+}
+
 // Helper to save to Firestore, memory, and local disk store
 async function saveTest(test: AssessmentTest) {
   if (!test || !test.id) return;
@@ -110,7 +127,7 @@ async function saveTest(test: AssessmentTest) {
 
 // Helper to delete test from Firestore and memory
 async function deleteTest(id: string): Promise<boolean> {
-  const cleanId = (id || '').trim();
+  const cleanId = normalizeAccessCodeInput(id);
   if (!cleanId) return false;
 
   deletedTestIds.add(cleanId);
@@ -120,8 +137,7 @@ async function deleteTest(id: string): Promise<boolean> {
   for (const [key, test] of testsDatabase.entries()) {
     if (
       key.toLowerCase() === cleanId.toLowerCase() ||
-      (test.id && test.id.toLowerCase() === cleanId.toLowerCase()) ||
-      (test.accessCode && test.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+      matchesTestIdentifier(test, cleanId)
     ) {
       deletedTestIds.add(test.id);
       if (test.accessCode) deletedTestIds.add(test.accessCode);
@@ -145,8 +161,7 @@ async function deleteTest(id: string): Promise<boolean> {
         const data = d.data() as AssessmentTest;
         if (
           d.id.toLowerCase() === cleanId.toLowerCase() ||
-          (data && data.id && data.id.toLowerCase() === cleanId.toLowerCase()) ||
-          (data && data.accessCode && data.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
+          matchesTestIdentifier(data, cleanId)
         ) {
           deletedTestIds.add(d.id);
           if (data && data.id) deletedTestIds.add(data.id);
@@ -200,8 +215,11 @@ async function getAllTests(): Promise<AssessmentTest[]> {
 }
 
 async function getTest(id: string): Promise<AssessmentTest | null> {
-  const cleanId = (id || '').trim();
+  const cleanId = normalizeAccessCodeInput(id);
   if (!cleanId) return null;
+
+  const isDeleted = (test: AssessmentTest) =>
+    deletedTestIds.has(test.id) || (test.accessCode ? deletedTestIds.has(test.accessCode) : false);
 
   if (testsCollection) {
     // 1. Try direct doc ID lookup in Firestore
@@ -210,27 +228,26 @@ async function getTest(id: string): Promise<AssessmentTest | null> {
       const snap = await getDoc(docRef);
       if (snap.exists()) {
         const testData = snap.data() as AssessmentTest;
-        testsDatabase.set(testData.id, testData);
-        return {
-          ...testData,
-          questions: sortQuestionsByExamType(testData.questions || [])
-        };
+        if (!isDeleted(testData)) {
+          testsDatabase.set(testData.id, testData);
+          return {
+            ...testData,
+            questions: sortQuestionsByExamType(testData.questions || [])
+          };
+        }
       }
     } catch (e) {
       console.warn('Firestore direct getDoc error:', e);
     }
 
-    // 2. Query all tests in Firestore and match ID or accessCode case-insensitively
+    // 2. Query all tests in Firestore and match ID or normalized accessCode
     try {
       const snap = await getDocs(testsCollection);
       const allFirestoreTests = snap.docs.map(d => d.data() as AssessmentTest);
       allFirestoreTests.forEach(t => {
-        if (t && t.id) testsDatabase.set(t.id, t);
+        if (t && t.id && !isDeleted(t)) testsDatabase.set(t.id, t);
       });
-      const found = allFirestoreTests.find(
-        t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
-             (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
-      );
+      const found = allFirestoreTests.find(t => !isDeleted(t) && matchesTestIdentifier(t, cleanId));
       if (found) {
         return {
           ...found,
@@ -243,15 +260,10 @@ async function getTest(id: string): Promise<AssessmentTest | null> {
   }
 
   // 3. Check in-memory database and sample tests fallback
-  const foundInMemory = testsDatabase.get(cleanId) ||
-    Array.from(testsDatabase.values()).find(
-      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
-           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
-    ) ||
-    sampleTests.find(
-      t => (t.id && t.id.toLowerCase() === cleanId.toLowerCase()) ||
-           (t.accessCode && t.accessCode.trim().toUpperCase() === cleanId.toUpperCase())
-    );
+  const direct = testsDatabase.get(cleanId);
+  const foundInMemory = (direct && !isDeleted(direct) ? direct : null) ||
+    Array.from(testsDatabase.values()).find(t => !isDeleted(t) && matchesTestIdentifier(t, cleanId)) ||
+    sampleTests.find(t => !isDeleted(t) && matchesTestIdentifier(t, cleanId));
 
   if (foundInMemory) {
     return {
@@ -742,6 +754,7 @@ Strict Formatting Requirements:
 
   // Get all tests
   app.get("/api/tests", async (req, res) => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const instructorId = req.query.instructorId ? String(req.query.instructorId).trim().toLowerCase() : undefined;
     let list = await getAllTests();
     if (instructorId) {
@@ -752,7 +765,8 @@ Strict Formatting Requirements:
 
   // Get specific test by ID or Access Code
   app.get("/api/tests/:id", async (req, res) => {
-    const id = req.params.id.trim();
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    const id = normalizeAccessCodeInput(req.params.id);
     const test = await getTest(id);
     if (!test) {
       return res.status(404).json({ error: "Assessment not found with that identifier or access code." });

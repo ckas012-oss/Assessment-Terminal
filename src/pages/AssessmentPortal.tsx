@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import QRCode from 'qrcode';
-import { getPublicUrl } from '../utils/url';
+import { buildAssessmentPath, getPublicUrl, matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';
 import { 
   ShieldAlert, 
   ShieldCheck, 
@@ -278,11 +278,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     const findInList = (list: AssessmentTest[], candidates: string[]): AssessmentTest | null => {
       for (const q of candidates) {
-        const match = list.find(
-          (t) =>
-            (t.id && t.id.toLowerCase() === q.toLowerCase()) ||
-            (t.accessCode && t.accessCode.trim().toUpperCase() === q.toUpperCase())
-        );
+        const match = list.find((t) => matchesTestIdentifier(t, q));
         if (match) return match;
       }
       return null;
@@ -502,13 +498,37 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   // Handle manual test code submit
   const handleLoadTestByCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!testAccessInput.trim()) return;
+    const cleanedInput = normalizeAccessCodeInput(testAccessInput);
+    if (!cleanedInput) return;
+
     setLoadingTest(true);
     setTestNotFound(false);
-    const loaded = await assessmentApi.getTestById(testAccessInput.trim());
+
+    let loaded = await assessmentApi.getTestById(cleanedInput);
+
+    // Fallback: check already loaded tests or refresh full test list
+    if (!loaded && availableTests.length > 0) {
+      loaded = availableTests.find((t) => matchesTestIdentifier(t, cleanedInput)) || null;
+    }
+    if (!loaded) {
+      try {
+        const refreshed = await assessmentApi.getTests();
+        setAvailableTests(refreshed);
+        loaded = refreshed.find((t) => matchesTestIdentifier(t, cleanedInput)) || null;
+      } catch (err) {
+        console.warn('Error refreshing tests during manual code entry:', err);
+      }
+    }
+
     if (loaded) {
       setTest(loaded);
+      setTestAccessInput(loaded.accessCode);
       setTimeRemainingSeconds(loaded.timeLimitMinutes * 60);
+      setExamStarted(false);
+      setExamSubmitted(false);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', buildAssessmentPath(loaded));
+      }
     } else {
       setTestNotFound(true);
     }
@@ -1042,6 +1062,10 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               onClick={() => {
                 setTest(null);
                 setTestAccessInput('');
+                setTestNotFound(false);
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState({}, '', '/?page=assessment&locked=true');
+                }
               }}
               className="text-xs text-slate-400 hover:text-rose-600 transition-colors flex items-center gap-1 cursor-pointer"
             >
