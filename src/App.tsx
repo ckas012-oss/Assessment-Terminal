@@ -12,20 +12,35 @@ import { InstructorSession, LiveProctorSession, LiveViolationAlert } from './typ
 type AppPage = 'instructor' | 'assessment' | 'results' | 'login' | 'signup';
 
 export default function App() {
-  // Parse initial route from URL path or search query
+  // Parse initial route from URL path, search query, or hash
   const getInitialPage = (): { page: AppPage; testCode?: string } => {
     if (typeof window === 'undefined') {
       return { page: 'instructor' };
     }
 
-    const path = window.location.pathname.toLowerCase();
+    const rawPath = window.location.pathname;
+    const path = rawPath.toLowerCase();
     const params = new URLSearchParams(window.location.search);
-    const pageParam = params.get('page')?.toLowerCase();
-    const testId = params.get('testId') || params.get('code') || undefined;
+    const hashStr = window.location.hash || '';
+    const hashQueryIdx = hashStr.indexOf('?');
+    const hashParams = new URLSearchParams(hashQueryIdx >= 0 ? hashStr.slice(hashQueryIdx + 1) : hashStr.replace(/^#/, ''));
 
-    if (path.includes('assessment') || pageParam === 'assessment') {
-      return { page: 'assessment', testCode: testId };
-    }
+    const getParamCI = (key: string): string | undefined => {
+      const target = key.toLowerCase();
+      for (const [k, v] of params.entries()) {
+        if (k.toLowerCase() === target && v.trim()) return v.trim();
+      }
+      for (const [k, v] of hashParams.entries()) {
+        if (k.toLowerCase() === target && v.trim()) return v.trim();
+      }
+      return undefined;
+    };
+
+    const pageParam = getParamCI('page')?.toLowerCase();
+    const pathMatch = rawPath.match(/\/assessment\/([^/?#]+)/i);
+    const pathTestCode = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]).trim() : undefined;
+    const testId = getParamCI('testId') || getParamCI('code') || pathTestCode || undefined;
+
     if (path.includes('results') || pageParam === 'results') {
       return { page: 'results', testCode: testId };
     }
@@ -38,6 +53,9 @@ export default function App() {
     if (path.includes('instructor') || pageParam === 'instructor') {
       return { page: 'instructor', testCode: testId };
     }
+    if (path.includes('assessment') || pageParam === 'assessment' || testId) {
+      return { page: 'assessment', testCode: testId };
+    }
 
     return { page: 'assessment', testCode: testId };
   };
@@ -49,7 +67,7 @@ export default function App() {
   const [intendedPage, setIntendedPage] = useState<AppPage>(initialRoute.page === 'login' || initialRoute.page === 'signup' ? 'instructor' : initialRoute.page);
 
   const isLockedTerminal = typeof window !== 'undefined' 
-    ? new URLSearchParams(window.location.search).get('locked') === 'true' 
+    ? new URLSearchParams(window.location.search).get('locked')?.toLowerCase() === 'true'
     : false;
 
   // Instructor session state (persisted in localStorage)

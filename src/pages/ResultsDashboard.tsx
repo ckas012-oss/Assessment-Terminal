@@ -71,7 +71,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     const test = tests.find(t => t.id === currentTestId);
     if (!test) return;
     
-    const url = getPublicUrl(`/?page=assessment&locked=true&testId=${test.id}&code=${encodeURIComponent(test.accessCode)}`);
+    const url = getPublicUrl(`/?page=assessment&locked=true&testId=${encodeURIComponent(test.id)}&code=${encodeURIComponent(test.accessCode)}`);
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);

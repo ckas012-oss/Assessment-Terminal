@@ -315,17 +315,24 @@ export const assessmentApi = {
     }
 
     // 3. Post to backend server (if available in Google Studio/Cloud Run)
+    await this.syncTestToServer(test);
+
+    return true;
+  },
+
+  async syncTestToServer(test: AssessmentTest): Promise<boolean> {
+    if (!test || !test.id) return false;
     try {
-      await safeFetchJson(`${API_BASE}/tests`, {
+      const result = await safeFetchJson(`${API_BASE}/tests`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(test)
       });
+      return result.ok;
     } catch (e) {
       console.warn('Server API save note:', e);
+      return false;
     }
-
-    return true;
   },
 
   async deleteTest(testId: string): Promise<boolean> {
@@ -453,14 +460,31 @@ export const assessmentApi = {
 
     // 2. Fetch from Backend Server API
     let serverTests: AssessmentTest[] = [];
+    let serverReachable = false;
     try {
       const queryParam = instructorId ? `?instructorId=${encodeURIComponent(instructorId.trim())}` : '';
-      const result = await safeFetchJson(`${API_BASE}/tests${queryParam}`);
+      const result = await safeFetchJson(`${API_BASE}/tests${queryParam}`, { cache: 'no-store' });
       if (result.ok && result.data && Array.isArray(result.data.tests)) {
         serverTests = result.data.tests;
+        serverReachable = true;
       }
     } catch (err) {
       console.warn('Backend /api/tests note:', err);
+    }
+
+    // Re-sync any local-only non-deleted tests to the backend server so QR codes on mobile devices always resolve them
+    if (serverReachable && localTests.length > 0) {
+      const serverIds = new Set(serverTests.map(t => t.id));
+      for (const localTest of localTests) {
+        if (
+          localTest?.id &&
+          !serverIds.has(localTest.id) &&
+          !deletedIds.has(localTest.id.toLowerCase()) &&
+          (!localTest.accessCode || !deletedIds.has(localTest.accessCode.toLowerCase()))
+        ) {
+          void this.syncTestToServer(localTest);
+        }
+      }
     }
 
     // 3. Merge all test sources: sample tests, local cache, server tests, firestore tests
@@ -548,7 +572,7 @@ export const assessmentApi = {
 
     // 3. Fetch from backend API
     try {
-      const result = await safeFetchJson(`${API_BASE}/tests/${encodeURIComponent(cleanId)}`);
+      const result = await safeFetchJson(`${API_BASE}/tests/${encodeURIComponent(cleanId)}`, { cache: 'no-store' });
       if (result.ok && result.data && result.data.test) {
         const t = result.data.test;
         if (!deletedIds.has(t.id?.toLowerCase()) && (!t.accessCode || !deletedIds.has(t.accessCode.toLowerCase()))) {

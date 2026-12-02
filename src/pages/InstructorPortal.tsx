@@ -138,6 +138,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   // Generation & Output State
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedTest, setGeneratedTest] = useState<AssessmentTest | null>(null);
+  const generatedTestRef = useRef<AssessmentTest | null>(null);
+  const qrRequestIdRef = useRef<number>(0);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'monitor'>('create');
@@ -197,12 +199,18 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const [testToDelete, setTestToDelete] = useState<AssessmentTest | null>(null);
   const [isDeletingTest, setIsDeletingTest] = useState(false);
 
-  const fetchPublishedAssessments = async () => {
+  const buildAssessmentUrl = (test: AssessmentTest) => {
+    return getPublicUrl(
+      `/?page=assessment&locked=true&testId=${encodeURIComponent(test.id)}&code=${encodeURIComponent(test.accessCode)}`
+    );
+  };
+
+  const fetchPublishedAssessments = async (preserveCurrent = false) => {
     try {
       setLoadingPublished(true);
       const list = await assessmentApi.getTests(instructorSession?.email);
       setPublishedAssessments(list);
-      if (list.length > 0 && !generatedTest) {
+      if (list.length > 0 && !preserveCurrent && !generatedTestRef.current) {
         selectActiveAssessment(list[0]);
       }
     } catch (e) {
@@ -217,15 +225,23 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   }, []);
 
   const selectActiveAssessment = async (test: AssessmentTest) => {
+    generatedTestRef.current = test;
     setGeneratedTest(test);
-    const targetAssessmentUrl = getPublicUrl(`/?page=assessment&locked=true&testId=${test.id}&code=${encodeURIComponent(test.accessCode)}`);
+    const reqId = ++qrRequestIdRef.current;
+    const targetAssessmentUrl = buildAssessmentUrl(test);
+
+    // Ensure the quiz exists on the backend server so mobile QR scans resolve it immediately
+    void assessmentApi.syncTestToServer(test);
+
     try {
       const qr = await QRCode.toDataURL(targetAssessmentUrl, {
         width: 320,
         margin: 2,
         color: { dark: '#0f172a', light: '#ffffff' }
       });
-      setQrCodeDataUrl(qr);
+      if (reqId === qrRequestIdRef.current) {
+        setQrCodeDataUrl(qr);
+      }
     } catch (e) {
       console.warn('QR generation error:', e);
     }
@@ -243,6 +259,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
         if (updated.length > 0) {
           selectActiveAssessment(updated[0]);
         } else {
+          generatedTestRef.current = null;
           setGeneratedTest(null);
           setQrCodeDataUrl('');
           setActiveTab('create');
@@ -513,12 +530,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
     try {
       await assessmentApi.saveTest(testPayload);
-      fetchPublishedAssessments();
     } catch (e) {
       console.warn('Saved quiz to local state.', e);
     }
 
     await selectActiveAssessment(testPayload);
+    void fetchPublishedAssessments(true);
     setActiveTab('preview');
   };
 
@@ -583,8 +600,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           });
         }
 
-        fetchPublishedAssessments();
         await selectActiveAssessment(result.test);
+        void fetchPublishedAssessments(true);
         setActiveTab('preview');
       } else {
         alert(result.error || 'Failed to generate test');
@@ -599,7 +616,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
   const getAssessmentUrl = () => {
     if (!generatedTest) return '';
-    return getPublicUrl(`/?page=assessment&locked=true&testId=${generatedTest.id}&code=${encodeURIComponent(generatedTest.accessCode)}`);
+    return buildAssessmentUrl(generatedTest);
   };
 
   const handleCopyLink = () => {
@@ -722,11 +739,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
     try {
       await assessmentApi.saveTest(testPayload);
-      fetchPublishedAssessments();
     } catch (e) {
       console.warn('Saved test locally.', e);
     }
     await selectActiveAssessment(testPayload);
+    void fetchPublishedAssessments(true);
     setActiveTab('preview');
   };
 

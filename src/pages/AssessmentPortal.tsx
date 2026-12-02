@@ -226,39 +226,116 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   // Load Test and all active tests from Server or Initial Props
   useEffect(() => {
     let isMounted = true;
+
+    const extractTargetIdentifiers = (): { candidates: string[]; preferredDisplayCode: string } => {
+      const candidates: string[] = [];
+      const addCandidate = (val?: string | null) => {
+        const clean = (val || '').trim();
+        if (clean && !candidates.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+          candidates.push(clean);
+        }
+      };
+
+      addCandidate(initialTestIdOrCode);
+
+      let displayCode = '';
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        const hashStr = window.location.hash || '';
+        const hashQueryIdx = hashStr.indexOf('?');
+        const hashParams = new URLSearchParams(
+          hashQueryIdx >= 0 ? hashStr.slice(hashQueryIdx + 1) : hashStr.replace(/^#/, '')
+        );
+
+        const getCI = (params: URLSearchParams, key: string) => {
+          const target = key.toLowerCase();
+          for (const [k, v] of params.entries()) {
+            if (k.toLowerCase() === target && v.trim()) return v.trim();
+          }
+          return null;
+        };
+
+        const searchTestId = getCI(searchParams, 'testId');
+        const searchCode = getCI(searchParams, 'code');
+        const hashTestId = getCI(hashParams, 'testId');
+        const hashCode = getCI(hashParams, 'code');
+        const pathMatch = window.location.pathname.match(/\/assessment\/([^/?#]+)/i);
+        const pathCode = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]).trim() : null;
+
+        addCandidate(searchTestId);
+        addCandidate(searchCode);
+        addCandidate(hashTestId);
+        addCandidate(hashCode);
+        addCandidate(pathCode);
+
+        displayCode = searchCode || hashCode || pathCode || initialTestIdOrCode || searchTestId || hashTestId || '';
+      } else {
+        displayCode = initialTestIdOrCode || '';
+      }
+
+      return { candidates, preferredDisplayCode: displayCode.trim() };
+    };
+
+    const findInList = (list: AssessmentTest[], candidates: string[]): AssessmentTest | null => {
+      for (const q of candidates) {
+        const match = list.find(
+          (t) =>
+            (t.id && t.id.toLowerCase() === q.toLowerCase()) ||
+            (t.accessCode && t.accessCode.trim().toUpperCase() === q.toUpperCase())
+        );
+        if (match) return match;
+      }
+      return null;
+    };
+
     async function load() {
       setLoadingTest(true);
       setTestNotFound(false);
-      
-      let all: AssessmentTest[] = [];
-      try {
-        all = await assessmentApi.getTests();
+
+      const { candidates, preferredDisplayCode } = extractTargetIdentifiers();
+
+      const resolveFromCandidates = async (): Promise<{ loaded: AssessmentTest | null; all: AssessmentTest[] }> => {
+        let loaded: AssessmentTest | null = null;
+        for (const candidate of candidates) {
+          loaded = await assessmentApi.getTestById(candidate);
+          if (loaded) break;
+        }
+
+        let all: AssessmentTest[] = [];
+        try {
+          all = await assessmentApi.getTests();
+        } catch (err) {
+          console.warn('Error loading tests:', err);
+        }
+
+        if (!loaded && all.length > 0) {
+          loaded = findInList(all, candidates);
+        }
+
+        return { loaded, all };
+      };
+
+      if (candidates.length > 0) {
+        if (isMounted && preferredDisplayCode) {
+          setTestAccessInput(preferredDisplayCode);
+        }
+
+        let { loaded, all } = await resolveFromCandidates();
+
+        // Retry once briefly in case the QR code was scanned while the server sync was still completing
+        if (!loaded && isMounted) {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          if (isMounted) {
+            const retryResult = await resolveFromCandidates();
+            loaded = retryResult.loaded;
+            if (retryResult.all.length > 0) {
+              all = retryResult.all;
+            }
+          }
+        }
+
         if (isMounted) {
           setAvailableTests(all);
-        }
-      } catch (err) {
-        console.warn('Error loading tests:', err);
-      }
-
-      // Check initialTestIdOrCode or direct URL search params
-      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const targetQuery = (initialTestIdOrCode || urlParams?.get('testId') || urlParams?.get('code') || '').trim();
-
-      if (targetQuery) {
-        if (isMounted) {
-          setTestAccessInput(targetQuery);
-        }
-        let loaded = await assessmentApi.getTestById(targetQuery);
-        
-        // If not found by ID or Code directly, search through all fetched tests
-        if (!loaded && all.length > 0) {
-          loaded = all.find(
-            t => (t.id && t.id.toLowerCase() === targetQuery.toLowerCase()) ||
-                 (t.accessCode && t.accessCode.trim().toUpperCase() === targetQuery.toUpperCase())
-          ) || null;
-        }
-
-        if (isMounted) {
           if (loaded) {
             setTest(loaded);
             setTestAccessInput(loaded.accessCode);
@@ -269,6 +346,14 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
           }
         }
       } else {
+        try {
+          const all = await assessmentApi.getTests();
+          if (isMounted) {
+            setAvailableTests(all);
+          }
+        } catch (err) {
+          console.warn('Error loading tests:', err);
+        }
         if (isMounted) {
           setTest(null);
         }

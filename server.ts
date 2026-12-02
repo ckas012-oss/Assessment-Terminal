@@ -37,17 +37,67 @@ function sanitizeForFirestore<T>(data: T): T {
   return JSON.parse(JSON.stringify(data));
 }
 
-// Fallback in-memory DB if Firebase fails (for local development without credentials)
+// Fallback in-memory DB with disk persistence so created quizzes survive server restarts
+const STORE_DIR = path.join(process.cwd(), ".data");
+const STORE_FILE = path.join(STORE_DIR, "assessment-store.json");
+
 const testsDatabase: Map<string, AssessmentTest> = new Map();
 const submissionsDatabase: Map<string, CadetSubmission[]> = new Map();
 const deletedTestIds: Set<string> = new Set();
 
-// Helper to save to Firestore and memory
+function loadLocalStore() {
+  try {
+    if (!fs.existsSync(STORE_FILE)) return;
+    const raw = fs.readFileSync(STORE_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.tests)) {
+      for (const t of parsed.tests) {
+        if (t && t.id) testsDatabase.set(t.id, t);
+      }
+    }
+    if (parsed.submissions && typeof parsed.submissions === "object") {
+      for (const [testId, subs] of Object.entries(parsed.submissions)) {
+        if (Array.isArray(subs)) {
+          submissionsDatabase.set(testId, subs as CadetSubmission[]);
+        }
+      }
+    }
+    if (Array.isArray(parsed.deletedTestIds)) {
+      for (const id of parsed.deletedTestIds) {
+        if (typeof id === "string" && id.trim()) deletedTestIds.add(id);
+      }
+    }
+    console.log(`Loaded ${testsDatabase.size} persisted assessment(s) from local store.`);
+  } catch (err) {
+    console.warn("Could not load local assessment store:", err);
+  }
+}
+
+function persistLocalStore() {
+  try {
+    fs.mkdirSync(STORE_DIR, { recursive: true });
+    const payload = {
+      tests: Array.from(testsDatabase.values()),
+      submissions: Object.fromEntries(submissionsDatabase.entries()),
+      deletedTestIds: Array.from(deletedTestIds.values()),
+    };
+    const tmpFile = `${STORE_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(payload), "utf8");
+    fs.renameSync(tmpFile, STORE_FILE);
+  } catch (err) {
+    console.warn("Could not persist local assessment store:", err);
+  }
+}
+
+loadLocalStore();
+
+// Helper to save to Firestore, memory, and local disk store
 async function saveTest(test: AssessmentTest) {
   if (!test || !test.id) return;
   deletedTestIds.delete(test.id);
   if (test.accessCode) deletedTestIds.delete(test.accessCode);
   testsDatabase.set(test.id, test);
+  persistLocalStore();
   if (testsCollection) {
     try {
       await setDoc(doc(db, 'tests', test.id), sanitizeForFirestore(test));
@@ -78,6 +128,7 @@ async function deleteTest(id: string): Promise<boolean> {
       testsDatabase.delete(key);
     }
   }
+  persistLocalStore();
 
   if (testsCollection) {
     try {
@@ -214,6 +265,7 @@ async function getTest(id: string): Promise<AssessmentTest | null> {
 
 async function resetSubmissions() {
   submissionsDatabase.clear();
+  persistLocalStore();
   if (submissionsCollection) {
     try {
       const snap = await getDocs(submissionsCollection);
@@ -233,6 +285,7 @@ async function saveSubmission(sub: CadetSubmission) {
   if (idx >= 0) list[idx] = sub;
   else list.push(sub);
   submissionsDatabase.set(sub.testId, list);
+  persistLocalStore();
   
   if (submissionsCollection) {
     try {
