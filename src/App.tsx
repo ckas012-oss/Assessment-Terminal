@@ -258,22 +258,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans antialiased selection:bg-blue-600 selection:text-white">
-      {/* Universal Institutional Header with Multi-Page Navigation */}
-      <Header
-        currentPage={currentPage}
-        onNavigate={navigateTo}
-        instructorSession={instructorSession}
-        onLogout={handleLogout}
-        currentTestCode={activeTestCode}
-        isExamInProgress={isExamInProgress}
-        isLocked={isLockedTerminal}
-        activeExamineeCount={activeExamineeCount}
-        unacknowledgedAlertCount={unacknowledgedAlertCount}
-        onOpenLiveMonitor={() => {
-          setRequestedInstructorTab('monitor');
-          navigateTo('instructor');
-        }}
-      />
+      {/* Universal Institutional Header with Multi-Page Navigation (hidden during active full-screen exam) */}
+      {!isExamInProgress && (
+        <Header
+          currentPage={currentPage}
+          onNavigate={navigateTo}
+          instructorSession={instructorSession}
+          onLogout={handleLogout}
+          currentTestCode={activeTestCode}
+          isExamInProgress={isExamInProgress}
+          isLocked={isLockedTerminal}
+          activeExamineeCount={activeExamineeCount}
+          unacknowledgedAlertCount={unacknowledgedAlertCount}
+          onOpenLiveMonitor={() => {
+            setRequestedInstructorTab('monitor');
+            navigateTo('instructor');
+          }}
+        />
+      )}
 
       {/* Real-Time Instructor Violation Prompt Overlay (active across all instructor pages) */}
       {instructorSession.isAuthenticated && currentPage !== 'assessment' && !isLockedTerminal && (
@@ -371,48 +373,50 @@ export default function App() {
         )}
       </main>
 
-      {/* Institutional Footer */}
-      <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 px-4 text-xs font-mono">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div>
-            <span className="font-bold text-slate-200">
-              Cadet Evaluation System
-            </span>
-            <p className="text-slate-400 text-[11px] mt-0.5">
-              Secure Assessment Terminal & Proctoring
-            </p>
+      {/* Institutional Footer (hidden during active full-screen exam) */}
+      {!isExamInProgress && (
+        <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 px-4 text-xs font-mono">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <div>
+              <span className="font-bold text-slate-200">
+                Cadet Evaluation System
+              </span>
+              <p className="text-slate-400 text-[11px] mt-0.5">
+                Secure Assessment Terminal & Proctoring
+              </p>
+            </div>
+            {currentPage === 'assessment' || isExamInProgress ? (
+              <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>🔒 Proctored Examination Terminal • Academic Integrity Protocols Active</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 text-[11px]">
+                <button 
+                  onClick={() => navigateTo('instructor')} 
+                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'instructor' ? 'text-blue-400 font-bold' : ''}`}
+                >
+                  Instructor Portal
+                </button>
+                <span className="text-slate-700">•</span>
+                <button 
+                  onClick={() => navigateTo('assessment', activeTestCode)} 
+                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'assessment' ? 'text-blue-400 font-bold' : ''}`}
+                >
+                  Cadet Terminal
+                </button>
+                <span className="text-slate-700">•</span>
+                <button 
+                  onClick={() => navigateTo('results')} 
+                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'results' ? 'text-blue-400 font-bold' : ''}`}
+                >
+                  Results History
+                </button>
+              </div>
+            )}
           </div>
-          {currentPage === 'assessment' || isExamInProgress ? (
-            <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>🔒 Proctored Examination Terminal • Academic Integrity Protocols Active</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-4 text-[11px]">
-              <button 
-                onClick={() => navigateTo('instructor')} 
-                className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'instructor' ? 'text-blue-400 font-bold' : ''}`}
-              >
-                Instructor Portal
-              </button>
-              <span className="text-slate-700">•</span>
-              <button 
-                onClick={() => navigateTo('assessment', activeTestCode)} 
-                className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'assessment' ? 'text-blue-400 font-bold' : ''}`}
-              >
-                Cadet Terminal
-              </button>
-              <span className="text-slate-700">•</span>
-              <button 
-                onClick={() => navigateTo('results')} 
-                className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'results' ? 'text-blue-400 font-bold' : ''}`}
-              >
-                Results History
-              </button>
-            </div>
-          )}
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

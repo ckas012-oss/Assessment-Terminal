@@ -151,6 +151,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
   // Lockdown & Proctoring State
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [fullscreenFallbackNotice, setFullscreenFallbackNotice] = useState<string | null>(null);
   const [violationCount, setViolationCount] = useState(0);
   const [violationLog, setViolationLog] = useState<ViolationRecord[]>([]);
   const [activeWarningModal, setActiveWarningModal] = useState<string | null>(null);
@@ -185,6 +187,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const proctorSessionIdRef = useRef<string>('');
   const lastViolationRef = useRef<ViolationRecord | null>(null);
   const lastTabSwitchAtRef = useRef<number>(0);
+  const hasEnteredNativeFullscreenRef = useRef<boolean>(false);
   const testRef = useRef<AssessmentTest | null>(test);
   const cadetNameRef = useRef<string>(cadetName);
   const cadetIdRef = useRef<string>(cadetId);
@@ -469,24 +472,64 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setIsSampleData({ name: false, id: false, section: false });
   };
 
-  // Helper to test if device is a touch/tablet device or iOS Safari where document fullscreen is restricted
+  // Helper to test if device is a touch/tablet device
   const isTouchDevice = typeof window !== 'undefined' && (
     /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
     (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
   );
 
+  const isIOSDevice = typeof window !== 'undefined' && (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+
+  const getFullscreenElement = (): Element | null => {
+    if (typeof document === 'undefined') return null;
+    const doc = document as any;
+    return (
+      document.fullscreenElement ||
+      doc.webkitFullscreenElement ||
+      doc.webkitCurrentFullScreenElement ||
+      doc.mozFullScreenElement ||
+      doc.msFullscreenElement ||
+      null
+    );
+  };
+
   const isDocumentFullscreenSupported = (): boolean => {
     if (typeof document === 'undefined') return false;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isIOS) return false;
-    return Boolean(
-      document.fullscreenEnabled || 
-      (document as any).webkitFullscreenEnabled ||
-      document.documentElement.requestFullscreen || 
-      (document.documentElement as any).webkitRequestFullscreen
+    const doc = document as any;
+    const el = document.documentElement as any;
+    const body = document.body as any;
+
+    // Respect explicit browser refusal (e.g., iOS Chrome/Edge/Firefox WKWebView or restricted iframe)
+    if (
+      doc.fullscreenEnabled === false &&
+      doc.webkitFullscreenEnabled !== true &&
+      doc.mozFullScreenEnabled !== true &&
+      doc.msFullscreenEnabled !== true
+    ) {
+      return false;
+    }
+
+    const hasMethod = Boolean(
+      el?.requestFullscreen ||
+      el?.webkitRequestFullscreen ||
+      el?.webkitRequestFullScreen ||
+      el?.mozRequestFullScreen ||
+      el?.msRequestFullscreen ||
+      body?.requestFullscreen ||
+      body?.webkitRequestFullscreen ||
+      body?.webkitRequestFullScreen
     );
+    if (!hasMethod) return false;
+
+    if (typeof doc.fullscreenEnabled === 'boolean') return doc.fullscreenEnabled;
+    if (typeof doc.webkitFullscreenEnabled === 'boolean') return doc.webkitFullscreenEnabled;
+    if (typeof doc.mozFullScreenEnabled === 'boolean') return doc.mozFullScreenEnabled;
+    if (typeof doc.msFullscreenEnabled === 'boolean') return doc.msFullscreenEnabled;
+    return true;
   };
 
   // Focus handler: Selecting text & immediately clearing sample input if filled
@@ -658,11 +701,20 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     };
 
     const handleFullscreenChange = () => {
-      const isNowFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
-      setIsFullscreen(isNowFullscreen);
+      const isNowFullscreen = Boolean(getFullscreenElement());
+      setIsNativeFullscreen(isNowFullscreen);
 
-      // Only enforce fullscreen exit modal and strikes if the device truly supports document fullscreen
-      if (!isNowFullscreen && !examSubmittedRef.current && isDocumentFullscreenSupported()) {
+      if (isNowFullscreen) {
+        hasEnteredNativeFullscreenRef.current = true;
+        setIsFullscreen(true);
+        setShowFullscreenOverlay(false);
+        setFullscreenFallbackNotice(null);
+        return;
+      }
+
+      // Only enforce fullscreen exit modal & strikes if this device actually entered native fullscreen
+      if (hasEnteredNativeFullscreenRef.current && !examSubmittedRef.current) {
+        setIsFullscreen(false);
         logViolationRef.current('fullscreen_exit', 'Cadet exited secure full-screen mode.');
         setShowFullscreenOverlay(true);
         handleStrikeViolationRef.current('Full-screen mode was terminated. Return to full-screen immediately.');
@@ -679,6 +731,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     window.addEventListener('blur', handleWindowBlur);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
     return () => {
       if (blurCheckTimer) clearTimeout(blurCheckTimer);
@@ -692,6 +746,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       window.removeEventListener('blur', handleWindowBlur);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
     };
   }, [examStarted, examSubmitted]);
 
@@ -774,21 +830,112 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     return () => clearInterval(timer);
   }, [examStarted, examSubmitted]);
 
-  // Request Fullscreen
-  const enterFullscreen = async () => {
-    try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      } else if ((document.documentElement as any).webkitRequestFullscreen) {
-        await (document.documentElement as any).webkitRequestFullscreen();
+  // Request Fullscreen synchronously inside the user gesture (critical for iPadOS Safari & Android tablets)
+  const triggerNativeFullscreenSync = (): Promise<boolean> => {
+    if (typeof document === 'undefined') return Promise.resolve(false);
+    if (getFullscreenElement()) return Promise.resolve(true);
+
+    const targets = [document.documentElement, document.body].filter(Boolean) as any[];
+
+    for (const el of targets) {
+      // 1. Standard Fullscreen API (with navigationUI: 'hide' for Android tablets)
+      if (typeof el.requestFullscreen === 'function') {
+        try {
+          const result = el.requestFullscreen({ navigationUI: 'hide' });
+          if (result && typeof result.then === 'function') {
+            return result
+              .then(() => Boolean(getFullscreenElement()))
+              .catch(() => {
+                // Retry without options if browser rejected navigationUI parameter
+                try {
+                  const fallbackRes = el.requestFullscreen();
+                  if (fallbackRes && typeof fallbackRes.then === 'function') {
+                    return fallbackRes.then(() => Boolean(getFullscreenElement())).catch(() => false);
+                  }
+                  return Boolean(getFullscreenElement());
+                } catch {
+                  return false;
+                }
+              });
+          }
+          return Promise.resolve(Boolean(getFullscreenElement()));
+        } catch {
+          try {
+            const plainRes = el.requestFullscreen();
+            if (plainRes && typeof plainRes.then === 'function') {
+              return plainRes.then(() => Boolean(getFullscreenElement())).catch(() => false);
+            }
+          } catch {}
+        }
       }
-      setIsFullscreen(true);
-      setShowFullscreenOverlay(false);
-    } catch (err) {
-      console.warn('Fullscreen request bypassed (iPad / mobile / iframe environment):', err);
-      setIsFullscreen(true);
-      setShowFullscreenOverlay(false);
+
+      // 2. WebKit Fullscreen API (iPadOS Safari, older Android WebKit)
+      const webkitMethod = el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+      if (typeof webkitMethod === 'function') {
+        try {
+          const res = webkitMethod.call(el);
+          if (res && typeof res.then === 'function') {
+            return res.then(() => Boolean(getFullscreenElement())).catch(() => false);
+          }
+          // Safari updates webkitFullscreenElement asynchronously without returning a Promise
+          return new Promise((resolve) => {
+            setTimeout(() => resolve(Boolean(getFullscreenElement())), 180);
+          });
+        } catch {}
+      }
+
+      // 3. Gecko / Edge Legacy prefixes
+      const otherMethod = el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (typeof otherMethod === 'function') {
+        try {
+          const res = otherMethod.call(el);
+          if (res && typeof res.then === 'function') {
+            return res.then(() => Boolean(getFullscreenElement())).catch(() => false);
+          }
+          return new Promise((resolve) => {
+            setTimeout(() => resolve(Boolean(getFullscreenElement())), 180);
+          });
+        } catch {}
+      }
     }
+
+    return Promise.resolve(false);
+  };
+
+  const enterFullscreen = async () => {
+    const enteredNative = await triggerNativeFullscreenSync();
+    const isNowNative = enteredNative || Boolean(getFullscreenElement());
+
+    if (isNowNative) {
+      hasEnteredNativeFullscreenRef.current = true;
+      setIsNativeFullscreen(true);
+      setIsFullscreen(true);
+      setShowFullscreenOverlay(false);
+      setFullscreenFallbackNotice(null);
+      return true;
+    }
+
+    // Fallback: Engage full-viewport immersive lockdown mode for tablets/browsers
+    // that restrict native OS Fullscreen API (e.g., Chrome/Edge on iPadOS, QR in-app WebViews)
+    setIsNativeFullscreen(false);
+    setIsFullscreen(true);
+    setShowFullscreenOverlay(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 1);
+    }
+
+    if (isIOSDevice) {
+      setFullscreenFallbackNotice(
+        'Immersive Full-Viewport Lockdown is active. This browser restricts OS fullscreen on iPad/iOS—use Safari or Add to Home Screen for full OS fullscreen.'
+      );
+    } else if (isTouchDevice) {
+      setFullscreenFallbackNotice(
+        'Immersive Full-Viewport Lockdown is active. If your tablet opened this inside a QR scanner app, tap "Open in Chrome/Safari" or tap Fullscreen above.'
+      );
+    } else {
+      setFullscreenFallbackNotice(null);
+    }
+    return false;
   };
 
   // Start Assessment
@@ -809,6 +956,10 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       return;
     }
 
+    // Invoke native fullscreen FIRST synchronously within the tap/click gesture before any state/async work
+    hasEnteredNativeFullscreenRef.current = false;
+    const fullscreenPromise = enterFullscreen();
+
     setLaunchValidationError(null);
     const initialViolationCount = hasSavedProgress ? violationCount : 0;
     const initialViolationLog = hasSavedProgress ? [...violationLog] : [];
@@ -819,7 +970,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setViolationCount(initialViolationCount);
     setViolationLog(initialViolationLog);
 
-    await enterFullscreen();
+    await fullscreenPromise;
     const startedIso = new Date().toISOString();
     startTimeRef.current = startedIso;
     setInstructorWarningBanner(null);
@@ -975,10 +1126,22 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         }, 400);
       }
 
-      // Exit fullscreen peacefully
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+      // Exit fullscreen peacefully (supporting vendor prefixes on tablets)
+      const docAny = document as any;
+      if (getFullscreenElement()) {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (docAny.webkitExitFullscreen) {
+          try { docAny.webkitExitFullscreen(); } catch {}
+        } else if (docAny.mozCancelFullScreen) {
+          try { docAny.mozCancelFullScreen(); } catch {}
+        } else if (docAny.msExitFullscreen) {
+          try { docAny.msExitFullscreen(); } catch {}
+        }
       }
+      hasEnteredNativeFullscreenRef.current = false;
+      setIsNativeFullscreen(false);
+      setFullscreenFallbackNotice(null);
     } catch (err) {
       console.error('Submission processing error:', err);
       const fallbackSub: CadetSubmission = {
@@ -1635,7 +1798,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const progressPercent = Math.round((answeredCount / activeQuestions.length) * 100);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 select-none pb-12">
+    <div className="fixed inset-0 z-40 h-[100dvh] w-screen overflow-y-auto overscroll-none bg-slate-50 text-slate-900 select-none pb-12">
       {/* Live Proctor Warning Banner from Instructor */}
       {instructorWarningBanner && (
         <div className="bg-rose-600 text-white px-4 py-3 border-b-2 border-rose-800 sticky top-0 z-50 shadow-md">
@@ -1662,20 +1825,33 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       {/* Lockdown Status Header Bar */}
       <div className="bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Cadet & Test Info */}
-          <div className="flex items-center gap-3">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <div>
-              <span className="text-xs font-bold text-slate-100">{test.title}</span>
-              <p className="text-[11px] text-slate-400 font-mono">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-slate-100 block truncate">{test.title}</span>
+              <p className="text-[11px] text-slate-400 font-mono truncate">
                 {cadetName} ({cadetId}) • {section}
               </p>
             </div>
           </div>
 
           {/* Lockdown & Timer HUD */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* One-tap Fullscreen button if native fullscreen is supported but not currently engaged */}
+            {!isNativeFullscreen && isDocumentFullscreenSupported() && (
+              <button
+                type="button"
+                onClick={() => { void enterFullscreen(); }}
+                className="px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-500 transition-colors cursor-pointer"
+                title="Engage full-screen mode"
+              >
+                <Maximize className="w-3.5 h-3.5" />
+                <span>Fullscreen</span>
+              </button>
+            )}
+
             {/* Security Indicator */}
             <div className={`px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border ${
               violationCount === 0
@@ -1710,6 +1886,26 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Tablet Immersive Fallback Notice (only when browser restricts OS Fullscreen API) */}
+      {fullscreenFallbackNotice && !isNativeFullscreen && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-[11px] font-mono text-amber-900">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Maximize className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span>{fullscreenFallbackNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFullscreenFallbackNotice(null)}
+              className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer shrink-0"
+              aria-label="Dismiss fullscreen notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Progress Bar */}
       <div className="w-full bg-slate-200 h-1">
