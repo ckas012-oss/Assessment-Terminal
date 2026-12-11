@@ -425,6 +425,7 @@ export const assessmentApi = {
       title: payload.title || 'Institutional Assessment',
       subjectCode: payload.subjectCode || 'GEN-101',
       instructorName: payload.instructorName || 'Instructor',
+      instructorId: payload.instructorId,
       timeLimitMinutes: payload.timeLimitMinutes || 45,
       passingPercentage: payload.passingPercentage || 75,
       lockdownStrictness: payload.lockdownStrictness || 'strict',

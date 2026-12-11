@@ -61,6 +61,60 @@
         "passed": { "type": "boolean" }
       },
       "required": ["id", "testId", "cadetName", "cadetId"]
+    },
+    "LiveProctorSession": {
+      "title": "LiveProctorSession",
+      "description": "Real-time cadet examination proctoring session state and live violation audit log",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "accessCode": { "type": "string", "maxLength": 64 },
+        "instructorId": { "type": "string", "maxLength": 200 },
+        "cadetName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "cadetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "section": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "flagged", "auto_submitted", "submitted", "disconnected"] },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "lastHeartbeatAt": { "type": "string", "maxLength": 64 },
+        "answeredCount": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "currentQuestionIndex": { "type": "number" },
+        "timeRemainingSeconds": { "type": "number" },
+        "violationCount": { "type": "number" },
+        "maxViolations": { "type": "number" },
+        "violationLog": { "type": "array" },
+        "isFullscreen": { "type": "boolean" },
+        "proctorWarningsSent": { "type": "number" },
+        "latestWarning": { "type": "object" },
+        "terminateCommand": { "type": "object" }
+      },
+      "required": ["sessionId", "testId", "cadetName", "cadetId", "status"]
+    },
+    "LiveViolationAlert": {
+      "title": "LiveViolationAlert",
+      "description": "Real-time lockdown proctoring violation event alert for instructors",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "accessCode": { "type": "string", "maxLength": 64 },
+        "instructorId": { "type": "string", "maxLength": 200 },
+        "cadetName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "cadetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "section": { "type": "string", "maxLength": 128 },
+        "violationType": { "type": "string", "enum": ["tab_switch", "fullscreen_exit", "context_menu", "copy_paste_attempt", "devtools_or_key"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "strikeCount": { "type": "number" },
+        "maxViolations": { "type": "number" },
+        "severity": { "type": "string", "enum": ["warning", "critical"] },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "acknowledged": { "type": "boolean" }
+      },
+      "required": ["alertId", "sessionId", "testId", "cadetName", "violationType", "description", "timestamp"]
     }
   },
   "firestore": {
@@ -71,6 +125,14 @@
     "/submissions/{submissionId}": {
       "schema": "CadetSubmission",
       "description": "Cadet exam submissions and grading records"
+    },
+    "/proctor_sessions/{sessionId}": {
+      "schema": "LiveProctorSession",
+      "description": "Real-time cadet proctoring sessions and live violation telemetry"
+    },
+    "/proctor_alerts/{alertId}": {
+      "schema": "LiveViolationAlert",
+      "description": "Real-time proctoring violation alerts streamed to instructors"
     }
   }
 }

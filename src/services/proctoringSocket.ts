@@ -1,4 +1,5 @@
 import { LiveProctorSession, LiveViolationAlert, ViolationRecord } from '../types';
+import { proctorFirestoreService, sanitizeFirestoreDocId } from './firebaseClient';
 
 function getProctoringWsUrl(): string {
   if (typeof window === 'undefined') return '';
@@ -78,10 +79,15 @@ export class CadetProctorClient {
   private ws: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private progressSyncTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempts = 0;
   private closedManually = false;
   private pendingQueue: Record<string, unknown>[] = [];
   private lastJoinPayload: CadetJoinPayload | null = null;
+  private currentSession: LiveProctorSession | null = null;
+  private firestoreUnsub: (() => void) | null = null;
+  private lastHandledWarningId: string | null = null;
+  private terminateHandled = false;
   private callbacks: CadetProctorCallbacks;
 
   constructor(callbacks: CadetProctorCallbacks = {}) {
@@ -90,7 +96,68 @@ export class CadetProctorClient {
 
   connect(joinPayload: CadetJoinPayload) {
     this.closedManually = false;
-    this.lastJoinPayload = joinPayload;
+    this.terminateHandled = false;
+    this.lastHandledWarningId = null;
+
+    const safeSessionId = sanitizeFirestoreDocId(joinPayload.sessionId, 'sess');
+    const normalizedPayload: CadetJoinPayload = {
+      ...joinPayload,
+      sessionId: safeSessionId,
+    };
+    this.lastJoinPayload = normalizedPayload;
+
+    const now = new Date().toISOString();
+    this.currentSession = {
+      sessionId: safeSessionId,
+      testId: normalizedPayload.testId,
+      testTitle: normalizedPayload.testTitle,
+      accessCode: normalizedPayload.accessCode,
+      ...(normalizedPayload.instructorId ? { instructorId: normalizedPayload.instructorId } : {}),
+      cadetName: normalizedPayload.cadetName,
+      cadetId: normalizedPayload.cadetId,
+      section: normalizedPayload.section,
+      status: normalizedPayload.violationCount > 0 ? 'flagged' : 'active',
+      startedAt: normalizedPayload.startedAt || now,
+      lastHeartbeatAt: now,
+      answeredCount: normalizedPayload.answeredCount,
+      totalQuestions: normalizedPayload.totalQuestions,
+      currentQuestionIndex: normalizedPayload.currentQuestionIndex,
+      timeRemainingSeconds: normalizedPayload.timeRemainingSeconds,
+      violationCount: normalizedPayload.violationCount,
+      maxViolations: normalizedPayload.maxViolations,
+      violationLog: [...(normalizedPayload.violationLog || [])],
+      isFullscreen: normalizedPayload.isFullscreen,
+      proctorWarningsSent: 0,
+    };
+
+    // 1. Immediately persist live session to Cloud Firestore for real-time cross-device monitoring
+    proctorFirestoreService.upsertSession(this.currentSession).catch(() => {});
+
+    // 2. Subscribe to instructor warnings & force-terminate commands via Firestore
+    this.firestoreUnsub?.();
+    this.firestoreUnsub = proctorFirestoreService.subscribeToCadetSession(safeSessionId, (remote) => {
+      if (this.closedManually) return;
+      if (remote.latestWarning && remote.latestWarning.id && remote.latestWarning.id !== this.lastHandledWarningId) {
+        this.lastHandledWarningId = remote.latestWarning.id;
+        this.callbacks.onProctorWarning?.({
+          message: remote.latestWarning.message,
+          instructorName: remote.latestWarning.instructorName,
+          timestamp: remote.latestWarning.timestamp,
+        });
+      }
+      if (remote.terminateCommand && !this.terminateHandled) {
+        this.terminateHandled = true;
+        this.callbacks.onProctorTerminate?.({
+          reason: remote.terminateCommand.reason,
+          timestamp: remote.terminateCommand.timestamp,
+        });
+      }
+    });
+
+    // 3. Fire HTTP join immediately so server has session even before/without WebSocket
+    sendHttpFallback({ type: 'cadet:join', payload: normalizedPayload });
+
+    // 4. Open WebSocket for ultra-low-latency direct streaming
     this.openSocket();
   }
 
@@ -122,8 +189,13 @@ export class CadetProctorClient {
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === 'proctor:warning' && msg.payload) {
-            this.callbacks.onProctorWarning?.(msg.payload);
-          } else if (msg.type === 'proctor:terminate' && msg.payload) {
+            const warnKey = `${msg.payload.timestamp || ''}-${msg.payload.message || ''}`;
+            if (warnKey !== this.lastHandledWarningId) {
+              this.lastHandledWarningId = warnKey;
+              this.callbacks.onProctorWarning?.(msg.payload);
+            }
+          } else if (msg.type === 'proctor:terminate' && msg.payload && !this.terminateHandled) {
+            this.terminateHandled = true;
             this.callbacks.onProctorTerminate?.(msg.payload);
           }
         } catch {
@@ -147,7 +219,7 @@ export class CadetProctorClient {
         // onclose handles reconnection
       };
     } catch {
-      // Fallback handled by HTTP keepalive on critical events
+      // Fallback handled by Firestore + HTTP keepalive
     }
   }
 
@@ -164,6 +236,9 @@ export class CadetProctorClient {
   }
 
   sendProgress(payload: CadetProgressPayload) {
+    const safeSessionId = sanitizeFirestoreDocId(payload.sessionId, 'sess');
+    const now = new Date().toISOString();
+
     if (this.lastJoinPayload) {
       this.lastJoinPayload = {
         ...this.lastJoinPayload,
@@ -173,35 +248,170 @@ export class CadetProctorClient {
         isFullscreen: payload.isFullscreen,
       };
     }
-    const event = { type: 'cadet:progress', payload };
+
+    if (this.currentSession) {
+      this.currentSession = {
+        ...this.currentSession,
+        lastHeartbeatAt: now,
+        answeredCount: payload.answeredCount,
+        currentQuestionIndex: payload.currentQuestionIndex,
+        timeRemainingSeconds: payload.timeRemainingSeconds,
+        isFullscreen: payload.isFullscreen,
+      };
+
+      // Debounce Firestore progress writes (>= 1.5s) to stay quota-efficient
+      if (!this.progressSyncTimer) {
+        this.progressSyncTimer = setTimeout(() => {
+          this.progressSyncTimer = null;
+          if (this.currentSession && !this.closedManually) {
+            proctorFirestoreService.upsertSession(this.currentSession).catch(() => {});
+          }
+        }, 1500);
+      }
+    }
+
+    const event = {
+      type: 'cadet:progress',
+      payload: {
+        ...payload,
+        sessionId: safeSessionId,
+        ...(this.lastJoinPayload
+          ? {
+              testId: this.lastJoinPayload.testId,
+              testTitle: this.lastJoinPayload.testTitle,
+              accessCode: this.lastJoinPayload.accessCode,
+              instructorId: this.lastJoinPayload.instructorId,
+              cadetName: this.lastJoinPayload.cadetName,
+              cadetId: this.lastJoinPayload.cadetId,
+              section: this.lastJoinPayload.section,
+              totalQuestions: this.lastJoinPayload.totalQuestions,
+              maxViolations: this.lastJoinPayload.maxViolations,
+            }
+          : {}),
+      },
+    };
     if (!this.sendRaw(event)) {
       sendHttpFallback(event);
     }
   }
 
   sendViolation(payload: CadetViolationPayload) {
+    const safeSessionId = sanitizeFirestoreDocId(payload.sessionId, 'sess');
+    const safeAlertId = sanitizeFirestoreDocId(payload.alertId, 'alert');
+    const now = payload.timestamp || new Date().toISOString();
+    const record: ViolationRecord = {
+      timestamp: now,
+      type: payload.violationType,
+      description: payload.description,
+    };
+
+    const nextStatus: LiveProctorSession['status'] =
+      payload.strikeCount >= payload.maxViolations ? 'auto_submitted' : 'flagged';
+
+    const existingLog = this.currentSession?.violationLog || this.lastJoinPayload?.violationLog || [];
+    const nextLog = [...existingLog, record].slice(-500);
+
     if (this.lastJoinPayload) {
       this.lastJoinPayload = {
         ...this.lastJoinPayload,
         violationCount: payload.strikeCount,
+        violationLog: nextLog,
         answeredCount: payload.answeredCount,
         currentQuestionIndex: payload.currentQuestionIndex,
         timeRemainingSeconds: payload.timeRemainingSeconds,
         isFullscreen: payload.isFullscreen,
       };
     }
-    const event = { type: 'cadet:violation', payload };
-    const sent = this.sendRaw(event);
+
+    this.currentSession = {
+      sessionId: safeSessionId,
+      testId: payload.testId,
+      testTitle: payload.testTitle,
+      accessCode: payload.accessCode,
+      ...(payload.instructorId ? { instructorId: payload.instructorId } : {}),
+      cadetName: payload.cadetName,
+      cadetId: payload.cadetId,
+      section: payload.section,
+      status: nextStatus,
+      startedAt: this.currentSession?.startedAt || this.lastJoinPayload?.startedAt || now,
+      lastHeartbeatAt: now,
+      answeredCount: payload.answeredCount,
+      totalQuestions: payload.totalQuestions,
+      currentQuestionIndex: payload.currentQuestionIndex,
+      timeRemainingSeconds: payload.timeRemainingSeconds,
+      violationCount: payload.strikeCount,
+      maxViolations: payload.maxViolations,
+      violationLog: nextLog,
+      isFullscreen: payload.isFullscreen,
+      proctorWarningsSent: this.currentSession?.proctorWarningsSent || 0,
+    };
+
+    const alert: LiveViolationAlert = {
+      alertId: safeAlertId,
+      sessionId: safeSessionId,
+      testId: payload.testId,
+      testTitle: payload.testTitle,
+      accessCode: payload.accessCode,
+      ...(payload.instructorId ? { instructorId: payload.instructorId } : {}),
+      cadetName: payload.cadetName,
+      cadetId: payload.cadetId,
+      section: payload.section,
+      violationType: payload.violationType,
+      description: payload.description,
+      strikeCount: payload.strikeCount,
+      maxViolations: payload.maxViolations,
+      severity: payload.strikeCount >= payload.maxViolations ? 'critical' : 'warning',
+      timestamp: now,
+      acknowledged: false,
+    };
+
+    // 1. Immediately push violation alert + updated session to Cloud Firestore (real-time cross-device)
+    proctorFirestoreService.recordViolation(this.currentSession, alert).catch(() => {});
+
+    // 2. Push over WebSocket AND keepalive HTTP fallback (server deduplicates by alertId)
+    const normalizedEvent = {
+      type: 'cadet:violation',
+      payload: {
+        ...payload,
+        alertId: safeAlertId,
+        sessionId: safeSessionId,
+        timestamp: now,
+      },
+    };
+    const sent = this.sendRaw(normalizedEvent);
     if (!sent) {
-      this.pendingQueue.push(event);
+      this.pendingQueue.push(normalizedEvent);
     }
-    // Always also fire keepalive HTTP fallback (server deduplicates by alertId)
-    // so sudden tab switches or window closes never drop a violation alert
-    sendHttpFallback(event);
+    sendHttpFallback(normalizedEvent);
   }
 
   sendSubmit(payload: { sessionId: string; answeredCount: number; violationCount: number; forced: boolean }) {
-    const event = { type: 'cadet:submit', payload };
+    const safeSessionId = sanitizeFirestoreDocId(payload.sessionId, 'sess');
+    const now = new Date().toISOString();
+
+    if (this.progressSyncTimer) {
+      clearTimeout(this.progressSyncTimer);
+      this.progressSyncTimer = null;
+    }
+
+    if (this.currentSession) {
+      this.currentSession = {
+        ...this.currentSession,
+        lastHeartbeatAt: now,
+        answeredCount: payload.answeredCount,
+        violationCount: Math.max(this.currentSession.violationCount, payload.violationCount),
+        status: payload.forced ? 'auto_submitted' : 'submitted',
+      };
+      proctorFirestoreService.upsertSession(this.currentSession).catch(() => {});
+    }
+
+    const event = {
+      type: 'cadet:submit',
+      payload: {
+        ...payload,
+        sessionId: safeSessionId,
+      },
+    };
     if (!this.sendRaw(event)) {
       sendHttpFallback(event);
     }
@@ -209,6 +419,14 @@ export class CadetProctorClient {
 
   disconnect() {
     this.closedManually = true;
+    if (this.progressSyncTimer) {
+      clearTimeout(this.progressSyncTimer);
+      this.progressSyncTimer = null;
+    }
+    if (this.firestoreUnsub) {
+      this.firestoreUnsub();
+      this.firestoreUnsub = null;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -235,23 +453,187 @@ export interface InstructorMonitorCallbacks {
   onAlertsAcknowledgedAll?: () => void;
 }
 
+function mergeSessionRecords(
+  existing: LiveProctorSession | undefined,
+  incoming: LiveProctorSession
+): LiveProctorSession {
+  if (!existing) return incoming;
+  const existingTime = Date.parse(existing.lastHeartbeatAt || '') || 0;
+  const incomingTime = Date.parse(incoming.lastHeartbeatAt || '') || 0;
+  const isTerminal = (s: LiveProctorSession['status']) => s === 'submitted' || s === 'auto_submitted';
+
+  const newer = incomingTime >= existingTime ? incoming : existing;
+  const older = incomingTime >= existingTime ? existing : incoming;
+
+  const mergedLog =
+    (incoming.violationLog?.length || 0) >= (existing.violationLog?.length || 0)
+      ? incoming.violationLog || []
+      : existing.violationLog || [];
+  const mergedViolationCount = Math.max(
+    existing.violationCount || 0,
+    incoming.violationCount || 0,
+    mergedLog.length
+  );
+
+  let status = newer.status;
+  if (isTerminal(existing.status) && !isTerminal(incoming.status)) {
+    status = existing.status;
+  } else if (isTerminal(incoming.status)) {
+    status = incoming.status;
+  } else if (mergedViolationCount > 0 && status === 'active') {
+    status = 'flagged';
+  }
+
+  return {
+    ...older,
+    ...newer,
+    status,
+    violationCount: mergedViolationCount,
+    violationLog: mergedLog,
+    proctorWarningsSent: Math.max(existing.proctorWarningsSent || 0, incoming.proctorWarningsSent || 0),
+  };
+}
+
 export class InstructorMonitorClient {
   private ws: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private firestoreUnsub: (() => void) | null = null;
   private reconnectAttempts = 0;
   private closedManually = false;
   private instructorId?: string;
+  private wsConnected = false;
+  private firestoreConnected = false;
+  private initialFirestoreAlertsLoaded = false;
+  private sessionsById = new Map<string, LiveProctorSession>();
+  private alertsById = new Map<string, LiveViolationAlert>();
+  private knownAlertIds = new Set<string>();
   private callbacks: InstructorMonitorCallbacks;
 
   constructor(callbacks: InstructorMonitorCallbacks = {}) {
     this.callbacks = callbacks;
   }
 
+  private emitConnectionStatus() {
+    this.callbacks.onConnectionChange?.(this.wsConnected || this.firestoreConnected);
+  }
+
+  private getSortedSessions(): LiveProctorSession[] {
+    return Array.from(this.sessionsById.values()).sort(
+      (a, b) => new Date(b.lastHeartbeatAt).getTime() - new Date(a.lastHeartbeatAt).getTime()
+    );
+  }
+
+  private getSortedAlerts(): LiveViolationAlert[] {
+    return Array.from(this.alertsById.values())
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 100);
+  }
+
+  private emitFullSnapshot() {
+    this.callbacks.onInit?.({
+      sessions: this.getSortedSessions(),
+      alerts: this.getSortedAlerts(),
+    });
+  }
+
   connect(instructorId?: string) {
     this.closedManually = false;
     this.instructorId = instructorId;
+    this.initialFirestoreAlertsLoaded = false;
+    this.sessionsById.clear();
+    this.alertsById.clear();
+    this.knownAlertIds.clear();
+
+    // 1. Primary cross-device real-time transport: Cloud Firestore onSnapshot
+    this.firestoreUnsub?.();
+    this.firestoreUnsub = proctorFirestoreService.subscribeToInstructorMonitor(instructorId, {
+      onStatus: (connected) => {
+        this.firestoreConnected = connected;
+        this.emitConnectionStatus();
+      },
+      onSessions: (remoteSessions) => {
+        const remoteIds = new Set(remoteSessions.map((s) => s.sessionId));
+        for (const remote of remoteSessions) {
+          const merged = mergeSessionRecords(this.sessionsById.get(remote.sessionId), remote);
+          this.sessionsById.set(remote.sessionId, merged);
+        }
+        // Remove sessions deleted via Clear Completed in Firestore
+        for (const [id, sess] of this.sessionsById.entries()) {
+          if (
+            !remoteIds.has(id) &&
+            (sess.status === 'submitted' || sess.status === 'auto_submitted' || sess.status === 'disconnected')
+          ) {
+            this.sessionsById.delete(id);
+          }
+        }
+        this.emitFullSnapshot();
+      },
+      onAlerts: (remoteAlerts) => {
+        const newlyArrivedAlerts: LiveViolationAlert[] = [];
+        for (const alert of remoteAlerts) {
+          const existing = this.alertsById.get(alert.alertId);
+          const merged: LiveViolationAlert = existing
+            ? { ...existing, ...alert, acknowledged: Boolean(existing.acknowledged || alert.acknowledged) }
+            : alert;
+          this.alertsById.set(alert.alertId, merged);
+
+          if (!this.knownAlertIds.has(alert.alertId)) {
+            this.knownAlertIds.add(alert.alertId);
+            if (this.initialFirestoreAlertsLoaded && !merged.acknowledged) {
+              newlyArrivedAlerts.push(merged);
+            }
+          }
+        }
+
+        if (!this.initialFirestoreAlertsLoaded) {
+          this.initialFirestoreAlertsLoaded = true;
+          this.emitFullSnapshot();
+        } else {
+          this.emitFullSnapshot();
+          for (const fresh of newlyArrivedAlerts) {
+            this.callbacks.onViolationAlert?.(fresh);
+          }
+        }
+      },
+    });
+
+    // 2. Initial HTTP snapshot fallback (for same-origin server memory state)
+    this.fetchInitialHttpSnapshot();
+
+    // 3. Secondary ultra-low-latency transport: WebSocket
     this.openSocket();
+  }
+
+  private async fetchInitialHttpSnapshot() {
+    if (typeof window === 'undefined') return;
+    try {
+      const qs = this.instructorId ? `?instructorId=${encodeURIComponent(this.instructorId)}` : '';
+      const res = await fetch(`/api/proctoring/sessions${qs}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (this.closedManually) return;
+      let changed = false;
+      for (const s of (data.sessions || []) as LiveProctorSession[]) {
+        if (s?.sessionId) {
+          this.sessionsById.set(s.sessionId, mergeSessionRecords(this.sessionsById.get(s.sessionId), s));
+          changed = true;
+        }
+      }
+      for (const a of (data.alerts || []) as LiveViolationAlert[]) {
+        if (a?.alertId) {
+          const existing = this.alertsById.get(a.alertId);
+          this.alertsById.set(a.alertId, existing ? { ...existing, ...a, acknowledged: Boolean(existing.acknowledged || a.acknowledged) } : a);
+          this.knownAlertIds.add(a.alertId);
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.emitFullSnapshot();
+      }
+    } catch {
+      // Firestore listener remains active
+    }
   }
 
   private openSocket() {
@@ -265,14 +647,15 @@ export class InstructorMonitorClient {
 
       ws.onopen = () => {
         this.reconnectAttempts = 0;
-        this.callbacks.onConnectionChange?.(true);
-        this.send({
+        this.wsConnected = true;
+        this.emitConnectionStatus();
+        this.sendWsOnly({
           type: 'instructor:subscribe',
           payload: { instructorId: this.instructorId },
         });
         if (this.pingTimer) clearInterval(this.pingTimer);
         this.pingTimer = setInterval(() => {
-          this.send({ type: 'ping' });
+          this.sendWsOnly({ type: 'ping' });
         }, 25000);
       };
 
@@ -280,14 +663,47 @@ export class InstructorMonitorClient {
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === 'monitor:init' && msg.payload) {
-            this.callbacks.onInit?.(msg.payload);
+            const incomingSessions = (msg.payload.sessions || []) as LiveProctorSession[];
+            const incomingAlerts = (msg.payload.alerts || []) as LiveViolationAlert[];
+            for (const s of incomingSessions) {
+              if (s?.sessionId) {
+                this.sessionsById.set(s.sessionId, mergeSessionRecords(this.sessionsById.get(s.sessionId), s));
+              }
+            }
+            for (const a of incomingAlerts) {
+              if (a?.alertId) {
+                const existing = this.alertsById.get(a.alertId);
+                this.alertsById.set(a.alertId, existing ? { ...existing, ...a, acknowledged: Boolean(existing.acknowledged || a.acknowledged) } : a);
+                this.knownAlertIds.add(a.alertId);
+              }
+            }
+            this.emitFullSnapshot();
           } else if (msg.type === 'session:upserted' && msg.payload) {
-            this.callbacks.onSessionUpserted?.(msg.payload);
+            const incoming = msg.payload as LiveProctorSession;
+            const merged = mergeSessionRecords(this.sessionsById.get(incoming.sessionId), incoming);
+            this.sessionsById.set(merged.sessionId, merged);
+            this.callbacks.onSessionUpserted?.(merged);
           } else if (msg.type === 'violation:alert' && msg.payload) {
-            this.callbacks.onViolationAlert?.(msg.payload);
+            const alert = msg.payload as LiveViolationAlert;
+            const existing = this.alertsById.get(alert.alertId);
+            const merged: LiveViolationAlert = existing
+              ? { ...existing, ...alert, acknowledged: Boolean(existing.acknowledged || alert.acknowledged) }
+              : alert;
+            this.alertsById.set(alert.alertId, merged);
+            if (!this.knownAlertIds.has(alert.alertId)) {
+              this.knownAlertIds.add(alert.alertId);
+              this.callbacks.onViolationAlert?.(merged);
+            }
           } else if (msg.type === 'alert:acknowledged' && msg.payload?.alertId) {
+            const existing = this.alertsById.get(msg.payload.alertId);
+            if (existing) {
+              this.alertsById.set(existing.alertId, { ...existing, acknowledged: true });
+            }
             this.callbacks.onAlertAcknowledged?.(msg.payload.alertId);
           } else if (msg.type === 'alerts:acknowledged_all') {
+            for (const [id, alert] of this.alertsById.entries()) {
+              this.alertsById.set(id, { ...alert, acknowledged: true });
+            }
             this.callbacks.onAlertsAcknowledgedAll?.();
           }
         } catch {
@@ -296,7 +712,8 @@ export class InstructorMonitorClient {
       };
 
       ws.onclose = () => {
-        this.callbacks.onConnectionChange?.(false);
+        this.wsConnected = false;
+        this.emitConnectionStatus();
         if (this.pingTimer) {
           clearInterval(this.pingTimer);
           this.pingTimer = null;
@@ -312,7 +729,16 @@ export class InstructorMonitorClient {
         // Handled by onclose
       };
     } catch {
-      this.callbacks.onConnectionChange?.(false);
+      this.wsConnected = false;
+      this.emitConnectionStatus();
+    }
+  }
+
+  private sendWsOnly(event: Record<string, unknown>) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(JSON.stringify(event));
+      } catch {}
     }
   }
 
@@ -327,14 +753,49 @@ export class InstructorMonitorClient {
   }
 
   acknowledgeAlert(alertId: string) {
+    const existing = this.alertsById.get(alertId);
+    if (existing) {
+      this.alertsById.set(alertId, { ...existing, acknowledged: true });
+    }
+    proctorFirestoreService.acknowledgeAlert(alertId).catch(() => {});
     this.send({ type: 'instructor:acknowledge_alert', payload: { alertId } });
   }
 
   acknowledgeAll() {
+    const unackIds: string[] = [];
+    for (const [id, alert] of this.alertsById.entries()) {
+      if (!alert.acknowledged) {
+        unackIds.push(id);
+        this.alertsById.set(id, { ...alert, acknowledged: true });
+      }
+    }
+    if (unackIds.length > 0) {
+      proctorFirestoreService.acknowledgeAllAlerts(unackIds).catch(() => {});
+    }
     this.send({ type: 'instructor:acknowledge_all', payload: { instructorId: this.instructorId } });
   }
 
   warnCadet(sessionId: string, message: string, instructorName?: string) {
+    const now = new Date().toISOString();
+    const existing = this.sessionsById.get(sessionId);
+    const nextWarningsCount = (existing?.proctorWarningsSent || 0) + 1;
+    const warning = {
+      id: `warn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      message,
+      instructorName: instructorName || 'Proctoring Instructor',
+      timestamp: now,
+    };
+    if (existing) {
+      const updated = {
+        ...existing,
+        proctorWarningsSent: nextWarningsCount,
+        latestWarning: warning,
+        lastHeartbeatAt: now,
+      };
+      this.sessionsById.set(sessionId, updated);
+      this.callbacks.onSessionUpserted?.(updated);
+    }
+    proctorFirestoreService.sendWarning(sessionId, warning, nextWarningsCount).catch(() => {});
     this.send({
       type: 'instructor:warn_cadet',
       payload: { sessionId, message, instructorName },
@@ -342,13 +803,42 @@ export class InstructorMonitorClient {
   }
 
   terminateSession(sessionId: string, reason?: string) {
+    const now = new Date().toISOString();
+    const finalReason = reason || 'Assessment terminated by proctoring instructor due to lockdown violations.';
+    const existing = this.sessionsById.get(sessionId);
+    if (existing) {
+      const updated: LiveProctorSession = {
+        ...existing,
+        status: 'auto_submitted',
+        lastHeartbeatAt: now,
+        terminateCommand: { reason: finalReason, timestamp: now },
+      };
+      this.sessionsById.set(sessionId, updated);
+      this.callbacks.onSessionUpserted?.(updated);
+    }
+    proctorFirestoreService.terminateSession(sessionId, finalReason, now).catch(() => {});
     this.send({
       type: 'instructor:terminate_session',
-      payload: { sessionId, reason },
+      payload: { sessionId, reason: finalReason },
     });
   }
 
   clearFinished() {
+    const finishedIds: string[] = [];
+    for (const [id, session] of this.sessionsById.entries()) {
+      if (
+        session.status === 'submitted' ||
+        session.status === 'auto_submitted' ||
+        session.status === 'disconnected'
+      ) {
+        finishedIds.push(id);
+        this.sessionsById.delete(id);
+      }
+    }
+    if (finishedIds.length > 0) {
+      proctorFirestoreService.deleteFinishedSessions(finishedIds).catch(() => {});
+      this.emitFullSnapshot();
+    }
     this.send({
       type: 'instructor:clear_finished',
       payload: { instructorId: this.instructorId },
@@ -357,6 +847,10 @@ export class InstructorMonitorClient {
 
   disconnect() {
     this.closedManually = true;
+    if (this.firestoreUnsub) {
+      this.firestoreUnsub();
+      this.firestoreUnsub = null;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -371,6 +865,8 @@ export class InstructorMonitorClient {
       } catch {}
       this.ws = null;
     }
+    this.wsConnected = false;
+    this.firestoreConnected = false;
   }
 }
 

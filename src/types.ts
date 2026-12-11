@@ -111,6 +111,16 @@ export interface LiveProctorSession {
   violationLog: ViolationRecord[];
   isFullscreen: boolean;
   proctorWarningsSent?: number;
+  latestWarning?: {
+    id: string;
+    message: string;
+    instructorName: string;
+    timestamp: string;
+  };
+  terminateCommand?: {
+    reason: string;
+    timestamp: string;
+  };
 }
 
 export interface LiveViolationAlert {

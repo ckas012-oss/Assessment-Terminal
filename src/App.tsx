@@ -112,10 +112,8 @@ export default function App() {
     const client = new InstructorMonitorClient({
       onConnectionChange: (connected) => setProctorWsConnected(connected),
       onInit: ({ sessions, alerts }) => {
-        const list = alerts || [];
-        list.forEach((a) => seenAlertIdsRef.current.add(a.alertId));
         setLiveSessions(sessions || []);
-        setLiveAlerts(list);
+        setLiveAlerts(alerts || []);
       },
       onSessionUpserted: (session) => {
         setLiveSessions((prev) => {

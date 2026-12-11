@@ -184,18 +184,36 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const proctorClientRef = useRef<CadetProctorClient | null>(null);
   const proctorSessionIdRef = useRef<string>('');
   const lastViolationRef = useRef<ViolationRecord | null>(null);
+  const lastTabSwitchAtRef = useRef<number>(0);
+  const testRef = useRef<AssessmentTest | null>(test);
+  const cadetNameRef = useRef<string>(cadetName);
+  const cadetIdRef = useRef<string>(cadetId);
+  const sectionRef = useRef<string>(section);
+  const examSubmittedRef = useRef<boolean>(examSubmitted);
   const responsesRef = useRef<Record<string, string>>(responses);
   const currentQuestionIndexRef = useRef<number>(currentQuestionIndex);
   const timeRemainingRef = useRef<number>(timeRemainingSeconds);
   const isFullscreenRef = useRef<boolean>(isFullscreen);
   const triggerAutoSubmissionRef = useRef<(strikes: number, reason?: string) => void>(() => {});
+  const logViolationRef = useRef<(type: ViolationRecord['type'], description: string) => void>(() => {});
+  const handleStrikeViolationRef = useRef<(message: string) => void>(() => {});
 
+  testRef.current = test;
+  cadetNameRef.current = cadetName;
+  cadetIdRef.current = cadetId;
+  sectionRef.current = section;
+  examSubmittedRef.current = examSubmitted;
   responsesRef.current = responses;
   currentQuestionIndexRef.current = currentQuestionIndex;
   timeRemainingRef.current = timeRemainingSeconds;
   isFullscreenRef.current = isFullscreen;
 
-  // Cleanup proctoring WebSocket on unmount
+  const liveAnsweredCount = useMemo(
+    () => Object.keys(responses).filter((k) => (responses[k] || '').trim().length > 0).length,
+    [responses]
+  );
+
+  // Cleanup proctoring WebSocket & Firestore listeners on unmount
   useEffect(() => {
     return () => {
       proctorClientRef.current?.disconnect();
@@ -203,20 +221,19 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     };
   }, []);
 
-  // Push live progress updates to instructor monitor when answers, question, or fullscreen state changes
+  // Push live progress updates to instructor monitor when answered count, question, or fullscreen state changes
   useEffect(() => {
     if (!examStarted || examSubmitted || !proctorClientRef.current || !proctorSessionIdRef.current) return;
-    const answered = Object.keys(responses).filter(k => (responses[k] || '').trim().length > 0).length;
     proctorClientRef.current.sendProgress({
       sessionId: proctorSessionIdRef.current,
-      answeredCount: answered,
+      answeredCount: liveAnsweredCount,
       currentQuestionIndex,
       timeRemainingSeconds: timeRemainingRef.current,
       isFullscreen,
     });
-  }, [examStarted, examSubmitted, responses, currentQuestionIndex, isFullscreen]);
+  }, [examStarted, examSubmitted, liveAnsweredCount, currentQuestionIndex, isFullscreen]);
 
-  // 10-second live heartbeat for remaining time and presence awareness
+  // 20-second live heartbeat for remaining time and presence awareness
   useEffect(() => {
     if (!examStarted || examSubmitted) return;
     const hb = setInterval(() => {
@@ -229,7 +246,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         timeRemainingSeconds: timeRemainingRef.current,
         isFullscreen: isFullscreenRef.current,
       });
-    }, 10000);
+    }, 20000);
     return () => clearInterval(hb);
   }, [examStarted, examSubmitted]);
 
@@ -545,14 +562,27 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setLoadingTest(false);
   };
 
-  // Lockdown: Anti-Copy / Anti-Paste / Context Menu listeners
+  // Lockdown: Anti-Copy / Anti-Paste / Context Menu / Tab & Focus Loss listeners
   useEffect(() => {
     if (!examStarted || examSubmitted) return;
 
+    let blurCheckTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const recordTabOrFocusSwitch = (description: string, warningText: string) => {
+      const now = Date.now();
+      // Deduplicate rapid blur + visibilitychange/pagehide pair for the same switch
+      if (now - lastTabSwitchAtRef.current < 1500) {
+        return;
+      }
+      lastTabSwitchAtRef.current = now;
+      logViolationRef.current('tab_switch', description);
+      handleStrikeViolationRef.current(warningText);
+    };
+
     const preventCopyPaste = (e: ClipboardEvent) => {
       e.preventDefault();
-      logViolation('copy_paste_attempt', 'Attempted copy/cut/paste action intercepted.');
-      handleStrikeViolation('Clipboard operations (Copy/Paste) are strictly prohibited during the assessment.');
+      logViolationRef.current('copy_paste_attempt', 'Attempted copy/cut/paste action intercepted.');
+      handleStrikeViolationRef.current('Clipboard operations (Copy/Paste) are strictly prohibited during the assessment.');
     };
 
     const preventContextMenu = (e: MouseEvent) => {
@@ -562,21 +592,28 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         return;
       }
       e.preventDefault();
-      logViolation('context_menu', 'Right-click context menu invoked.');
-      handleStrikeViolation('Right-click context menu is disabled by lockdown protocol.');
+      logViolationRef.current('context_menu', 'Right-click context menu invoked.');
+      handleStrikeViolationRef.current('Right-click context menu is disabled by lockdown protocol.');
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Intercept Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+U, F12
-      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'a', 'p'].includes(e.key.toLowerCase())) {
+      const lowerKey = e.key.toLowerCase();
+      // Intercept Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+U, Ctrl+A, Ctrl+P
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'a', 'p'].includes(lowerKey)) {
         e.preventDefault();
-        logViolation('devtools_or_key', `Restricted key combination pressed (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}).`);
-        handleStrikeViolation(`Restricted keyboard shortcut (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}) is locked.`);
+        logViolationRef.current('devtools_or_key', `Restricted key combination pressed (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}).`);
+        handleStrikeViolationRef.current(`Restricted keyboard shortcut (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}) is locked.`);
+      }
+      // Intercept DevTools shortcuts (Ctrl/Cmd+Shift+I/J/C)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(lowerKey)) {
+        e.preventDefault();
+        logViolationRef.current('devtools_or_key', `Developer tools shortcut pressed (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+Shift+${e.key.toUpperCase()}).`);
+        handleStrikeViolationRef.current('Developer tools shortcuts are strictly prohibited during the assessment.');
       }
       if (e.key === 'F12') {
         e.preventDefault();
-        logViolation('devtools_or_key', 'F12 Developer Tools key attempted.');
-        handleStrikeViolation('Developer tools inspection key (F12) is forbidden.');
+        logViolationRef.current('devtools_or_key', 'F12 Developer Tools key attempted.');
+        handleStrikeViolationRef.current('Developer tools inspection key (F12) is forbidden.');
       }
     };
 
@@ -584,34 +621,51 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     const handleVisibilityChange = () => {
       const isHidden = document.hidden || document.visibilityState === 'hidden';
       if (isHidden) {
-        logViolation('tab_switch', 'Cadet switched away from assessment tab or minimized window.');
-        handleStrikeViolation('Tab or window switch detected. Assessment focus lost.');
+        if (blurCheckTimer) {
+          clearTimeout(blurCheckTimer);
+          blurCheckTimer = null;
+        }
+        recordTabOrFocusSwitch(
+          'Cadet switched away from assessment tab or minimized window.',
+          'Tab or window switch detected. Assessment focus lost.'
+        );
       }
     };
 
-    // Window focus loss (e.g., clicking onto another application or dual-screen window)
+    // Mobile/WebView app switch or backgrounding detection
+    const handlePageHide = () => {
+      recordTabOrFocusSwitch(
+        'Cadet navigated away from the assessment page or backgrounded the browser.',
+        'Assessment page backgrounded. Remain inside the examination window.'
+      );
+    };
+
+    // Window focus loss (clicking another app, split-screen, or dual-monitor window — even while focused in an input/textarea)
     const handleWindowBlur = () => {
-      // Avoid false alarms on virtual keyboard activation in mobile/tablets
-      const activeEl = document.activeElement;
-      if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
-        return;
-      }
-      if (document.hidden || document.visibilityState === 'hidden') {
-        return; // handleVisibilityChange already captured this
-      }
-      logViolation('tab_switch', 'Assessment window lost active operating system focus.');
-      handleStrikeViolation('Window focus lost. Assessment must remain the frontmost active window.');
+      if (blurCheckTimer) clearTimeout(blurCheckTimer);
+      blurCheckTimer = setTimeout(() => {
+        blurCheckTimer = null;
+        if (examSubmittedRef.current || isSubmittingRef.current) return;
+        // On touch devices, virtual keyboard opening does not drop document focus
+        if (document.hasFocus()) return;
+        recordTabOrFocusSwitch(
+          document.hidden || document.visibilityState === 'hidden'
+            ? 'Cadet switched away from assessment tab or minimized window.'
+            : 'Assessment window lost active operating system focus.',
+          'Window focus lost. Assessment must remain the frontmost active window.'
+        );
+      }, 150);
     };
 
     const handleFullscreenChange = () => {
       const isNowFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
       setIsFullscreen(isNowFullscreen);
-      
+
       // Only enforce fullscreen exit modal and strikes if the device truly supports document fullscreen
-      if (!isNowFullscreen && examStarted && !examSubmitted && isDocumentFullscreenSupported()) {
-        logViolation('fullscreen_exit', 'Cadet exited secure full-screen mode.');
+      if (!isNowFullscreen && !examSubmittedRef.current && isDocumentFullscreenSupported()) {
+        logViolationRef.current('fullscreen_exit', 'Cadet exited secure full-screen mode.');
         setShowFullscreenOverlay(true);
-        handleStrikeViolation('Full-screen mode was terminated. Return to full-screen immediately.');
+        handleStrikeViolationRef.current('Full-screen mode was terminated. Return to full-screen immediately.');
       }
     };
 
@@ -621,17 +675,20 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     document.addEventListener('contextmenu', preventContextMenu);
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('blur', handleWindowBlur);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
     return () => {
+      if (blurCheckTimer) clearTimeout(blurCheckTimer);
       document.removeEventListener('copy', preventCopyPaste);
       document.removeEventListener('cut', preventCopyPaste);
       document.removeEventListener('paste', preventCopyPaste);
       document.removeEventListener('contextmenu', preventContextMenu);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('blur', handleWindowBlur);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
@@ -649,36 +706,38 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     violationLogRef.current.push(record);
     setViolationLog(prev => [...prev, record]);
   };
+  logViolationRef.current = logViolation;
 
   const handleStrikeViolation = (message: string) => {
-    if (isSubmittingRef.current || examSubmitted) return;
+    if (isSubmittingRef.current || examSubmittedRef.current) return;
 
     violationCountRef.current += 1;
     const nextCount = violationCountRef.current;
     setViolationCount(nextCount);
 
-    const threshold = test?.lockdownStrictness === 'moderate' ? 5 : test?.lockdownStrictness === 'relaxed' ? 99 : 3;
+    const activeTest = testRef.current;
+    const threshold = activeTest?.lockdownStrictness === 'moderate' ? 5 : activeTest?.lockdownStrictness === 'relaxed' ? 99 : 3;
 
-    // Immediately broadcast real-time violation alert to proctoring instructor
-    if (test && proctorSessionIdRef.current) {
+    // Immediately broadcast real-time violation alert to proctoring instructor (Firestore + WS + HTTP)
+    if (activeTest && proctorSessionIdRef.current) {
       const latestRecord = lastViolationRef.current;
       const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
       proctorClientRef.current?.sendViolation({
-        alertId: `alert-${proctorSessionIdRef.current}-${nextCount}-${Date.now()}`,
+        alertId: `alert-${proctorSessionIdRef.current}-${nextCount}-${Date.now().toString(36)}`,
         sessionId: proctorSessionIdRef.current,
-        testId: test.id,
-        testTitle: test.title,
-        accessCode: test.accessCode,
-        instructorId: test.instructorId,
-        cadetName: cadetName || 'Cadet',
-        cadetId: cadetId || 'N/A',
-        section: section || 'General',
+        testId: activeTest.id,
+        testTitle: activeTest.title,
+        accessCode: activeTest.accessCode,
+        instructorId: activeTest.instructorId,
+        cadetName: cadetNameRef.current.trim() || 'Cadet',
+        cadetId: cadetIdRef.current.trim() || 'N/A',
+        section: sectionRef.current.trim() || 'General',
         violationType: latestRecord?.type || 'tab_switch',
         description: latestRecord?.description || message,
         strikeCount: nextCount,
         maxViolations: threshold,
         answeredCount: answered,
-        totalQuestions: test.questions.length,
+        totalQuestions: activeTest.questions.length,
         currentQuestionIndex: currentQuestionIndexRef.current,
         timeRemainingSeconds: timeRemainingRef.current,
         isFullscreen: isFullscreenRef.current,
@@ -688,13 +747,14 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     if (nextCount >= threshold) {
       // Enforce automatic submission immediately
-      triggerAutoSubmission(nextCount, `Lockdown violation threshold reached (${nextCount} of ${threshold} strikes logged).`);
+      triggerAutoSubmissionRef.current(nextCount, `Lockdown violation threshold reached (${nextCount} of ${threshold} strikes logged).`);
     } else {
       setActiveWarningModal(
         `LOCKDOWN VIOLATION (Strike ${nextCount} of ${threshold}): ${message}\nRepeated violations will trigger automatic test termination.`
       );
     }
   };
+  handleStrikeViolationRef.current = handleStrikeViolation;
 
   // Countdown timer effect
   useEffect(() => {
@@ -750,11 +810,14 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     }
 
     setLaunchValidationError(null);
-    violationCountRef.current = 0;
-    violationLogRef.current = [];
+    const initialViolationCount = hasSavedProgress ? violationCount : 0;
+    const initialViolationLog = hasSavedProgress ? [...violationLog] : [];
+    violationCountRef.current = initialViolationCount;
+    violationLogRef.current = initialViolationLog;
+    lastTabSwitchAtRef.current = 0;
     isSubmittingRef.current = false;
-    setViolationCount(0);
-    setViolationLog([]);
+    setViolationCount(initialViolationCount);
+    setViolationLog(initialViolationLog);
 
     await enterFullscreen();
     const startedIso = new Date().toISOString();
@@ -775,7 +838,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         setChoiceOrders(nextChoiceOrders);
       }
 
-      const sessionId = `sess-${test.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const safeTestSlug = (test.id || 'exam').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+      const sessionId = `sess-${safeTestSlug}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       proctorSessionIdRef.current = sessionId;
       proctorClientRef.current?.disconnect();
       const client = new CadetProctorClient({
@@ -803,9 +867,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         totalQuestions: test.questions.length,
         currentQuestionIndex: currentQuestionIndexRef.current,
         timeRemainingSeconds: timeRemainingRef.current || test.timeLimitMinutes * 60,
-        violationCount: 0,
+        violationCount: initialViolationCount,
         maxViolations: threshold,
-        violationLog: [],
+        violationLog: initialViolationLog,
         isFullscreen: true,
       });
     }
@@ -897,14 +961,18 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       if (proctorSessionIdRef.current) {
         const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
-        proctorClientRef.current?.sendSubmit({
+        const activeClient = proctorClientRef.current;
+        activeClient?.sendSubmit({
           sessionId: proctorSessionIdRef.current,
           answeredCount: answered,
           violationCount: currentStrikes,
           forced: finalStatus === 'auto_submitted_violation',
         });
-        proctorClientRef.current?.disconnect();
         proctorClientRef.current = null;
+        // Brief grace delay so queued WS/Firestore frames flush before closing socket
+        setTimeout(() => {
+          activeClient?.disconnect();
+        }, 400);
       }
 
       // Exit fullscreen peacefully
@@ -1616,7 +1684,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             }`}>
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>
-                {violationCount === 0 ? 'Lockdown Active' : `Infractions: ${violationCount}/3`}
+                {violationCount === 0
+                  ? 'Lockdown Active'
+                  : `Infractions: ${violationCount}/${test.lockdownStrictness === 'moderate' ? 5 : test.lockdownStrictness === 'relaxed' ? 99 : 3}`}
               </span>
             </div>
 

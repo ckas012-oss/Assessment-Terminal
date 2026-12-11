@@ -1100,17 +1100,42 @@ Strict Formatting Requirements:
       const sessionId = String(p.sessionId || (senderWs ? cadetSocketToSession.get(senderWs) : "") || "").trim();
       if (!sessionId) return;
       const existing = liveSessions.get(sessionId);
-      if (!existing) return;
 
-      const updated: LiveProctorSession = {
-        ...existing,
-        lastHeartbeatAt: now,
-        answeredCount: p.answeredCount !== undefined ? Number(p.answeredCount) : existing.answeredCount,
-        currentQuestionIndex: p.currentQuestionIndex !== undefined ? Number(p.currentQuestionIndex) : existing.currentQuestionIndex,
-        timeRemainingSeconds: p.timeRemainingSeconds !== undefined ? Number(p.timeRemainingSeconds) : existing.timeRemainingSeconds,
-        isFullscreen: p.isFullscreen !== undefined ? Boolean(p.isFullscreen) : existing.isFullscreen,
-        status: existing.status === "disconnected" ? (existing.violationCount > 0 ? "flagged" : "active") : existing.status,
-      };
+      const updated: LiveProctorSession = existing
+        ? {
+            ...existing,
+            lastHeartbeatAt: now,
+            answeredCount: p.answeredCount !== undefined ? Number(p.answeredCount) : existing.answeredCount,
+            currentQuestionIndex: p.currentQuestionIndex !== undefined ? Number(p.currentQuestionIndex) : existing.currentQuestionIndex,
+            timeRemainingSeconds: p.timeRemainingSeconds !== undefined ? Number(p.timeRemainingSeconds) : existing.timeRemainingSeconds,
+            isFullscreen: p.isFullscreen !== undefined ? Boolean(p.isFullscreen) : existing.isFullscreen,
+            status: existing.status === "disconnected" ? (existing.violationCount > 0 ? "flagged" : "active") : existing.status,
+          }
+        : {
+            sessionId,
+            testId: String(p.testId || ""),
+            testTitle: String(p.testTitle || "Assessment"),
+            accessCode: String(p.accessCode || ""),
+            instructorId: p.instructorId,
+            cadetName: String(p.cadetName || "Cadet"),
+            cadetId: String(p.cadetId || "N/A"),
+            section: String(p.section || "General"),
+            status: "active",
+            startedAt: now,
+            lastHeartbeatAt: now,
+            answeredCount: Number(p.answeredCount ?? 0),
+            totalQuestions: Number(p.totalQuestions ?? 0),
+            currentQuestionIndex: Number(p.currentQuestionIndex ?? 0),
+            timeRemainingSeconds: Number(p.timeRemainingSeconds ?? 0),
+            violationCount: 0,
+            maxViolations: Number(p.maxViolations ?? 3),
+            violationLog: [],
+            isFullscreen: Boolean(p.isFullscreen ?? true),
+            proctorWarningsSent: 0,
+          };
+
+      if (!existing && !p.testId) return;
+
       liveSessions.set(sessionId, updated);
       if (senderWs) {
         cadetSocketToSession.set(senderWs, sessionId);
@@ -1293,6 +1318,7 @@ Strict Formatting Requirements:
 
   // HTTP endpoints for initial snapshot and resilient keepalive violation delivery
   app.get("/api/proctoring/sessions", (req, res) => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const instructorId = req.query.instructorId ? String(req.query.instructorId) : undefined;
     res.json(getScopedSnapshot(instructorId));
   });

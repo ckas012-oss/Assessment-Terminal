@@ -90,6 +90,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
   const activeCount = filteredSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
   const flaggedCount = filteredSessions.filter((s) => s.status === 'flagged' || s.violationCount > 0).length;
   const submittedCount = filteredSessions.filter((s) => s.status === 'submitted' || s.status === 'auto_submitted').length;
+  const clearableCount = filteredSessions.filter(
+    (s) => s.status === 'submitted' || s.status === 'auto_submitted' || s.status === 'disconnected'
+  ).length;
   const unackCount = filteredAlerts.filter((a) => !a.acknowledged).length;
 
   const toggleExpand = (sessionId: string) => {
@@ -167,7 +170,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
             <span>{soundEnabled ? 'Alert Sound On' : 'Muted'}</span>
           </button>
 
-          {submittedCount > 0 && (
+          {clearableCount > 0 && (
             <button
               type="button"
               onClick={onClearFinished}
@@ -234,7 +237,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                 Live Examination Terminals ({filteredSessions.length})
               </h3>
             </div>
-            <span className="text-[11px] font-mono text-slate-500">Auto-updating via WebSocket</span>
+            <span className="text-[11px] font-mono text-slate-500">
+              {wsConnected ? 'Live Cloud Sync Active' : 'Connecting to Live Stream...'}
+            </span>
           </div>
 
           {filteredSessions.length === 0 ? (

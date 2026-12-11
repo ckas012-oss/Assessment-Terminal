@@ -9,12 +9,16 @@ import {
   getDocFromServer,
   getDocs,
   deleteDoc,
+  updateDoc,
+  onSnapshot,
   query,
   where,
+  orderBy,
+  limit,
   Firestore
 } from 'firebase/firestore';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
-import { AssessmentTest, CadetSubmission } from '../types';
+import { AssessmentTest, CadetSubmission, LiveProctorSession, LiveViolationAlert } from '../types';
 import { matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';
 
 export const firebaseConfig = firebaseAppletConfig;
@@ -292,3 +296,314 @@ export const firestoreService = {
     }
   }
 };
+
+export function sanitizeFirestoreDocId(raw: string, fallbackPrefix: string = 'doc'): string {
+  const cleaned = (raw || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  return cleaned || `${fallbackPrefix}_${Date.now().toString(36)}`;
+}
+
+function matchesProctorInstructorScope(
+  targetInstructorId: string | undefined,
+  subscriberInstructorId: string | undefined
+): boolean {
+  if (!subscriberInstructorId || !targetInstructorId) return true;
+  return targetInstructorId.trim().toLowerCase() === subscriberInstructorId.trim().toLowerCase();
+}
+
+function sanitizeProctorSessionForFirestore(session: LiveProctorSession): LiveProctorSession {
+  const safeId = sanitizeFirestoreDocId(session.sessionId, 'sess');
+  const allowedStatuses: LiveProctorSession['status'][] = [
+    'active',
+    'flagged',
+    'auto_submitted',
+    'submitted',
+    'disconnected',
+  ];
+  const status = allowedStatuses.includes(session.status) ? session.status : 'active';
+  const payload: LiveProctorSession = {
+    sessionId: safeId,
+    testId: String(session.testId || 'unknown').slice(0, 128),
+    testTitle: String(session.testTitle || 'Assessment').slice(0, 300),
+    accessCode: String(session.accessCode || '').slice(0, 64),
+    ...(session.instructorId ? { instructorId: String(session.instructorId).slice(0, 200) } : {}),
+    cadetName: String(session.cadetName || 'Cadet').slice(0, 200),
+    cadetId: String(session.cadetId || 'N/A').slice(0, 128),
+    section: String(session.section || 'General').slice(0, 128),
+    status,
+    startedAt: String(session.startedAt || new Date().toISOString()).slice(0, 64),
+    lastHeartbeatAt: String(session.lastHeartbeatAt || new Date().toISOString()).slice(0, 64),
+    answeredCount: Math.max(0, Math.min(1000, Number(session.answeredCount) || 0)),
+    totalQuestions: Math.max(0, Math.min(1000, Number(session.totalQuestions) || 0)),
+    currentQuestionIndex: Math.max(0, Math.min(1000, Number(session.currentQuestionIndex) || 0)),
+    timeRemainingSeconds: Math.max(0, Math.min(100000, Math.floor(Number(session.timeRemainingSeconds) || 0))),
+    violationCount: Math.max(0, Math.min(1000, Number(session.violationCount) || 0)),
+    maxViolations: Math.max(1, Math.min(1000, Number(session.maxViolations) || 3)),
+    violationLog: Array.isArray(session.violationLog) ? session.violationLog.slice(-500) : [],
+    isFullscreen: Boolean(session.isFullscreen),
+    proctorWarningsSent: Math.max(0, Math.min(1000, Number(session.proctorWarningsSent) || 0)),
+    ...(session.latestWarning ? { latestWarning: session.latestWarning } : {}),
+    ...(session.terminateCommand ? { terminateCommand: session.terminateCommand } : {}),
+  };
+  return sanitizeData(payload);
+}
+
+function sanitizeProctorAlertForFirestore(alert: LiveViolationAlert): LiveViolationAlert {
+  const safeId = sanitizeFirestoreDocId(alert.alertId, 'alert');
+  const allowedTypes: LiveViolationAlert['violationType'][] = [
+    'tab_switch',
+    'fullscreen_exit',
+    'context_menu',
+    'copy_paste_attempt',
+    'devtools_or_key',
+  ];
+  const violationType = allowedTypes.includes(alert.violationType) ? alert.violationType : 'tab_switch';
+  const severity: LiveViolationAlert['severity'] =
+    alert.severity === 'critical' ? 'critical' : 'warning';
+  const payload: LiveViolationAlert = {
+    alertId: safeId,
+    sessionId: sanitizeFirestoreDocId(alert.sessionId, 'sess'),
+    testId: String(alert.testId || 'unknown').slice(0, 128),
+    testTitle: String(alert.testTitle || 'Assessment').slice(0, 300),
+    accessCode: String(alert.accessCode || '').slice(0, 64),
+    ...(alert.instructorId ? { instructorId: String(alert.instructorId).slice(0, 200) } : {}),
+    cadetName: String(alert.cadetName || 'Cadet').slice(0, 200),
+    cadetId: String(alert.cadetId || 'N/A').slice(0, 128),
+    section: String(alert.section || 'General').slice(0, 128),
+    violationType,
+    description: String(alert.description || 'Lockdown violation detected.').slice(0, 1000),
+    strikeCount: Math.max(1, Math.min(1000, Number(alert.strikeCount) || 1)),
+    maxViolations: Math.max(1, Math.min(1000, Number(alert.maxViolations) || 3)),
+    severity,
+    timestamp: String(alert.timestamp || new Date().toISOString()).slice(0, 64),
+    acknowledged: Boolean(alert.acknowledged),
+  };
+  return sanitizeData(payload);
+}
+
+export const proctorFirestoreService = {
+  async upsertSession(session: LiveProctorSession): Promise<boolean> {
+    if (!session?.sessionId) return false;
+    const clean = sanitizeProctorSessionForFirestore(session);
+    const path = `proctor_sessions/${clean.sessionId}`;
+    try {
+      const db = getClientDb();
+      if (!db) return false;
+      await setDoc(doc(db, 'proctor_sessions', clean.sessionId), clean, { merge: true });
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, path);
+      return false;
+    }
+  },
+
+  async recordViolation(session: LiveProctorSession, alert: LiveViolationAlert): Promise<boolean> {
+    const cleanSession = sanitizeProctorSessionForFirestore(session);
+    const cleanAlert = sanitizeProctorAlertForFirestore(alert);
+    const path = `proctor_alerts/${cleanAlert.alertId}`;
+    try {
+      const db = getClientDb();
+      if (!db) return false;
+      await Promise.all([
+        setDoc(doc(db, 'proctor_alerts', cleanAlert.alertId), cleanAlert, { merge: true }),
+        setDoc(doc(db, 'proctor_sessions', cleanSession.sessionId), cleanSession, { merge: true }),
+      ]);
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, path);
+      return false;
+    }
+  },
+
+  subscribeToCadetSession(
+    sessionId: string,
+    onUpdate: (session: LiveProctorSession) => void
+  ): () => void {
+    const safeId = sanitizeFirestoreDocId(sessionId, 'sess');
+    const db = getClientDb();
+    if (!db) return () => {};
+    const path = `proctor_sessions/${safeId}`;
+    return onSnapshot(
+      doc(db, 'proctor_sessions', safeId),
+      (snap) => {
+        if (snap.exists()) {
+          onUpdate(snap.data() as LiveProctorSession);
+        }
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, path);
+        } catch {
+          // Non-fatal in background proctor listener
+        }
+      }
+    );
+  },
+
+  subscribeToInstructorMonitor(
+    instructorId: string | undefined,
+    callbacks: {
+      onSessions: (sessions: LiveProctorSession[]) => void;
+      onAlerts: (alerts: LiveViolationAlert[]) => void;
+      onStatus?: (connected: boolean) => void;
+    }
+  ): () => void {
+    const db = getClientDb();
+    if (!db) {
+      callbacks.onStatus?.(false);
+      return () => {};
+    }
+
+    const sessionsQuery = query(
+      collection(db, 'proctor_sessions'),
+      orderBy('lastHeartbeatAt', 'desc'),
+      limit(100)
+    );
+    const alertsQuery = query(
+      collection(db, 'proctor_alerts'),
+      orderBy('timestamp', 'desc'),
+      limit(100)
+    );
+
+    const unsubSessions = onSnapshot(
+      sessionsQuery,
+      (snapshot) => {
+        callbacks.onStatus?.(true);
+        const list: LiveProctorSession[] = [];
+        snapshot.forEach((d) => {
+          const data = d.data() as LiveProctorSession;
+          if (data && data.sessionId && matchesProctorInstructorScope(data.instructorId, instructorId)) {
+            list.push(data);
+          }
+        });
+        callbacks.onSessions(list);
+      },
+      (error) => {
+        callbacks.onStatus?.(false);
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'proctor_sessions');
+        } catch {
+          // Handled gracefully with WebSocket fallback
+        }
+      }
+    );
+
+    const unsubAlerts = onSnapshot(
+      alertsQuery,
+      (snapshot) => {
+        callbacks.onStatus?.(true);
+        const list: LiveViolationAlert[] = [];
+        snapshot.forEach((d) => {
+          const data = d.data() as LiveViolationAlert;
+          if (data && data.alertId && matchesProctorInstructorScope(data.instructorId, instructorId)) {
+            list.push(data);
+          }
+        });
+        callbacks.onAlerts(list);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'proctor_alerts');
+        } catch {
+          // Handled gracefully with WebSocket fallback
+        }
+      }
+    );
+
+    return () => {
+      unsubSessions();
+      unsubAlerts();
+    };
+  },
+
+  async acknowledgeAlert(alertId: string): Promise<boolean> {
+    const safeId = sanitizeFirestoreDocId(alertId, 'alert');
+    const path = `proctor_alerts/${safeId}`;
+    try {
+      const db = getClientDb();
+      if (!db) return false;
+      await updateDoc(doc(db, 'proctor_alerts', safeId), { acknowledged: true });
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+      return false;
+    }
+  },
+
+  async acknowledgeAllAlerts(alertIds: string[]): Promise<boolean> {
+    const db = getClientDb();
+    if (!db || alertIds.length === 0) return false;
+    try {
+      await Promise.all(
+        alertIds.map((id) =>
+          updateDoc(doc(db, 'proctor_alerts', sanitizeFirestoreDocId(id, 'alert')), {
+            acknowledged: true,
+          }).catch(() => {})
+        )
+      );
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, 'proctor_alerts');
+      return false;
+    }
+  },
+
+  async sendWarning(
+    sessionId: string,
+    warning: { id: string; message: string; instructorName: string; timestamp: string },
+    nextWarningCount?: number
+  ): Promise<boolean> {
+    const safeId = sanitizeFirestoreDocId(sessionId, 'sess');
+    const path = `proctor_sessions/${safeId}`;
+    try {
+      const db = getClientDb();
+      if (!db) return false;
+      const patch: Record<string, unknown> = {
+        latestWarning: warning,
+        lastHeartbeatAt: warning.timestamp,
+      };
+      if (typeof nextWarningCount === 'number') {
+        patch.proctorWarningsSent = nextWarningCount;
+      }
+      await updateDoc(doc(db, 'proctor_sessions', safeId), patch);
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+      return false;
+    }
+  },
+
+  async terminateSession(sessionId: string, reason: string, timestamp: string): Promise<boolean> {
+    const safeId = sanitizeFirestoreDocId(sessionId, 'sess');
+    const path = `proctor_sessions/${safeId}`;
+    try {
+      const db = getClientDb();
+      if (!db) return false;
+      await updateDoc(doc(db, 'proctor_sessions', safeId), {
+        status: 'auto_submitted',
+        lastHeartbeatAt: timestamp,
+        terminateCommand: { reason, timestamp },
+      });
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+      return false;
+    }
+  },
+
+  async deleteFinishedSessions(sessionIds: string[]): Promise<boolean> {
+    const db = getClientDb();
+    if (!db || sessionIds.length === 0) return false;
+    try {
+      await Promise.all(
+        sessionIds.map((id) =>
+          deleteDoc(doc(db, 'proctor_sessions', sanitizeFirestoreDocId(id, 'sess'))).catch(() => {})
+        )
+      );
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'proctor_sessions');
+      return false;
+    }
+  },
+};
+
