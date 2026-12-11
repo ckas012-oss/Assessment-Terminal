@@ -24,6 +24,7 @@
         "questions": { "type": "array" },
         "totalPoints": { "type": "number" },
         "createdAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
         "status": { "type": "string", "enum": ["active", "archived", "draft"] },
         "generationSource": { "type": "string", "maxLength": 64 },
         "generationModel": { "type": "string", "maxLength": 128 }

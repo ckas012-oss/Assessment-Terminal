@@ -119,7 +119,7 @@ export const firestoreService = {
       if (!db) return false;
       const cleanTest = sanitizeData(test);
       const testRef = doc(db, 'tests', cleanTest.id);
-      await setDoc(testRef, cleanTest, { merge: true });
+      await setDoc(testRef, cleanTest);
       return true;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);

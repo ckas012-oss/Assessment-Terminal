@@ -391,6 +391,7 @@ export const assessmentApi = {
     maxAttempts: number;
     shuffleQuestions?: boolean;
     shuffleChoices?: boolean;
+    expiresAt?: string;
     instructions: string;
     referenceMaterialName?: string;
     referenceText?: string;
@@ -453,6 +454,7 @@ export const assessmentApi = {
       ],
       totalPoints: 2,
       createdAt: new Date().toISOString(),
+      ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
       status: 'active'
     };
     await this.saveTest(fallbackTest);
@@ -721,7 +723,7 @@ export const assessmentApi = {
     let serverSubs: CadetSubmission[] = [];
     try {
       const queryParam = instructorId ? `?instructorId=${encodeURIComponent(instructorId.trim())}` : '';
-      const result = await safeFetchJson(`${API_BASE}/submissions/${encodeURIComponent(testId)}${queryParam}`);
+      const result = await safeFetchJson(`${API_BASE}/submissions/${encodeURIComponent(testId)}${queryParam}`, { cache: 'no-store' });
       if (result.ok && result.data && Array.isArray(result.data.submissions)) {
         serverSubs = result.data.submissions;
       }
@@ -786,6 +788,38 @@ export const assessmentApi = {
     }
 
     return allSubs;
+  },
+
+  async deleteSubmission(submissionId: string): Promise<boolean> {
+    const cleanId = (submissionId || '').trim();
+    if (!cleanId) return false;
+
+    try {
+      saveDeletedStoredSubIds([cleanId]);
+      const remaining = getLocalStoredSubmissions().filter(
+        s => s.id !== cleanId && s.id.toLowerCase() !== cleanId.toLowerCase()
+      );
+      saveLocalStoredSubmissions(remaining);
+
+      try {
+        await firestoreService.deleteSubmission(cleanId);
+      } catch (err) {
+        console.warn('Firestore deleteSubmission notice:', err);
+      }
+
+      try {
+        await safeFetchJson(`${API_BASE}/submissions/${encodeURIComponent(cleanId)}`, {
+          method: 'DELETE'
+        });
+      } catch (err) {
+        console.warn('Backend deleteSubmission notice:', err);
+      }
+
+      return true;
+    } catch (e) {
+      console.warn('Error deleting submission:', e);
+      return false;
+    }
   },
 
   async resetSubmissions(testId?: string, instructorId?: string): Promise<boolean> {

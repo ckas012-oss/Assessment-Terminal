@@ -43,7 +43,7 @@ service cloud.firestore {
           'timeLimitMinutes', 'passingPercentage', 'lockdownStrictness', 'maxAttempts',
           'shuffleQuestions', 'shuffleChoices',
           'instructions', 'referenceMaterialName', 'referenceText', 'distribution',
-          'questions', 'totalPoints', 'createdAt', 'status', 'generationSource', 'generationModel'
+          'questions', 'totalPoints', 'createdAt', 'expiresAt', 'status', 'generationSource', 'generationModel'
         ])
         && data.id == testId
         && isValidId(data.id)
@@ -65,6 +65,7 @@ service cloud.firestore {
         && data.questions is list && data.questions.size() <= 500
         && isOptionalNumber(data, 'totalPoints', 0, 100000)
         && isOptionalString(data, 'createdAt', 64)
+        && isOptionalString(data, 'expiresAt', 64)
         && (!('status' in data) || data.status in ['active', 'archived', 'draft'])
         && isOptionalString(data, 'generationSource', 64)
         && isOptionalString(data, 'generationModel', 128);

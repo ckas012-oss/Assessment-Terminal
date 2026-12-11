@@ -30,7 +30,7 @@ import {
   Copy,
   Check
 } from 'lucide-react';
-import { AssessmentTest, Question, CadetSubmission, ViolationRecord, sortQuestionsByExamType } from '../types';
+import { AssessmentTest, Question, CadetSubmission, ViolationRecord, sortQuestionsByExamType, isAssessmentExpired, formatExpirationDateTime } from '../types';
 import { assessmentApi } from '../services/api';
 import { sampleTests } from '../data/sampleTests';
 import { MathRenderer } from '../components/MathRenderer';
@@ -157,6 +157,16 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const [showFullscreenOverlay, setShowFullscreenOverlay] = useState(false);
   const [hasSavedProgress, setHasSavedProgress] = useState(false);
   const [launchValidationError, setLaunchValidationError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (!test?.expiresAt || examStarted || examSubmitted) return;
+    setNowMs(Date.now());
+    const interval = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(interval);
+  }, [test?.expiresAt, examStarted, examSubmitted]);
+
+  const isTestExpired = isAssessmentExpired(test, nowMs);
 
   // Synchronization refs to prevent React state race conditions during auto-submission
   const violationCountRef = useRef<number>(0);
@@ -723,6 +733,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
   // Start Assessment
   const handleStartExam = async () => {
+    if (isAssessmentExpired(test)) {
+      setNowMs(Date.now());
+      setLaunchValidationError(
+        `This assessment expired on ${formatExpirationDateTime(test?.expiresAt)} and is no longer accepting new entries.`
+      );
+      return;
+    }
     if (!cadetName.trim() || !cadetId.trim()) {
       setLaunchValidationError('Please provide your complete Cadet Name and Service ID before entering.');
       return;
@@ -1116,6 +1133,33 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             </div>
           </div>
 
+          {/* Expiration Status Banner */}
+          {test.expiresAt && (
+            <div className={`px-6 py-3 border-b text-xs font-mono flex items-center justify-between gap-2 flex-wrap ${
+              isTestExpired
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-blue-50/70 border-blue-200 text-blue-900'
+            }`}>
+              <div className="flex items-center gap-2 font-bold">
+                {isTestExpired ? (
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                ) : (
+                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                )}
+                <span>
+                  {isTestExpired
+                    ? `Assessment Expired: Closed on ${formatExpirationDateTime(test.expiresAt)}`
+                    : `Closes on: ${formatExpirationDateTime(test.expiresAt)}`}
+                </span>
+              </div>
+              {isTestExpired && (
+                <span className="px-2 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[10px] uppercase font-bold">
+                  Entry Closed
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Body: Cadet Verification & Honor Code */}
           <div className="p-6 sm:p-8 space-y-6">
             <div className="space-y-4">
@@ -1315,11 +1359,21 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               type="button"
               id="start-assessment-button"
               onClick={handleStartExam}
-              disabled={!honorPledgeAccepted || !cadetName.trim() || !cadetId.trim()}
-              className="w-full py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isTestExpired || !honorPledgeAccepted || !cadetName.trim() || !cadetId.trim()}
+              className={`w-full py-3.5 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                isTestExpired
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+              }`}
             >
-              <Maximize className="w-4 h-4" />
-              <span>{hasSavedProgress ? 'Resume Secure Full-Screen Examination' : 'Enter Secure Full-Screen Examination'}</span>
+              {isTestExpired ? <Lock className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+              <span>
+                {isTestExpired
+                  ? 'Assessment Expired — Entry Closed'
+                  : hasSavedProgress
+                    ? 'Resume Secure Full-Screen Examination'
+                    : 'Enter Secure Full-Screen Examination'}
+              </span>
             </button>
 
             {/* Terminal Lockdown Footer */}

@@ -290,6 +290,28 @@ async function resetSubmissions() {
   }
 }
 
+async function deleteSubmission(submissionId: string): Promise<boolean> {
+  const cleanId = (submissionId || '').trim();
+  if (!cleanId) return false;
+
+  for (const [testId, list] of submissionsDatabase.entries()) {
+    const filtered = list.filter(s => s.id !== cleanId);
+    if (filtered.length !== list.length) {
+      submissionsDatabase.set(testId, filtered);
+    }
+  }
+  persistLocalStore();
+
+  if (submissionsCollection) {
+    try {
+      await deleteDoc(doc(db, 'submissions', cleanId));
+    } catch (e) {
+      console.warn('Firestore deleteSubmission error:', e);
+    }
+  }
+  return true;
+}
+
 async function saveSubmission(sub: CadetSubmission) {
   if (!sub || !sub.id) return;
   let list = submissionsDatabase.get(sub.testId) || [];
@@ -604,6 +626,7 @@ const app = express();
         maxAttempts,
         shuffleQuestions,
         shuffleChoices,
+        expiresAt,
         instructions,
         referenceMaterialName,
         referenceText,
@@ -733,6 +756,7 @@ Strict Formatting Requirements:
         questions: generatedQuestions,
         totalPoints,
         createdAt: new Date().toISOString(),
+        ...(typeof expiresAt === "string" && expiresAt.trim() && !Number.isNaN(Date.parse(expiresAt)) ? { expiresAt: new Date(expiresAt).toISOString() } : {}),
         status: "active",
         generationSource,
         generationModel
@@ -900,8 +924,19 @@ Strict Formatting Requirements:
     return res.json({ success: true, message: "Submissions database reset successfully" });
   });
 
+  // Delete a single submission by ID
+  app.delete("/api/submissions/:submissionId", async (req, res) => {
+    const submissionId = (req.params.submissionId || "").trim();
+    if (!submissionId) {
+      return res.status(400).json({ error: "Invalid submission ID" });
+    }
+    const success = await deleteSubmission(submissionId);
+    return res.json({ success, message: `Submission ${submissionId} deleted successfully.` });
+  });
+
   // Get Submissions for a test (with optional instructorId scoping)
   app.get("/api/submissions/:testId", async (req, res) => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const testId = req.params.testId;
     const instructorId = req.query.instructorId ? String(req.query.instructorId).trim().toLowerCase() : undefined;
     let subs = await getSubmissionsForTest(testId);

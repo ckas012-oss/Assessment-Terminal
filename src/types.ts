@@ -43,6 +43,7 @@ export interface AssessmentTest {
   questions: Question[];
   totalPoints: number;
   createdAt: string;
+  expiresAt?: string;
   status: 'active' | 'archived' | 'draft';
   generationSource?: 'gemini-ai' | 'algorithmic';
   generationModel?: string;
@@ -164,5 +165,28 @@ export function sortQuestionsByExamType(questions: Question[]): Question[] {
     const orderB = QUESTION_FORMAT_ORDER[b.format] || 99;
     if (orderA !== orderB) return orderA - orderB;
     return 0;
+  });
+}
+
+export function isAssessmentExpired(
+  test: { expiresAt?: string } | null | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  if (!test?.expiresAt) return false;
+  const expiryMs = Date.parse(test.expiresAt);
+  if (Number.isNaN(expiryMs)) return false;
+  return nowMs >= expiryMs;
+}
+
+export function formatExpirationDateTime(isoString?: string): string {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
   });
 }
