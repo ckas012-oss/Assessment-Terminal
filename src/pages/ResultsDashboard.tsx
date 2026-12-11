@@ -35,14 +35,13 @@ import { ItemAnalysisView } from '../components/ItemAnalysisView';
 
 interface ResultsDashboardProps {
   selectedTestId?: string;
-  onNavigateToInstructor: () => void;
+  onNavigateToInstructor?: () => void;
   onNavigateToAssessment: (testId?: string) => void;
   instructorSession?: InstructorSession | null;
 }
 
 export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   selectedTestId,
-  onNavigateToInstructor,
   onNavigateToAssessment,
   instructorSession
 }) => {
@@ -62,7 +61,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   const [essayDraftScores, setEssayDraftScores] = useState<Record<string, number>>({});
   const [essayDraftFeedback, setEssayDraftFeedback] = useState<Record<string, string>>({});
   const [isSavingGrade, setIsSavingGrade] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
   const [submissionToDelete, setSubmissionToDelete] = useState<CadetSubmission | null>(null);
   const [isDeletingSubmission, setIsDeletingSubmission] = useState(false);
   const [activeReviewTab, setActiveReviewTab] = useState<'responses' | 'proctoring'>('responses');
@@ -77,29 +75,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  // Reset/clear results history scoped to instructor
-  const handleResetHistory = async () => {
-    const isAll = !currentTestId || currentTestId === 'all';
-    const msg = isAll
-      ? 'Are you sure you want to reset your cadet results history across your assessments? This will permanently clear your submission logs and reset cohort benchmarks.'
-      : 'Are you sure you want to reset results for this specific assessment? This will permanently clear its submission logs.';
-
-    if (!window.confirm(msg)) {
-      return;
-    }
-    setIsResetting(true);
-    try {
-      await assessmentApi.resetSubmissions(isAll ? 'all' : currentTestId, instructorSession?.email);
-      setSubmissions([]);
-      setReviewingSubmission(null);
-      await loadData();
-    } catch (err) {
-      console.warn('Error resetting submissions:', err);
-    } finally {
-      setIsResetting(false);
-    }
   };
 
   // Delete an individual cadet submission record
@@ -241,17 +216,6 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     }
   };
 
-  // Export Individual Session Result as PDF
-  const handleDownloadSessionPdf = (sub?: CadetSubmission) => {
-    const targetSub = sub || reviewingSubmission || (filteredSubmissions.length > 0 ? filteredSubmissions[0] : null);
-    if (!targetSub) {
-      alert('No assessment session available to generate PDF.');
-      return;
-    }
-    const parentTest = tests.find(t => t.id === targetSub.testId) || reviewTest || activeTest || sampleTests[0];
-    exportSessionResultPdf(targetSub, parentTest);
-  };
-
   const buildCsvString = () => {
     const headers = ['Cadet Name', 'Cadet ID', 'Section', 'Submission Time', 'Status', 'Violations', 'Score', 'Max Score', 'Percentage', 'Result'];
     const rows = filteredSubmissions.map(s => [
@@ -317,45 +281,11 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           </button>
 
           <button
-            id="export-session-pdf-button"
-            onClick={() => {
-              if (filteredSubmissions.length === 0) {
-                alert('No submission session records available for export.');
-                return;
-              }
-              handleDownloadSessionPdf(filteredSubmissions[0]);
-            }}
-            className="px-4 py-2 border border-blue-300 bg-blue-50/70 hover:bg-blue-100/70 text-blue-900 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 rounded shadow-xs transition-colors cursor-pointer"
-            title="Download session result transcript as PDF"
-          >
-            <Download className="w-4 h-4 text-blue-700" />
-            <span>Download Session PDF</span>
-          </button>
-
-          <button
             onClick={handleExportCsv}
             className="px-4 py-2 border border-slate-200 rounded bg-white hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4 text-slate-600" />
             <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={handleResetHistory}
-            disabled={isResetting}
-            className="px-4 py-2 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-mono font-bold uppercase tracking-wider rounded flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-            title="Reset and clear all cadet submission results history"
-          >
-            <Trash2 className="w-4 h-4 text-rose-600" />
-            <span>{isResetting ? 'Resetting...' : 'Reset Results'}</span>
-          </button>
-
-          <button
-            onClick={onNavigateToInstructor}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-bold uppercase tracking-wider rounded flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>New Assessment</span>
           </button>
         </div>
       </div>
