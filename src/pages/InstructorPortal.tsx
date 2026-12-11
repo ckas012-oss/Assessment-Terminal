@@ -33,7 +33,7 @@ import {
   Radio,
   Shuffle
 } from 'lucide-react';
-import { BloomsLevel, QuestionFormat, DistributionMatrix, AssessmentTest, Question, InstructorSession, LiveProctorSession, LiveViolationAlert } from '../types';
+import { BloomsLevel, QuestionFormat, DistributionMatrix, AssessmentTest, Question, InstructorSession, LiveProctorSession, LiveViolationAlert, sortQuestionsByExamType } from '../types';
 import { assessmentApi } from '../services/api';
 import { defaultDistribution, sampleTests } from '../data/sampleTests';
 import { parseDocumentFile, fileToBase64 } from '../utils/documentParser';
@@ -297,8 +297,18 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
   // Quiz Generator State (Selecting Topics from Bank)
   const [selectedBankTopics, setSelectedBankTopics] = useState<string[]>([]);
+  const [topicRandomCounts, setTopicRandomCounts] = useState<Record<string, string>>({});
   const [quizQuestionLimit, setQuizQuestionLimit] = useState<number>(0); // 0 = all questions
   const [showAiReferenceSection, setShowAiReferenceSection] = useState(false);
+
+  const getEffectiveTopicItemCount = (topic: string, availableCount: number): number => {
+    if (availableCount <= 0) return 0;
+    const raw = topicRandomCounts[topic];
+    if (raw === undefined || raw.trim() === '') return availableCount;
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed) || parsed <= 0) return 0;
+    return Math.min(parsed, availableCount);
+  };
 
   // Auto-sync selectedBankTopics with available topic keys if empty
   useEffect(() => {
@@ -491,13 +501,30 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
     let questionPool: Question[] = [];
     selectedBankTopics.forEach(topic => {
-      if (questionBank[topic]) {
-        questionPool = [...questionPool, ...questionBank[topic]];
+      const topicQuestions = questionBank[topic] || [];
+      if (topicQuestions.length === 0) return;
+
+      const rawCount = topicRandomCounts[topic];
+      const hasPerTopicCount = rawCount !== undefined && rawCount.trim() !== '';
+
+      if (hasPerTopicCount) {
+        const requestedCount = parseInt(rawCount, 10);
+        if (Number.isNaN(requestedCount) || requestedCount <= 0) {
+          return;
+        }
+        const shuffledTopic = [...topicQuestions];
+        for (let i = shuffledTopic.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledTopic[i], shuffledTopic[j]] = [shuffledTopic[j], shuffledTopic[i]];
+        }
+        questionPool = [...questionPool, ...shuffledTopic.slice(0, Math.min(requestedCount, shuffledTopic.length))];
+      } else {
+        questionPool = [...questionPool, ...topicQuestions];
       }
     });
 
     if (questionPool.length === 0) {
-      alert('The selected topic(s) do not contain any questions yet. Please add questions to the topic or select topics with existing items.');
+      alert('No questions were selected. Please check that the selected topic(s) contain questions and have at least 1 randomized item set.');
       return;
     }
 
@@ -511,6 +538,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       }
       finalQuestions = shuffled.slice(0, quizQuestionLimit);
     }
+    finalQuestions = sortQuestionsByExamType(finalQuestions);
 
     const quizTitle = title.trim() || (selectedBankTopics.length === 1 
       ? `${selectedBankTopics[0]} Quiz` 
@@ -797,6 +825,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       return newBank;
     });
     setSelectedBankTopics(prev => prev.map(t => t === oldTopic ? trimmed : t));
+    setTopicRandomCounts(prev => {
+      if (!(oldTopic in prev)) return prev;
+      const next = { ...prev };
+      next[trimmed] = next[oldTopic];
+      delete next[oldTopic];
+      return next;
+    });
     setEditingTopicId(null);
   };
 
@@ -813,6 +848,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       return newBank;
     });
     setSelectedBankTopics(prev => prev.filter(t => t !== topic));
+    setTopicRandomCounts(prev => {
+      if (!(topic in prev)) return prev;
+      const next = { ...prev };
+      delete next[topic];
+      return next;
+    });
     setDeleteTopicModal({ isOpen: false, topic: '' });
   };
 
@@ -982,7 +1023,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       </h2>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Select which topics from your question bank to combine into this quiz.
+                      Select topics from your question bank and optionally set how many randomized items to draw from each topic.
                     </p>
                   </div>
 
@@ -1020,6 +1061,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
                     {(Object.entries(questionBank) as [string, Question[]][]).map(([topic, questions]) => {
                       const isSelected = selectedBankTopics.includes(topic);
+                      const rawTopicCount = topicRandomCounts[topic] ?? '';
                       return (
                         <div
                           key={topic}
@@ -1030,20 +1072,20 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                               setSelectedBankTopics(prev => [...prev, topic]);
                             }
                           }}
-                          className={`p-3.5 rounded border transition-all cursor-pointer flex items-center justify-between ${
+                          className={`p-3.5 rounded border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             isSelected
                               ? 'bg-blue-50/60 border-blue-300 ring-1 ring-blue-300'
                               : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             {isSelected ? (
                               <CheckSquare className="w-5 h-5 text-blue-600 shrink-0" />
                             ) : (
                               <Square className="w-5 h-5 text-slate-400 shrink-0" />
                             )}
-                            <div>
-                              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 truncate">
                                 {topic}
                               </h3>
                               <p className="text-[11px] text-slate-500 font-mono">
@@ -1052,11 +1094,53 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             </div>
                           </div>
 
-                          <span className={`px-2.5 py-1 rounded text-xs font-mono font-bold border ${
-                            isSelected ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'
-                          }`}>
-                            {questions.length} Items
-                          </span>
+                          {isSelected && questions.length > 0 ? (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-2 shrink-0 bg-white px-2.5 py-1.5 rounded border border-blue-200 shadow-2xs"
+                            >
+                              <Shuffle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                                Random Items:
+                              </label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={questions.length}
+                                value={rawTopicCount}
+                                placeholder="All"
+                                title="Set number of items to randomize from this topic (leave blank for all items)"
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (val === '') {
+                                    setTopicRandomCounts(prev => {
+                                      const next = { ...prev };
+                                      delete next[topic];
+                                      return next;
+                                    });
+                                    return;
+                                  }
+                                  const parsed = parseInt(val, 10);
+                                  if (Number.isNaN(parsed)) return;
+                                  const clamped = Math.max(0, Math.min(parsed, questions.length));
+                                  setTopicRandomCounts(prev => ({
+                                    ...prev,
+                                    [topic]: String(clamped)
+                                  }));
+                                }}
+                                className="w-16 text-xs font-mono font-bold text-center bg-slate-50 border border-slate-300 rounded px-1.5 py-1 text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                              />
+                              <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap">
+                                / {questions.length}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className={`px-2.5 py-1 rounded text-xs font-mono font-bold border self-start sm:self-auto shrink-0 ${
+                              isSelected ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'
+                            }`}>
+                              {questions.length} Items
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -1064,42 +1148,61 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 )}
 
                 {/* Question Limit Configuration */}
-                {selectedBankTopics.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">
-                        Question Selection Rule
-                      </label>
-                      <select
-                        value={quizQuestionLimit}
-                        onChange={(e) => setQuizQuestionLimit(Number(e.target.value))}
-                        className="w-full text-xs font-mono bg-white border border-slate-200 rounded p-2 text-slate-800 focus:outline-none focus:border-blue-500"
-                      >
-                        <option value={0}>Include ALL questions from selected topics</option>
-                        <option value={5}>Randomly sample 5 questions</option>
-                        <option value={10}>Randomly sample 10 questions</option>
-                        <option value={15}>Randomly sample 15 questions</option>
-                        <option value={20}>Randomly sample 20 questions</option>
-                        <option value={25}>Randomly sample 25 questions</option>
-                      </select>
-                    </div>
+                {selectedBankTopics.length > 0 && (() => {
+                  const totalAvailablePool = selectedBankTopics.reduce(
+                    (sum, t) => sum + (questionBank[t]?.length || 0),
+                    0
+                  );
+                  const totalPerTopicSelected = selectedBankTopics.reduce(
+                    (sum, t) => sum + getEffectiveTopicItemCount(t, questionBank[t]?.length || 0),
+                    0
+                  );
+                  const effectiveQuizItems =
+                    quizQuestionLimit > 0
+                      ? Math.min(totalPerTopicSelected, quizQuestionLimit)
+                      : totalPerTopicSelected;
 
-                    <div className="p-3 bg-slate-50 rounded border border-slate-200 flex items-center justify-between font-mono text-xs">
+                  return (
+                    <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Selected Pool:</span>
-                        <span className="font-bold text-blue-700 text-sm">
-                          {selectedBankTopics.reduce((sum, t) => sum + (questionBank[t]?.length || 0), 0)} Questions
-                        </span>
+                        <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">
+                          Question Selection Rule
+                        </label>
+                        <select
+                          value={quizQuestionLimit}
+                          onChange={(e) => setQuizQuestionLimit(Number(e.target.value))}
+                          className="w-full text-xs font-mono bg-white border border-slate-200 rounded p-2 text-slate-800 focus:outline-none focus:border-blue-500"
+                        >
+                          <option value={0}>Include ALL questions from selected topics</option>
+                          <option value={5}>Randomly sample 5 questions</option>
+                          <option value={10}>Randomly sample 10 questions</option>
+                          <option value={15}>Randomly sample 15 questions</option>
+                          <option value={20}>Randomly sample 20 questions</option>
+                          <option value={25}>Randomly sample 25 questions</option>
+                        </select>
                       </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Topics Included:</span>
-                        <span className="font-bold text-slate-800 text-sm">
-                          {selectedBankTopics.length} Topics
-                        </span>
+
+                      <div className="p-3 bg-slate-50 rounded border border-slate-200 flex items-center justify-between font-mono text-xs">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            {effectiveQuizItems !== totalAvailablePool ? 'Randomized Quiz Items:' : 'Total Selected Pool:'}
+                          </span>
+                          <span className="font-bold text-blue-700 text-sm">
+                            {effectiveQuizItems !== totalAvailablePool
+                              ? `${effectiveQuizItems} / ${totalAvailablePool} Questions`
+                              : `${totalAvailablePool} Questions`}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Topics Included:</span>
+                          <span className="font-bold text-slate-800 text-sm">
+                            {selectedBankTopics.length} Topics
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             </div>
 
