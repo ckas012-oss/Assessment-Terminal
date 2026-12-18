@@ -3,13 +3,25 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ocean-50: #f2f7fb;
+  --color-ocean-100: #e3eff8;
+  --color-ocean-200: #c7dff0;
+  --color-ocean-300: #99c4e4;
+  --color-ocean-400: #5ea1d4;
+  --color-ocean-500: #2b7cb8;
+  --color-ocean-600: #165e96;
+  --color-ocean-700: #0f4c81;
+  --color-ocean-800: #0d3b66;
+  --color-ocean-900: #0a2a4a;
+  --color-ocean-950: #071c33;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #fafafa;
-    color: #0f172a;
+    background-color: #f2f7fb;
+    color: #071c33;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

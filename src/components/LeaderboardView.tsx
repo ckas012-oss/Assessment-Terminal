@@ -111,7 +111,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     }
     if (index === 1) {
       return (
-        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200">
+        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-ocean-50 text-ocean-700 border border-ocean-200">
           <Medal className="w-3.5 h-3.5" />
         </span>
       );
@@ -124,7 +124,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       );
     }
     return (
-      <span className="inline-flex items-center justify-center w-7 h-7 text-neutral-500 font-mono tabular-nums text-xs font-medium">
+      <span className="inline-flex items-center justify-center w-7 h-7 text-slate-500 font-mono tabular-nums text-xs font-medium">
         #{index + 1}
       </span>
     );
@@ -145,51 +145,51 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Hairline-Divided Benchmarks Strip */}
-      <div className="bg-white rounded-2xl border border-neutral-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-ocean-100 overflow-hidden">
         <div className="p-5">
-          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
+          <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
             Top score
           </span>
-          <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
+          <p className="text-2xl sm:text-3xl font-semibold text-ocean-950 font-mono tabular-nums mt-1.5">
             {topScore}%
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Highest individual result</p>
+          <p className="text-xs text-slate-400 mt-0.5">Highest individual result</p>
         </div>
 
         <div className="p-5">
-          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-neutral-400" />
+          <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-ocean-500" />
             Mean score
           </span>
-          <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
+          <p className="text-2xl sm:text-3xl font-semibold text-ocean-950 font-mono tabular-nums mt-1.5">
             {averageScore}%
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5">
             Across {rankedSubmissions.length} cadets
           </p>
         </div>
 
         <div className="p-5">
-          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
+          <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-emerald-600" />
             Distinction
           </span>
           <p className="text-2xl sm:text-3xl font-semibold text-emerald-700 font-mono tabular-nums mt-1.5">
             {distinctionCount}
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Scoring 90% or higher</p>
+          <p className="text-xs text-slate-400 mt-0.5">Scoring 90% or higher</p>
         </div>
 
         <div className="p-5">
-          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
+          <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-ocean-600" />
             Clean integrity
           </span>
-          <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
+          <p className="text-2xl sm:text-3xl font-semibold text-ocean-950 font-mono tabular-nums mt-1.5">
             {rankedSubmissions.length > 0 ? Math.round((cleanIntegrityCount / rankedSubmissions.length) * 100) : 0}%
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+          <p className="text-xs text-slate-400 mt-0.5 font-mono tabular-nums">
             {cleanIntegrityCount} of {rankedSubmissions.length} zero strikes
           </p>
         </div>
@@ -197,72 +197,72 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
       {/* Light Minimalist Honor Roll Podium */}
       {rankedSubmissions.length >= 3 && (
-        <div className="bg-white p-6 sm:p-7 rounded-2xl border border-neutral-200/90">
+        <div className="bg-white p-6 sm:p-7 rounded-2xl border border-ocean-200/80 shadow-xs">
           <div className="text-center mb-6">
-            <span className="text-xs font-medium text-neutral-500">Cadet honor roll</span>
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-950 mt-0.5">
+            <span className="text-xs font-medium text-ocean-600">Cadet honor roll</span>
+            <h2 className="text-lg font-semibold tracking-tight text-ocean-950 mt-0.5">
               Top academic performers
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto items-end">
             {/* 2nd Place */}
-            <div className="order-2 md:order-1 bg-neutral-50/70 border border-neutral-200/90 rounded-xl p-5 text-center space-y-2 flex flex-col items-center">
-              <div className="w-9 h-9 rounded-full bg-white border border-neutral-200 flex items-center justify-center text-neutral-700 font-semibold font-mono text-sm">
+            <div className="order-2 md:order-1 bg-ocean-50/60 border border-ocean-200/80 rounded-xl p-5 text-center space-y-2 flex flex-col items-center">
+              <div className="w-9 h-9 rounded-full bg-white border border-ocean-200 flex items-center justify-center text-ocean-800 font-semibold font-mono text-sm">
                 2
               </div>
-              <p className="text-sm font-semibold text-neutral-950 truncate max-w-full">
+              <p className="text-sm font-semibold text-ocean-950 truncate max-w-full">
                 {rankedSubmissions[1].cadetName}
               </p>
-              <p className="text-xs font-mono text-neutral-500">
+              <p className="text-xs font-mono text-slate-500">
                 {rankedSubmissions[1].cadetId} · {rankedSubmissions[1].section}
               </p>
-              <div className="text-2xl font-semibold font-mono tabular-nums text-neutral-950 pt-1">
+              <div className="text-2xl font-semibold font-mono tabular-nums text-ocean-950 pt-1">
                 {rankedSubmissions[1].percentage}%
               </div>
-              <span className="text-xs font-mono tabular-nums text-neutral-500">
+              <span className="text-xs font-mono tabular-nums text-slate-500">
                 {rankedSubmissions[1].totalScore} / {rankedSubmissions[1].maxScore} pts
               </span>
             </div>
 
             {/* 1st Place */}
-            <div className="order-1 md:order-2 bg-amber-50/50 border border-amber-300/90 rounded-xl p-6 text-center space-y-2 flex flex-col items-center">
-              <div className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <Trophy className="w-3.5 h-3.5 text-amber-600" />
+            <div className="order-1 md:order-2 bg-ocean-900 border border-ocean-800 rounded-xl p-6 text-center space-y-2 flex flex-col items-center text-white">
+              <div className="inline-flex items-center gap-1 text-xs font-medium text-amber-300">
+                <Trophy className="w-3.5 h-3.5 text-amber-300" />
                 <span>Top performer</span>
               </div>
-              <div className="w-11 h-11 rounded-full bg-white border border-amber-300 flex items-center justify-center text-amber-700 font-semibold font-mono text-base">
+              <div className="w-11 h-11 rounded-full bg-ocean-800 border border-ocean-600 flex items-center justify-center text-white font-semibold font-mono text-base">
                 1
               </div>
-              <p className="text-base font-semibold text-neutral-950 truncate max-w-full">
+              <p className="text-base font-semibold text-white truncate max-w-full">
                 {rankedSubmissions[0].cadetName}
               </p>
-              <p className="text-xs font-mono text-neutral-500">
+              <p className="text-xs font-mono text-ocean-200">
                 {rankedSubmissions[0].cadetId} · {rankedSubmissions[0].section}
               </p>
-              <div className="text-3xl font-semibold font-mono tabular-nums text-neutral-950 pt-1">
+              <div className="text-3xl font-semibold font-mono tabular-nums text-white pt-1">
                 {rankedSubmissions[0].percentage}%
               </div>
-              <span className="text-xs font-mono tabular-nums text-amber-800 font-medium">
+              <span className="text-xs font-mono tabular-nums text-ocean-200 font-medium">
                 {rankedSubmissions[0].totalScore} / {rankedSubmissions[0].maxScore} pts
               </span>
             </div>
 
             {/* 3rd Place */}
-            <div className="order-3 bg-neutral-50/70 border border-neutral-200/90 rounded-xl p-5 text-center space-y-2 flex flex-col items-center">
-              <div className="w-9 h-9 rounded-full bg-white border border-neutral-200 flex items-center justify-center text-neutral-700 font-semibold font-mono text-sm">
+            <div className="order-3 bg-ocean-50/60 border border-ocean-200/80 rounded-xl p-5 text-center space-y-2 flex flex-col items-center">
+              <div className="w-9 h-9 rounded-full bg-white border border-ocean-200 flex items-center justify-center text-ocean-800 font-semibold font-mono text-sm">
                 3
               </div>
-              <p className="text-sm font-semibold text-neutral-950 truncate max-w-full">
+              <p className="text-sm font-semibold text-ocean-950 truncate max-w-full">
                 {rankedSubmissions[2].cadetName}
               </p>
-              <p className="text-xs font-mono text-neutral-500">
+              <p className="text-xs font-mono text-slate-500">
                 {rankedSubmissions[2].cadetId} · {rankedSubmissions[2].section}
               </p>
-              <div className="text-2xl font-semibold font-mono tabular-nums text-neutral-950 pt-1">
+              <div className="text-2xl font-semibold font-mono tabular-nums text-ocean-950 pt-1">
                 {rankedSubmissions[2].percentage}%
               </div>
-              <span className="text-xs font-mono tabular-nums text-neutral-500">
+              <span className="text-xs font-mono tabular-nums text-slate-500">
                 {rankedSubmissions[2].totalScore} / {rankedSubmissions[2].maxScore} pts
               </span>
             </div>
@@ -271,16 +271,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       )}
 
       {/* Leaderboard Table Card with Integrated Filter Bar */}
-      <div className="bg-white rounded-2xl border border-neutral-200/90 overflow-hidden">
-        <div className="p-4 border-b border-neutral-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-ocean-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ocean-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search ranked cadet or service ID..."
-              className="w-full h-10 pl-9 pr-3.5 text-sm bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-950 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none"
+              className="w-full h-10 pl-9 pr-3.5 text-sm bg-ocean-50/50 border border-ocean-200 rounded-lg text-ocean-950 placeholder:text-slate-400 focus:bg-white focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
             />
           </div>
 
@@ -289,7 +289,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               <select
                 value={sectionFilter}
                 onChange={(e) => setSectionFilter(e.target.value)}
-                className="h-9 bg-white border border-neutral-200 rounded-lg px-3 text-xs text-neutral-800 focus:border-neutral-900 focus:outline-none"
+                className="h-9 bg-white border border-ocean-200 rounded-lg px-3 text-xs text-ocean-950 focus:border-ocean-600 focus:outline-none"
               >
                 <option value="all">All sections</option>
                 {sections.map(s => (
@@ -302,7 +302,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'score' | 'time' | 'violations')}
-                className="h-9 bg-white border border-neutral-200 rounded-lg px-3 text-xs text-neutral-800 focus:border-neutral-900 focus:outline-none"
+                className="h-9 bg-white border border-ocean-200 rounded-lg px-3 text-xs text-ocean-950 focus:border-ocean-600 focus:outline-none"
               >
                 <option value="score">Sort by score</option>
                 <option value="violations">Sort by violations</option>
@@ -311,7 +311,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-                className="h-9 w-9 border border-neutral-200 rounded-lg bg-white hover:bg-neutral-50 text-neutral-600 inline-flex items-center justify-center cursor-pointer"
+                className="h-9 w-9 border border-ocean-200 rounded-lg bg-white hover:bg-ocean-50 text-ocean-700 inline-flex items-center justify-center cursor-pointer transition-colors"
                 title={`Order: ${sortOrder.toUpperCase()}`}
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
@@ -323,7 +323,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-neutral-50/80 border-b border-neutral-200/80 text-neutral-500">
+              <tr className="bg-ocean-50/70 border-b border-ocean-200/80 text-ocean-900/70">
                 <th className="py-3 px-4 font-medium text-xs text-center w-16">Rank</th>
                 <th className="py-3 px-4 font-medium text-xs">Cadet</th>
                 <th className="py-3 px-4 font-medium text-xs">Section</th>
@@ -334,10 +334,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 <th className="py-3 px-4 text-right font-medium text-xs">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-ocean-100">
               {rankedSubmissions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-sm text-neutral-400">
+                  <td colSpan={8} className="py-12 text-center text-sm text-slate-400">
                     No submissions recorded yet for this leaderboard.
                   </td>
                 </tr>
@@ -350,24 +350,24 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   return (
                     <tr
                       key={sub.id}
-                      className={`hover:bg-neutral-50/70 transition-colors ${
-                        idx === 0 ? 'bg-amber-50/30' : ''
+                      className={`hover:bg-ocean-50/50 transition-colors ${
+                        idx === 0 ? 'bg-ocean-50/40' : ''
                       }`}
                     >
                       <td className="py-3.5 px-4 text-center">{getRankBadge(idx)}</td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-neutral-950">{sub.cadetName}</div>
-                        <div className="font-mono text-xs text-neutral-500">{sub.cadetId}</div>
+                        <div className="font-medium text-ocean-950">{sub.cadetName}</div>
+                        <div className="font-mono text-xs text-slate-500">{sub.cadetId}</div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-neutral-700">
+                      <td className="py-3.5 px-4 text-xs text-slate-700">
                         {sub.section || 'General Deck'}
                       </td>
 
-                      <td className="py-3.5 px-4 text-neutral-600 font-mono tabular-nums text-xs">
+                      <td className="py-3.5 px-4 text-slate-600 font-mono tabular-nums text-xs">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-neutral-400" />
+                          <Clock className="w-3 h-3 text-ocean-400" />
                           {duration}
                         </span>
                       </td>
@@ -376,19 +376,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                         <div className="flex items-center gap-2 font-mono tabular-nums">
                           <span
                             className={`text-sm font-semibold ${
-                              isDistinction ? 'text-amber-700' : isPassed ? 'text-neutral-950' : 'text-rose-600'
+                              isDistinction ? 'text-amber-700' : isPassed ? 'text-ocean-950' : 'text-rose-600'
                             }`}
                           >
                             {sub.percentage}%
                           </span>
-                          <span className="text-xs text-neutral-400">
+                          <span className="text-xs text-slate-400">
                             ({sub.totalScore}/{sub.maxScore})
                           </span>
                         </div>
-                        <div className="w-24 bg-neutral-100 h-1 rounded-full overflow-hidden mt-1.5">
+                        <div className="w-24 bg-ocean-100 h-1.5 rounded-full overflow-hidden mt-1.5">
                           <div
                             className={`h-full rounded-full ${
-                              isDistinction ? 'bg-amber-500' : isPassed ? 'bg-neutral-900' : 'bg-rose-500'
+                              isDistinction ? 'bg-amber-500' : isPassed ? 'bg-ocean-600' : 'bg-rose-500'
                             }`}
                             style={{ width: `${Math.min(100, Math.max(0, sub.percentage))}%` }}
                           />
@@ -397,7 +397,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
                       <td className="py-3.5 px-4 text-xs">
                         {sub.violationCount === 0 ? (
-                          <span className="inline-flex items-center gap-1 text-neutral-500">
+                          <span className="inline-flex items-center gap-1 text-slate-500">
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                             Clean
                           </span>
@@ -432,9 +432,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onReviewSubmission(sub)}
-                          className="h-8 px-3 text-xs font-medium text-neutral-700 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                          className="h-8 px-3 text-xs font-medium text-ocean-900 bg-white hover:bg-ocean-50 border border-ocean-200 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
                         >
-                          <Eye className="w-3.5 h-3.5 text-neutral-500" />
+                          <Eye className="w-3.5 h-3.5 text-ocean-600" />
                           <span>Review</span>
                         </button>
                       </td>

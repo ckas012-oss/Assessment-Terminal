@@ -253,12 +253,12 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 font-sans">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-neutral-200/80">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-ocean-200/80">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-neutral-950 tracking-tight [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-ocean-950 tracking-tight [text-wrap:balance]">
             Results &amp; grading
           </h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Review cadet submissions, proctoring logs, leaderboard standings, and item diagnostics.
           </p>
         </div>
@@ -268,7 +268,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <button
             type="button"
             onClick={loadData}
-            className="h-10 w-10 border border-neutral-200 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 inline-flex items-center justify-center transition-colors cursor-pointer"
+            className="h-10 w-10 border border-ocean-200 rounded-lg bg-white hover:bg-ocean-50 text-ocean-700 inline-flex items-center justify-center transition-colors cursor-pointer"
             title="Refresh submissions"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -277,9 +277,9 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="h-10 px-4 border border-neutral-200 rounded-lg bg-white hover:bg-neutral-50 text-neutral-800 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="h-10 px-4 border border-ocean-200 rounded-lg bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <Download className="w-4 h-4 text-neutral-500" />
+            <Download className="w-4 h-4 text-ocean-600" />
             <span>Export CSV</span>
           </button>
         </div>
@@ -291,7 +291,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <select
             value={currentTestId}
             onChange={(e) => setCurrentTestId(e.target.value)}
-            className="w-full sm:w-80 h-10 text-sm font-medium bg-white border border-neutral-200 rounded-lg px-3.5 text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+            className="w-full sm:w-80 h-10 text-sm font-medium bg-white border border-ocean-200 rounded-lg px-3.5 text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
           >
             <option value="all">All assessments ({tests.length})</option>
             {tests.map(t => (
@@ -302,14 +302,14 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           </select>
 
           {activeTest && currentTestId !== 'all' && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500">
-              <span className="font-mono font-semibold text-neutral-900 bg-neutral-100 px-2.5 py-1 rounded-md">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <span className="font-mono font-semibold text-ocean-900 bg-ocean-100/80 border border-ocean-200/80 px-2.5 py-1 rounded-md">
                 {activeTest.accessCode}
               </span>
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="text-neutral-600 hover:text-neutral-950 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-ocean-700 hover:text-ocean-950 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                 title="Copy Assessment Portal Link"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -318,7 +318,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToAssessment(activeTest.id)}
-                className="text-neutral-600 hover:text-neutral-950 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-ocean-700 hover:text-ocean-950 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>Open portal</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -328,14 +328,14 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
         </div>
 
         {/* Segmented Navigation View Tabs */}
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-neutral-100 rounded-xl self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-ocean-100/80 rounded-xl self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setDashboardView('submissions')}
             className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer ${
               dashboardView === 'submissions'
-                ? 'bg-white text-neutral-950 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-950'
+                ? 'bg-white text-ocean-950 shadow-xs'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -347,8 +347,8 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             onClick={() => setDashboardView('leaderboard')}
             className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer ${
               dashboardView === 'leaderboard'
-                ? 'bg-white text-neutral-950 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-950'
+                ? 'bg-white text-ocean-950 shadow-xs'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <Trophy className="w-3.5 h-3.5" />
@@ -360,8 +360,8 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             onClick={() => setDashboardView('item_analysis')}
             className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer ${
               dashboardView === 'item_analysis'
-                ? 'bg-white text-neutral-950 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-950'
+                ? 'bg-white text-ocean-950 shadow-xs'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <PieChart className="w-3.5 h-3.5" />
@@ -391,72 +391,72 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
       {dashboardView === 'submissions' && (
         <>
           {/* Single Hairline-Divided KPI Surface */}
-          <div className="bg-white rounded-2xl border border-neutral-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-ocean-100 overflow-hidden">
             <div className="p-5">
-              <span className="text-xs font-medium text-neutral-500">Total submissions</span>
-              <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
+              <span className="text-xs font-medium text-slate-500">Total submissions</span>
+              <p className="text-2xl sm:text-3xl font-semibold text-ocean-950 font-mono tabular-nums mt-1.5">
                 {totalSubs}
               </p>
-              <p className="text-xs text-neutral-400 mt-0.5">Cadets evaluated</p>
+              <p className="text-xs text-slate-400 mt-0.5">Cadets evaluated</p>
             </div>
 
             <div className="p-5">
-              <span className="text-xs font-medium text-neutral-500">Passing rate</span>
+              <span className="text-xs font-medium text-slate-500">Passing rate</span>
               <p className="text-2xl sm:text-3xl font-semibold text-emerald-700 font-mono tabular-nums mt-1.5">
                 {passRate}%
               </p>
-              <p className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+              <p className="text-xs text-slate-400 mt-0.5 font-mono tabular-nums">
                 {passedCount} of {totalSubs} passed
               </p>
             </div>
 
             <div className="p-5">
-              <span className="text-xs font-medium text-neutral-500">Average score</span>
-              <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
+              <span className="text-xs font-medium text-slate-500">Average score</span>
+              <p className="text-2xl sm:text-3xl font-semibold text-ocean-950 font-mono tabular-nums mt-1.5">
                 {avgScore}%
               </p>
-              <p className="text-xs text-neutral-400 mt-0.5">Cohort mean</p>
+              <p className="text-xs text-slate-400 mt-0.5">Cohort mean</p>
             </div>
 
             <div className="p-5">
-              <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
-                <ShieldAlert className={`w-3.5 h-3.5 ${totalViolations > 0 ? 'text-rose-500' : 'text-neutral-400'}`} />
+              <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
+                <ShieldAlert className={`w-3.5 h-3.5 ${totalViolations > 0 ? 'text-rose-500' : 'text-ocean-400'}`} />
                 Lockdown violations
               </span>
               <p
                 className={`text-2xl sm:text-3xl font-semibold font-mono tabular-nums mt-1.5 ${
-                  totalViolations > 0 ? 'text-rose-600' : 'text-neutral-950'
+                  totalViolations > 0 ? 'text-rose-600' : 'text-ocean-950'
                 }`}
               >
                 {totalViolations}
               </p>
-              <p className="text-xs text-neutral-400 mt-0.5">Tab or fullscreen exits</p>
+              <p className="text-xs text-slate-400 mt-0.5">Tab or fullscreen exits</p>
             </div>
           </div>
 
           {/* Submissions Table Container with Integrated Filter Bar */}
-          <div className="bg-white rounded-2xl border border-neutral-200/90 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs overflow-hidden">
             {/* Toolbar */}
-            <div className="p-4 border-b border-neutral-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="p-4 border-b border-ocean-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative w-full sm:w-80">
-                <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-ocean-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search cadet name or service ID..."
-                  className="w-full h-10 pl-9 pr-3.5 text-sm bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-950 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none"
+                  className="w-full h-10 pl-9 pr-3.5 text-sm bg-ocean-50/50 border border-ocean-200 rounded-lg text-ocean-950 placeholder:text-slate-400 focus:bg-white focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                 />
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-neutral-100 rounded-xl self-start sm:self-auto">
+              <div className="inline-flex items-center gap-1 p-1 bg-ocean-100/80 rounded-xl self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setStatusFilter('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     statusFilter === 'all'
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-950'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/75 hover:text-ocean-950'
                   }`}
                 >
                   All ({submissions.length})
@@ -466,8 +466,8 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                   onClick={() => setStatusFilter('completed')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     statusFilter === 'completed'
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-950'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/75 hover:text-ocean-950'
                   }`}
                 >
                   Completed
@@ -478,7 +478,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     statusFilter === 'auto_submitted_violation'
                       ? 'bg-white text-rose-700 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-950'
+                      : 'text-ocean-800/75 hover:text-ocean-950'
                   }`}
                 >
                   Violations
@@ -489,7 +489,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr className="bg-neutral-50/80 border-b border-neutral-200/80 text-neutral-500">
+                  <tr className="bg-ocean-50/70 border-b border-ocean-200/80 text-ocean-900/70">
                     <th className="py-3 px-4 font-medium text-xs">Cadet</th>
                     <th className="py-3 px-4 font-medium text-xs">Section</th>
                     <th className="py-3 px-4 font-medium text-xs">Submitted</th>
@@ -499,28 +499,28 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                     <th className="py-3 px-4 text-right font-medium text-xs">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100">
+                <tbody className="divide-y divide-ocean-100">
                   {filteredSubmissions.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-sm text-neutral-400">
+                      <td colSpan={7} className="py-12 text-center text-sm text-slate-400">
                         No cadet submissions found matching your criteria.
                       </td>
                     </tr>
                   ) : (
                     filteredSubmissions.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-neutral-50/60 transition-colors">
+                      <tr key={sub.id} className="hover:bg-ocean-50/50 transition-colors">
                         <td className="py-3.5 px-4">
-                          <div className="font-medium text-neutral-950">{sub.cadetName}</div>
-                          <div className="font-mono text-xs text-neutral-500">{sub.cadetId}</div>
+                          <div className="font-medium text-ocean-950">{sub.cadetName}</div>
+                          <div className="font-mono text-xs text-slate-500">{sub.cadetId}</div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-neutral-700 text-xs">
+                        <td className="py-3.5 px-4 text-slate-700 text-xs">
                           {sub.section || 'General Deck'}
                         </td>
 
-                        <td className="py-3.5 px-4 text-neutral-600 font-mono tabular-nums text-xs">
+                        <td className="py-3.5 px-4 text-slate-600 font-mono tabular-nums text-xs">
                           <div>{new Date(sub.submittedAt).toLocaleDateString()}</div>
-                          <div className="text-neutral-400">
+                          <div className="text-slate-400">
                             {new Date(sub.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         </td>
@@ -545,7 +545,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
                         <td className="py-3.5 px-4 text-xs">
                           {sub.violationCount === 0 ? (
-                            <span className="text-neutral-500">Clean</span>
+                            <span className="text-slate-500">Clean</span>
                           ) : (
                             <span className="font-medium text-rose-600 font-mono tabular-nums">
                               {sub.violationCount} {sub.violationCount === 1 ? 'strike' : 'strikes'}
@@ -555,10 +555,10 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2 font-mono tabular-nums">
-                            <span className="font-semibold text-neutral-950 text-sm">
+                            <span className="font-semibold text-ocean-950 text-sm">
                               {sub.percentage}%
                             </span>
-                            <span className="text-xs text-neutral-400">
+                            <span className="text-xs text-slate-400">
                               ({sub.totalScore}/{sub.maxScore})
                             </span>
                             <span
@@ -569,7 +569,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                               · {sub.passed ? 'Pass' : 'Fail'}
                             </span>
                           </div>
-                          <div className="text-[11px] text-neutral-400 font-mono tabular-nums mt-0.5">
+                          <div className="text-[11px] text-slate-400 font-mono tabular-nums mt-0.5">
                             MCQ {sub.mcqScore} · Ident {sub.identificationScore} · Essay{' '}
                             {(Object.values(sub.essayScores || {}) as number[]).reduce(
                               (a: number, b: number) => a + (Number(b) || 0),
@@ -586,17 +586,17 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                 const parentTest = tests.find(t => t.id === sub.testId) || activeTest || sampleTests[0];
                                 exportSessionResultPdf(sub, parentTest);
                               }}
-                              className="h-8 px-2.5 bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-lg text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="h-8 px-2.5 bg-white hover:bg-ocean-50 border border-ocean-200 text-ocean-900 rounded-lg text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1"
                               title={`Download ${sub.cadetName}'s Session Result as PDF`}
                             >
-                              <Download className="w-3.5 h-3.5 text-neutral-500" />
+                              <Download className="w-3.5 h-3.5 text-ocean-600" />
                               <span className="hidden sm:inline">PDF</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => openReviewModal(sub)}
-                              className="h-8 px-3 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                              className="h-8 px-3 bg-ocean-700 hover:bg-ocean-800 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>Review</span>
@@ -605,7 +605,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => setSubmissionToDelete(sub)}
-                              className="h-8 w-8 bg-white hover:bg-rose-50 border border-neutral-200 hover:border-rose-200 text-neutral-500 hover:text-rose-600 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                              className="h-8 w-8 bg-white hover:bg-rose-50 border border-ocean-200 hover:border-rose-200 text-slate-500 hover:text-rose-600 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
                               title={`Delete ${sub.cadetName}'s submission result`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -624,16 +624,16 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
       {/* Detailed Cadet Response Review & Essay Grading Modal */}
       {reviewingSubmission && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-xl border border-neutral-200 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-xl border border-ocean-200/90 overflow-hidden">
             {/* Modal Header */}
-            <div className="bg-white px-6 py-5 border-b border-neutral-100 flex items-start justify-between gap-4">
+            <div className="bg-white px-6 py-5 border-b border-ocean-100 flex items-start justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono text-neutral-500">
+                  <span className="font-mono text-slate-500">
                     Receipt {reviewingSubmission.id}
                   </span>
-                  <span className="text-neutral-300">·</span>
+                  <span className="text-ocean-300">·</span>
                   <span
                     className={`font-medium ${
                       reviewingSubmission.passed ? 'text-emerald-700' : 'text-rose-600'
@@ -642,13 +642,13 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                     {reviewingSubmission.percentage}% ({reviewingSubmission.passed ? 'Passed' : 'Failed'})
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-semibold mt-1 text-neutral-950 tracking-tight">
+                <h3 className="text-lg sm:text-xl font-semibold mt-1 text-ocean-950 tracking-tight">
                   {reviewingSubmission.cadetName}{' '}
-                  <span className="font-mono font-normal text-sm text-neutral-500">
+                  <span className="font-mono font-normal text-sm text-slate-500">
                     ({reviewingSubmission.cadetId})
                   </span>
                 </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {reviewingSubmission.section} · Submitted {new Date(reviewingSubmission.submittedAt).toLocaleString()}
                 </p>
               </div>
@@ -663,17 +663,17 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                       exportSessionResultPdf(reviewingSubmission, parentTest);
                     }
                   }}
-                  className="h-9 px-3 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3 bg-white hover:bg-ocean-50 text-ocean-900 border border-ocean-200 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Download session result transcript as PDF"
                 >
-                  <Download className="w-3.5 h-3.5 text-neutral-500" />
+                  <Download className="w-3.5 h-3.5 text-ocean-600" />
                   <span>Download PDF</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setReviewingSubmission(null)}
-                  className="h-9 w-9 rounded-lg hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 flex items-center justify-center transition-colors cursor-pointer text-sm"
+                  className="h-9 w-9 rounded-lg hover:bg-ocean-50 text-slate-500 hover:text-ocean-900 flex items-center justify-center transition-colors cursor-pointer text-sm"
                 >
                   ✕
                 </button>
@@ -681,14 +681,14 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             </div>
 
             {/* Modal Tab Switcher */}
-            <div className="flex items-center gap-6 px-6 border-b border-neutral-100 bg-neutral-50/50 text-xs font-medium">
+            <div className="flex items-center gap-6 px-6 border-b border-ocean-100 bg-ocean-50/50 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setActiveReviewTab('responses')}
                 className={`py-3 border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   activeReviewTab === 'responses'
-                    ? 'border-neutral-950 text-neutral-950'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-900'
+                    ? 'border-ocean-700 text-ocean-950'
+                    : 'border-transparent text-slate-500 hover:text-ocean-900'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -700,8 +700,8 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 onClick={() => setActiveReviewTab('proctoring')}
                 className={`py-3 border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   activeReviewTab === 'proctoring'
-                    ? 'border-neutral-950 text-neutral-950'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-900'
+                    ? 'border-ocean-700 text-ocean-950'
+                    : 'border-transparent text-slate-500 hover:text-ocean-900'
                 }`}
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
@@ -710,7 +710,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-5 bg-[#fafafa]">
+            <div className="p-6 overflow-y-auto flex-1 space-y-5 bg-ocean-50/50">
               {activeReviewTab === 'responses' ? (
                 <div className="space-y-4">
                   {reviewTest ? (
@@ -719,10 +719,10 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                       const isMcqCorrect = q.format === 'mcq' && cadetAns.toUpperCase() === (q.correctAnswer || '').toUpperCase();
 
                       return (
-                        <div key={q.id} className="p-5 rounded-xl border border-neutral-200/90 bg-white space-y-3">
-                          <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-neutral-500">
+                        <div key={q.id} className="p-5 rounded-xl border border-ocean-200/80 bg-white space-y-3">
+                          <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold text-neutral-950 tabular-nums">
+                              <span className="font-mono font-semibold text-ocean-950 tabular-nums">
                                 Q{idx + 1}
                               </span>
                               <span>·</span>
@@ -730,22 +730,22 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                               <span>·</span>
                               <span className="uppercase font-mono text-[11px]">{q.format}</span>
                             </div>
-                            <span className="font-mono tabular-nums text-neutral-600">
+                            <span className="font-mono tabular-nums text-slate-600">
                               Max {q.points} pts
                             </span>
                           </div>
 
-                          <div className="text-sm font-medium text-neutral-950 leading-relaxed">
+                          <div className="text-sm font-medium text-ocean-950 leading-relaxed">
                             <MathRenderer text={q.stem} />
                           </div>
 
                           {/* MCQ review */}
                           {q.format === 'mcq' && (
                             <div className="space-y-2 text-xs">
-                              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200/80 flex items-center justify-between">
+                              <div className="p-3 rounded-lg bg-ocean-50/60 border border-ocean-200/80 flex items-center justify-between">
                                 <div>
-                                  <span className="text-neutral-500">Cadet answer: </span>
-                                  <span className="font-semibold text-neutral-950 font-mono">
+                                  <span className="text-slate-500">Cadet answer: </span>
+                                  <span className="font-semibold text-ocean-950 font-mono">
                                     {cadetAns || 'No response'}
                                   </span>
                                 </div>
@@ -757,11 +757,11 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                   {isMcqCorrect ? `Correct (+${q.points} pts)` : 'Incorrect (0 pts)'}
                                 </span>
                               </div>
-                              <div className="p-3 text-neutral-600 bg-white rounded-lg border border-neutral-200/80">
-                                <span className="font-medium text-neutral-800">Answer key: </span>
-                                <span className="font-mono font-semibold text-neutral-950">{q.correctAnswer}</span>
+                              <div className="p-3 text-slate-600 bg-white rounded-lg border border-ocean-200/80">
+                                <span className="font-medium text-ocean-900">Answer key: </span>
+                                <span className="font-mono font-semibold text-ocean-950">{q.correctAnswer}</span>
                                 {q.explanation && (
-                                  <div className="mt-1.5 text-xs text-neutral-500">
+                                  <div className="mt-1.5 text-xs text-slate-500">
                                     <MathRenderer text={q.explanation} />
                                   </div>
                                 )}
@@ -772,10 +772,10 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                           {/* Identification review */}
                           {q.format === 'identification' && (
                             <div className="space-y-2.5 text-xs">
-                              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200/80 flex items-center justify-between">
+                              <div className="p-3 rounded-lg bg-ocean-50/60 border border-ocean-200/80 flex items-center justify-between">
                                 <div>
-                                  <span className="text-neutral-500">Cadet answer: </span>
-                                  <span className="font-semibold text-neutral-950 font-mono">
+                                  <span className="text-slate-500">Cadet answer: </span>
+                                  <span className="font-semibold text-ocean-950 font-mono">
                                     {cadetAns || 'No response'}
                                   </span>
                                 </div>
@@ -784,9 +784,9 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                 </span>
                               </div>
 
-                              <div className="p-3 text-neutral-600 bg-white rounded-lg border border-neutral-200/80">
-                                <span className="font-medium text-neutral-800">Target key: </span>
-                                <span className="font-mono font-semibold text-neutral-950">
+                              <div className="p-3 text-slate-600 bg-white rounded-lg border border-ocean-200/80">
+                                <span className="font-medium text-ocean-900">Target key: </span>
+                                <span className="font-mono font-semibold text-ocean-950">
                                   <MathRenderer text={q.correctAnswer || ''} inline />
                                 </span>
                               </div>
@@ -808,9 +808,9 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                         const val = Number(e.target.value);
                                         setIdentDraftScores(prev => ({ ...prev, [q.id]: val }));
                                       }}
-                                      className="w-16 h-8 text-center font-mono tabular-nums font-semibold text-neutral-950 bg-white border border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                                      className="w-16 h-8 text-center font-mono tabular-nums font-semibold text-ocean-950 bg-white border border-ocean-300 rounded-lg focus:border-ocean-600 focus:outline-none"
                                     />
-                                    <span className="font-mono tabular-nums text-neutral-600">/ {q.points} pts</span>
+                                    <span className="font-mono tabular-nums text-slate-600">/ {q.points} pts</span>
                                   </div>
                                 </div>
 
@@ -822,7 +822,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                     setIdentDraftFeedback(prev => ({ ...prev, [q.id]: val }));
                                   }}
                                   placeholder="Optional grading notes or partial credit remarks..."
-                                  className="w-full h-9 px-3 text-xs bg-white border border-neutral-200 rounded-lg focus:border-neutral-900 focus:outline-none"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-ocean-200 rounded-lg focus:border-ocean-600 focus:outline-none"
                                 />
                               </div>
                             </div>
@@ -831,21 +831,21 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                           {/* Essay qualitative grading */}
                           {q.format === 'essay' && (
                             <div className="space-y-3 text-xs">
-                              <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200/80 space-y-1.5">
-                                <span className="font-medium text-neutral-700 block">
+                              <div className="p-3.5 bg-ocean-50/60 rounded-xl border border-ocean-200/80 space-y-1.5">
+                                <span className="font-medium text-ocean-900 block">
                                   Cadet written response
                                 </span>
-                                <p className="text-neutral-800 leading-relaxed whitespace-pre-wrap">
+                                <p className="text-ocean-950 leading-relaxed whitespace-pre-wrap">
                                   {cadetAns || 'No response submitted for this prompt.'}
                                 </p>
                               </div>
 
                               {q.rubrics && q.rubrics.length > 0 && (
-                                <div className="p-3 bg-white rounded-xl border border-neutral-200/80">
-                                  <span className="font-medium text-neutral-800 block mb-1">
+                                <div className="p-3 bg-white rounded-xl border border-ocean-200/80">
+                                  <span className="font-medium text-ocean-900 block mb-1">
                                     Grading rubric
                                   </span>
-                                  <ul className="list-disc list-inside space-y-0.5 text-neutral-600">
+                                  <ul className="list-disc list-inside space-y-0.5 text-slate-600">
                                     {q.rubrics.map((r, rIdx) => <li key={rIdx}>{r}</li>)}
                                   </ul>
                                 </div>
@@ -868,9 +868,9 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                         const val = Number(e.target.value);
                                         setEssayDraftScores(prev => ({ ...prev, [q.id]: val }));
                                       }}
-                                      className="w-16 h-8 text-center font-mono tabular-nums font-semibold text-neutral-950 bg-white border border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none"
+                                      className="w-16 h-8 text-center font-mono tabular-nums font-semibold text-ocean-950 bg-white border border-ocean-300 rounded-lg focus:border-ocean-600 focus:outline-none"
                                     />
-                                    <span className="font-mono tabular-nums text-neutral-600">/ {q.points} pts</span>
+                                    <span className="font-mono tabular-nums text-slate-600">/ {q.points} pts</span>
                                   </div>
                                 </div>
 
@@ -882,7 +882,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                                     setEssayDraftFeedback(prev => ({ ...prev, [q.id]: val }));
                                   }}
                                   placeholder="Optional instructor feedback for cadet..."
-                                  className="w-full h-9 px-3 text-xs bg-white border border-neutral-200 rounded-lg focus:border-neutral-900 focus:outline-none"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-ocean-200 rounded-lg focus:border-ocean-600 focus:outline-none"
                                 />
                               </div>
                             </div>
@@ -891,22 +891,22 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                       );
                     })
                   ) : (
-                    <p className="text-sm text-neutral-500">No question metadata available.</p>
+                    <p className="text-sm text-slate-500">No question metadata available.</p>
                   )}
                 </div>
               ) : (
                 /* Proctoring Audit Log Tab */
                 <div className="space-y-4">
-                  <div className="p-4 bg-white rounded-xl border border-neutral-200/90 flex flex-wrap items-center justify-between gap-4 text-xs">
+                  <div className="p-4 bg-white rounded-xl border border-ocean-200/80 flex flex-wrap items-center justify-between gap-4 text-xs">
                     <div>
-                      <span className="text-neutral-500">Recorded incidents: </span>
+                      <span className="text-slate-500">Recorded incidents: </span>
                       <span className="font-mono font-semibold text-rose-600 tabular-nums">
                         {reviewingSubmission.violationLog?.length || 0}
                       </span>
                     </div>
                     <div>
-                      <span className="text-neutral-500">Completion mode: </span>
-                      <span className="font-mono font-medium text-neutral-900">
+                      <span className="text-slate-500">Completion mode: </span>
+                      <span className="font-mono font-medium text-ocean-950">
                         {reviewingSubmission.status}
                       </span>
                     </div>
@@ -920,18 +920,18 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                             <span className="font-medium text-rose-700">
                               Incident #{lIdx + 1} · {log.type.replace(/_/g, ' ')}
                             </span>
-                            <span className="font-mono tabular-nums text-neutral-400">
+                            <span className="font-mono tabular-nums text-slate-400">
                               {new Date(log.timestamp).toLocaleString()}
                             </span>
                           </div>
-                          <p className="text-neutral-700">{log.description}</p>
+                          <p className="text-slate-700">{log.description}</p>
                         </div>
                       ))
                     ) : (
-                      <div className="bg-white rounded-xl border border-neutral-200/90 text-center py-10 px-6">
+                      <div className="bg-white rounded-xl border border-ocean-200/80 text-center py-10 px-6">
                         <CheckCircle2 className="w-7 h-7 text-emerald-600 mx-auto mb-2" />
-                        <p className="text-sm font-medium text-neutral-900">Clean session</p>
-                        <p className="text-xs text-neutral-500 mt-1">
+                        <p className="text-sm font-medium text-ocean-950">Clean session</p>
+                        <p className="text-xs text-slate-500 mt-1">
                           No tab switches, fullscreen exits, or copy attempts were recorded.
                         </p>
                       </div>
@@ -942,10 +942,10 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="bg-white px-6 py-4 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <span className="text-xs text-neutral-500 font-mono tabular-nums">
+            <div className="bg-white px-6 py-4 border-t border-ocean-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
                 Total score:{' '}
-                <strong className="text-neutral-950 font-semibold">
+                <strong className="text-ocean-950 font-semibold">
                   {reviewingSubmission.totalScore} / {reviewingSubmission.maxScore}
                 </strong>{' '}
                 ({reviewingSubmission.percentage}%)
@@ -959,16 +959,16 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                       exportSessionResultPdf(reviewingSubmission, parentTest);
                     }
                   }}
-                  className="h-9 px-3.5 border border-neutral-200 rounded-lg text-xs font-medium text-neutral-700 bg-white hover:bg-neutral-50 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 border border-ocean-200 rounded-lg text-xs font-medium text-ocean-900 bg-white hover:bg-ocean-50 inline-flex items-center gap-1.5 cursor-pointer"
                   title="Download session result as PDF transcript"
                 >
-                  <Download className="w-3.5 h-3.5 text-neutral-500" />
+                  <Download className="w-3.5 h-3.5 text-ocean-600" />
                   <span>Download PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setReviewingSubmission(null)}
-                  className="h-9 px-4 border border-neutral-200 rounded-lg text-xs font-medium text-neutral-700 bg-white hover:bg-neutral-50 cursor-pointer"
+                  className="h-9 px-4 border border-ocean-200 rounded-lg text-xs font-medium text-ocean-900 bg-white hover:bg-ocean-50 cursor-pointer"
                 >
                   Close
                 </button>
@@ -976,7 +976,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                   type="button"
                   disabled={isSavingGrade}
                   onClick={handleSaveGrade}
-                  className="h-9 px-4 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-9 px-4 bg-ocean-700 hover:bg-ocean-800 text-white rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{isSavingGrade ? 'Saving...' : 'Save marks'}</span>
@@ -989,26 +989,26 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
       {/* Confirm Delete Single Result Modal */}
       {submissionToDelete && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-neutral-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-ocean-200/90 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-neutral-950">Delete submission?</h3>
-                <p className="text-sm text-neutral-600 mt-1 leading-relaxed">
+                <h3 className="text-base font-semibold text-ocean-950">Delete submission?</h3>
+                <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                   Are you sure you want to permanently remove this cadet result? This cannot be undone.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/80 text-xs space-y-1">
-              <div className="font-semibold text-neutral-950">{submissionToDelete.cadetName}</div>
-              <div className="text-neutral-500 font-mono">
+            <div className="p-3.5 rounded-xl bg-ocean-50/70 border border-ocean-200/80 text-xs space-y-1">
+              <div className="font-semibold text-ocean-950">{submissionToDelete.cadetName}</div>
+              <div className="text-slate-500 font-mono">
                 {submissionToDelete.cadetId} · {submissionToDelete.section || 'General Deck'}
               </div>
-              <div className="text-neutral-600 font-mono tabular-nums">
+              <div className="text-slate-600 font-mono tabular-nums">
                 Score: {submissionToDelete.totalScore}/{submissionToDelete.maxScore} ({submissionToDelete.percentage}%)
               </div>
             </div>
@@ -1018,7 +1018,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 type="button"
                 disabled={isDeletingSubmission}
                 onClick={() => setSubmissionToDelete(null)}
-                className="h-10 px-4 border border-neutral-200 rounded-lg text-sm font-medium text-neutral-700 bg-white hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
+                className="h-10 px-4 border border-ocean-200 rounded-lg text-sm font-medium text-ocean-900 bg-white hover:bg-ocean-50 cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>

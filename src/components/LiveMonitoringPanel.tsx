@@ -113,7 +113,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Control Strip */}
-      <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
@@ -126,7 +126,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-base font-semibold tracking-tight text-neutral-950">
+              <h2 className="text-base font-semibold tracking-tight text-ocean-950">
                 Real-time proctoring console
               </h2>
               <span
@@ -142,7 +142,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                 {wsConnected ? 'Live' : 'Reconnecting'}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Track active cadet terminals, lockdown strikes, and send immediate proctor interventions.
             </p>
           </div>
@@ -153,7 +153,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
             <select
               value={selectedTestFilter}
               onChange={(e) => setSelectedTestFilter(e.target.value)}
-              className="h-9 bg-white border border-neutral-200 text-neutral-800 text-xs rounded-lg px-3 focus:outline-none focus:border-neutral-900"
+              className="h-9 bg-white border border-ocean-200 text-ocean-950 text-xs rounded-lg px-3 focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15"
             >
               <option value="all">All assessments ({sessions.length})</option>
               {uniqueTests.map((t) => (
@@ -169,11 +169,11 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
             onClick={onToggleSound}
             className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               soundEnabled
-                ? 'bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50'
-                : 'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-800'
+                ? 'bg-white border-ocean-200 text-ocean-900 hover:bg-ocean-50'
+                : 'bg-ocean-50 border-ocean-200 text-slate-500 hover:text-ocean-900'
             }`}
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-neutral-600" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-ocean-600" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>{soundEnabled ? 'Sound on' : 'Muted'}</span>
           </button>
 
@@ -181,9 +181,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
             <button
               type="button"
               onClick={onClearFinished}
-              className="h-9 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-lg border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5 text-neutral-400" />
+              <Trash2 className="w-3.5 h-3.5 text-ocean-500" />
               <span>Clear completed</span>
             </button>
           )}
@@ -191,85 +191,85 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
       </div>
 
       {/* Hairline-Divided KPI Strip */}
-      <div className="bg-white rounded-2xl border border-neutral-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-ocean-100 overflow-hidden">
         <div className="p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Active examinees</span>
-            <Users className="w-4 h-4 text-neutral-400" />
+            <Users className="w-4 h-4 text-ocean-500" />
           </div>
-          <p className="text-2xl font-semibold text-neutral-950 mt-2 font-mono tabular-nums">
+          <p className="text-2xl font-semibold text-ocean-950 mt-2 font-mono tabular-nums">
             {activeCount}
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Currently taking exam</p>
+          <p className="text-xs text-slate-400 mt-0.5">Currently taking exam</p>
         </div>
 
         <div className="p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Violations flagged</span>
-            <ShieldAlert className={`w-4 h-4 ${flaggedCount > 0 ? 'text-rose-500' : 'text-neutral-400'}`} />
+            <ShieldAlert className={`w-4 h-4 ${flaggedCount > 0 ? 'text-rose-500' : 'text-ocean-400'}`} />
           </div>
           <p
             className={`text-2xl font-semibold mt-2 font-mono tabular-nums ${
-              flaggedCount > 0 ? 'text-rose-600' : 'text-neutral-950'
+              flaggedCount > 0 ? 'text-rose-600' : 'text-ocean-950'
             }`}
           >
             {flaggedCount}
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Examinees with strikes</p>
+          <p className="text-xs text-slate-400 mt-0.5">Examinees with strikes</p>
         </div>
 
         <div className="p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Pending alerts</span>
-            <Bell className={`w-4 h-4 ${unackCount > 0 ? 'text-amber-500' : 'text-neutral-400'}`} />
+            <Bell className={`w-4 h-4 ${unackCount > 0 ? 'text-amber-500' : 'text-ocean-400'}`} />
           </div>
           <p
             className={`text-2xl font-semibold mt-2 font-mono tabular-nums ${
-              unackCount > 0 ? 'text-amber-600' : 'text-neutral-950'
+              unackCount > 0 ? 'text-amber-600' : 'text-ocean-950'
             }`}
           >
             {unackCount}
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Unacknowledged events</p>
+          <p className="text-xs text-slate-400 mt-0.5">Unacknowledged events</p>
         </div>
 
         <div className="p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Completed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-2xl font-semibold text-neutral-950 mt-2 font-mono tabular-nums">
+          <p className="text-2xl font-semibold text-ocean-950 mt-2 font-mono tabular-nums">
             {submittedCount}
           </p>
-          <p className="text-xs text-neutral-400 mt-0.5">Submitted this session</p>
+          <p className="text-xs text-slate-400 mt-0.5">Submitted this session</p>
         </div>
       </div>
 
       {/* Main Split: Active Roster + Violation Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left 2 Cols: Active Cadet Roster */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-neutral-200/90 overflow-hidden">
-          <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-neutral-950">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-ocean-200/80 shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-ocean-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-ocean-950">
               Live examination terminals ({filteredSessions.length})
             </h3>
-            <span className="text-xs text-neutral-400">
+            <span className="text-xs text-ocean-600 font-medium">
               {wsConnected ? 'Sync active' : 'Connecting...'}
             </span>
           </div>
 
           {filteredSessions.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-11 h-11 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3 text-neutral-400">
+              <div className="w-11 h-11 rounded-full bg-ocean-50 border border-ocean-100 flex items-center justify-center mx-auto mb-3 text-ocean-500">
                 <Radio className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-semibold text-neutral-900">No active sessions yet</h4>
-              <p className="text-xs text-neutral-500 max-w-md mx-auto mt-1 leading-relaxed">
+              <h4 className="text-sm font-semibold text-ocean-950">No active sessions yet</h4>
+              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
                 When cadets join an assessment via link, QR code, or access code, their live progress, fullscreen state, and any violations appear here.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-ocean-100">
               {filteredSessions.map((session) => {
                 const isExpanded = Boolean(expandedSessions[session.sessionId]);
                 const isHighlighted = highlightedSessionId === session.sessionId;
@@ -287,16 +287,16 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                         ? 'bg-amber-50/70'
                         : session.status === 'flagged'
                         ? 'bg-rose-50/40'
-                        : 'hover:bg-neutral-50/60'
+                        : 'hover:bg-ocean-50/40'
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <span className="font-semibold text-sm text-neutral-950">
+                          <span className="font-semibold text-sm text-ocean-950">
                             {session.cadetName}
                           </span>
-                          <span className="text-xs font-mono text-neutral-500">
+                          <span className="text-xs font-mono text-slate-500">
                             {session.cadetId} · {session.section}
                           </span>
 
@@ -316,17 +316,17 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             </span>
                           )}
                           {session.status === 'submitted' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-ocean-800">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Submitted
                             </span>
                           )}
                           {session.status === 'disconnected' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                               <WifiOff className="w-3.5 h-3.5" /> Disconnected
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-neutral-500 mt-1 font-mono tabular-nums">
+                        <p className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
                           {session.testTitle} ({session.accessCode}) · Item{' '}
                           {Math.min(session.currentQuestionIndex + 1, Math.max(1, session.totalQuestions))}/
                           {session.totalQuestions}
@@ -335,8 +335,8 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
 
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="text-right font-mono tabular-nums">
-                          <div className="text-xs font-semibold text-neutral-900 flex items-center justify-end gap-1">
-                            <Clock className="w-3.5 h-3.5 text-neutral-400" />
+                          <div className="text-xs font-semibold text-ocean-950 flex items-center justify-end gap-1">
+                            <Clock className="w-3.5 h-3.5 text-ocean-500" />
                             <span>{formatSeconds(session.timeRemainingSeconds)}</span>
                           </div>
                           <div
@@ -359,7 +359,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                               ? 'bg-rose-600 text-white border-rose-600'
                               : session.violationCount > 0
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-neutral-50 text-neutral-700 border-neutral-200'
+                              : 'bg-ocean-50 text-ocean-900 border-ocean-200'
                           }`}
                         >
                           <div className="text-[10px] font-sans opacity-75">Strikes</div>
@@ -372,16 +372,16 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
 
                     {/* Progress Bar */}
                     <div className="mt-3.5">
-                      <div className="flex items-center justify-between text-xs text-neutral-500 mb-1.5 font-mono tabular-nums">
+                      <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5 font-mono tabular-nums">
                         <span>
                           Answered {session.answeredCount} / {session.totalQuestions}
                         </span>
                         <span>{progressPct}%</span>
                       </div>
-                      <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-ocean-100 rounded-full overflow-hidden">
                         <div
                           className={`h-full transition-all duration-300 rounded-full ${
-                            session.violationCount > 0 ? 'bg-amber-500' : 'bg-neutral-900'
+                            session.violationCount > 0 ? 'bg-amber-500' : 'bg-ocean-600'
                           }`}
                           style={{ width: `${progressPct}%` }}
                         />
@@ -393,7 +393,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleExpand(session.sessionId)}
-                        className="text-xs font-medium text-neutral-600 hover:text-neutral-950 inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-medium text-ocean-700 hover:text-ocean-950 inline-flex items-center gap-1 cursor-pointer"
                       >
                         {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         <span>Violation log ({session.violationLog.length})</span>
@@ -411,9 +411,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             onClick={() =>
                               setOpenWarnBoxId(openWarnBoxId === session.sessionId ? null : session.sessionId)
                             }
-                            className="h-8 px-2.5 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            className="h-8 px-2.5 bg-white hover:bg-ocean-50 text-ocean-900 border border-ocean-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Send className="w-3 h-3 text-neutral-500" />
+                            <Send className="w-3 h-3 text-ocean-600" />
                             <span>Send warning</span>
                           </button>
 
@@ -435,7 +435,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setConfirmTerminateId(null)}
-                                className="h-8 px-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-lg text-xs font-medium cursor-pointer"
+                                className="h-8 px-2.5 bg-ocean-50 hover:bg-ocean-100 text-ocean-900 rounded-lg text-xs font-medium cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -444,7 +444,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmTerminateId(session.sessionId)}
-                              className="h-8 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-neutral-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                              className="h-8 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-ocean-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <OctagonAlert className="w-3 h-3" />
                               <span>Force submit</span>
@@ -456,7 +456,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
 
                     {/* Inline Send Proctor Warning Input */}
                     {openWarnBoxId === session.sessionId && isLive && (
-                      <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-xl flex flex-col sm:flex-row gap-2">
+                      <div className="mt-3 p-3 bg-ocean-50/70 border border-ocean-200 rounded-xl flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={warningDrafts[session.sessionId] || ''}
@@ -464,7 +464,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             setWarningDrafts((prev) => ({ ...prev, [session.sessionId]: e.target.value }))
                           }
                           placeholder="Type warning message to display on cadet's screen..."
-                          className="flex-1 h-9 text-xs bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:outline-none focus:border-neutral-900"
+                          className="flex-1 h-9 text-xs bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15"
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSendWarning(session.sessionId);
                           }}
@@ -472,7 +472,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSendWarning(session.sessionId)}
-                          className="h-9 px-3.5 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          className="h-9 px-3.5 bg-ocean-700 hover:bg-ocean-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>Send</span>
@@ -482,7 +482,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
 
                     {/* Expandable Violation Log */}
                     {isExpanded && (
-                      <div className="mt-3.5 pt-3.5 border-t border-neutral-100 space-y-2">
+                      <div className="mt-3.5 pt-3.5 border-t border-ocean-100 space-y-2">
                         {session.violationLog.length === 0 ? (
                           <p className="text-xs text-emerald-700">
                             No lockdown violations recorded for this examinee.
@@ -497,9 +497,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                                 <span className="font-medium text-rose-800">
                                   #{idx + 1} · {VIOLATION_TYPE_LABELS[v.type] || v.type}
                                 </span>
-                                <p className="text-neutral-700 mt-0.5">{v.description}</p>
+                                <p className="text-slate-700 mt-0.5">{v.description}</p>
                               </div>
-                              <span className="text-[11px] font-mono tabular-nums text-neutral-500 shrink-0">
+                              <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
                                 {new Date(v.timestamp).toLocaleTimeString()}
                               </span>
                             </div>
@@ -515,11 +515,11 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
         </div>
 
         {/* Right Col: Chronological Live Violation Feed */}
-        <div className="bg-white rounded-2xl border border-neutral-200/90 overflow-hidden flex flex-col max-h-[680px]">
-          <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs overflow-hidden flex flex-col max-h-[680px]">
+          <div className="px-5 py-4 border-b border-ocean-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertTriangle className={`w-4 h-4 ${unackCount > 0 ? 'text-rose-600' : 'text-neutral-400'}`} />
-              <h3 className="text-sm font-semibold text-neutral-950">
+              <AlertTriangle className={`w-4 h-4 ${unackCount > 0 ? 'text-rose-600' : 'text-ocean-400'}`} />
+              <h3 className="text-sm font-semibold text-ocean-950">
                 Violation feed ({filteredAlerts.length})
               </h3>
             </div>
@@ -527,19 +527,19 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
               <button
                 type="button"
                 onClick={onAcknowledgeAllAlerts}
-                className="text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
+                className="text-xs font-medium text-ocean-700 hover:text-ocean-950 cursor-pointer"
               >
                 Ack all ({unackCount})
               </button>
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-neutral-100">
+          <div className="flex-1 overflow-y-auto divide-y divide-ocean-100">
             {filteredAlerts.length === 0 ? (
               <div className="p-10 text-center">
                 <ShieldCheck className="w-7 h-7 text-emerald-600 mx-auto mb-2.5" />
-                <p className="text-sm font-medium text-neutral-900">All terminals compliant</p>
-                <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+                <p className="text-sm font-medium text-ocean-950">All terminals compliant</p>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   Lockdown violations appear here in real time as soon as they occur.
                 </p>
               </div>
@@ -558,7 +558,7 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-xs text-neutral-950 truncate">
+                        <span className="font-semibold text-xs text-ocean-950 truncate">
                           {alert.cadetName}
                         </span>
                         <span
@@ -569,11 +569,11 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                           {alert.strikeCount}/{alert.maxViolations}
                         </span>
                       </div>
-                      <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
+                      <p className="text-[11px] font-mono text-slate-500 mt-0.5">
                         {alert.cadetId} · {alert.accessCode}
                       </p>
                     </div>
-                    <span className="text-[11px] font-mono tabular-nums text-neutral-400 shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums text-slate-400 shrink-0">
                       {new Date(alert.timestamp).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -585,14 +585,14 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                   <p className="text-xs font-medium text-rose-700 mt-2">
                     {VIOLATION_TYPE_LABELS[alert.violationType] || alert.violationType}
                   </p>
-                  <p className="text-xs text-neutral-600 mt-0.5 leading-snug">{alert.description}</p>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-snug">{alert.description}</p>
 
                   {!alert.acknowledged && (
                     <div className="mt-2.5 flex items-center justify-end">
                       <button
                         type="button"
                         onClick={() => onAcknowledgeAlert(alert.alertId)}
-                        className="h-7 px-2.5 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-md text-xs font-medium text-neutral-700 cursor-pointer"
+                        className="h-7 px-2.5 bg-white hover:bg-ocean-50 border border-ocean-200 rounded-md text-xs font-medium text-ocean-900 cursor-pointer"
                       >
                         Acknowledge
                       </button>

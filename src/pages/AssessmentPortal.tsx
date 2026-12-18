@@ -1480,9 +1480,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
   if (loadingTest) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-slate-600">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p className="font-mono text-xs text-slate-500 uppercase tracking-wider">Validating Assessment Credentials & Loading Test...</p>
+      <div className="min-h-[70vh] bg-ocean-50 flex flex-col items-center justify-center text-slate-600">
+        <div className="w-8 h-8 border-2 border-ocean-600 border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-slate-500">Validating assessment credentials and loading test...</p>
       </div>
     );
   }
@@ -1490,43 +1490,54 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   // If no test is loaded, render access code prompt
   if (!test) {
     return (
-      <div className="max-w-2xl mx-auto my-12 px-4">
-        <div className="bg-white rounded-md border border-slate-200 shadow-xs p-6 sm:p-8 mt-8">
-          <div className="text-center mb-6">
-            <div className="w-12 h-12 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg flex items-center justify-center mx-auto mb-3">
-              <Lock className="w-6 h-6" />
+      <div className="min-h-[calc(100vh-140px)] bg-ocean-50 py-12 px-4 flex items-center justify-center">
+        <div className="w-full max-w-xl bg-white rounded-2xl border border-ocean-200/80 shadow-xs p-7 sm:p-10">
+          <div className="text-center mb-8">
+            <div className="w-11 h-11 bg-ocean-50 text-ocean-700 border border-ocean-200 rounded-xl flex items-center justify-center mx-auto mb-3.5">
+              <Lock className="w-5 h-5" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Cadet Examination Terminal</h2>
-            <p className="text-xs text-slate-500 font-mono uppercase tracking-wide mt-1">
-              Enter assessment access code or select an active institutional examination
+            <h2 className="text-2xl font-semibold text-ocean-950 tracking-tight">
+              Cadet Examination Terminal
+            </h2>
+            <p className="text-sm text-slate-500 mt-1.5">
+              Enter the assessment access code provided by your instructor.
             </p>
           </div>
 
           <div className="flex flex-col md:flex-row items-center justify-center gap-8 mb-8">
             {terminalQrCode && (
-              <div className="flex flex-col items-center">
-                <div className="p-2 bg-white border border-slate-200 rounded-lg shadow-xs">
-                  <img src={terminalQrCode} alt="Terminal QR Code" className="w-32 h-32" />
+              <div className="flex flex-col items-center shrink-0">
+                <div className="p-2.5 bg-white border border-ocean-200/80 rounded-xl">
+                  <img src={terminalQrCode} alt="Terminal QR Code" className="w-28 h-28" />
                 </div>
-                <p className="text-[10px] font-mono text-slate-500 mt-2 text-center max-w-[150px]">
-                  Scan to open terminal on mobile device
+                <p className="text-xs text-slate-500 mt-2 text-center max-w-[140px]">
+                  Scan to open on mobile or tablet
                 </p>
                 <button
                   type="button"
                   onClick={handleCopyTerminalLink}
-                  className="mt-2.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider rounded flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="mt-2.5 h-8 px-3 bg-ocean-50 hover:bg-ocean-100 border border-ocean-200 text-ocean-800 text-xs font-medium rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Copy direct terminal link"
                 >
-                  {copiedTerminalLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-600" />}
-                  <span className={copiedTerminalLink ? "text-emerald-700" : ""}>{copiedTerminalLink ? 'Link Copied' : 'Copy Link'}</span>
+                  {copiedTerminalLink ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-ocean-600" />
+                  )}
+                  <span className={copiedTerminalLink ? 'text-emerald-700' : ''}>
+                    {copiedTerminalLink ? 'Link copied' : 'Copy link'}
+                  </span>
                 </button>
               </div>
             )}
 
-            <form onSubmit={handleLoadTestByCode} className="space-y-4 w-full max-w-sm">
+            <form onSubmit={handleLoadTestByCode} className="space-y-4 w-full max-w-xs">
               <div>
-                <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider mb-1 text-center">
-                  Enter Assessment Access Code
+                <label
+                  htmlFor="assessment-access-code-input"
+                  className="block text-xs font-medium text-ocean-900 mb-1.5 text-center md:text-left"
+                >
+                  Assessment access code
                 </label>
                 <input
                   type="text"
@@ -1535,37 +1546,29 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                   onChange={(e) => setTestAccessInput(e.target.value)}
                   onFocus={(e) => e.target.select()}
                   placeholder="e.g. CADET-4421"
-                  className="w-full text-center font-mono font-bold tracking-widest text-lg uppercase bg-slate-50 border border-slate-300 rounded p-3 text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 shadow-inner"
+                  className="w-full h-12 text-center font-mono font-semibold tracking-widest text-base uppercase bg-ocean-50/60 border border-ocean-200 rounded-xl px-4 text-ocean-950 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 transition-all"
                 />
                 {testNotFound && (
-                  <p className="text-xs font-mono text-rose-600 mt-2 flex items-center justify-center gap-1">
-                    <AlertTriangle className="w-4 h-4" /> No active test found with code "{testAccessInput}".
+                  <p className="text-xs text-rose-600 mt-2 flex items-center justify-center md:justify-start gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>No active test found with code &ldquo;{testAccessInput}&rdquo;.</span>
                   </p>
                 )}
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold uppercase tracking-wider rounded text-xs transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                className="w-full h-11 bg-ocean-700 hover:bg-ocean-800 text-white font-medium rounded-xl text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>Access Examination Terminal</span>
+                <span>Access examination</span>
               </button>
             </form>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-200 text-center">
-            <p className="text-xs font-mono text-slate-400">
-              Please enter the assessment access code provided by your instructor.
-            </p>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-200 text-center flex flex-col items-center gap-1.5">
-            <p className="text-xs font-mono text-slate-400">
-              🔒 Cadet Assessment Terminal • Authorized examination access only
-            </p>
-            <p className="text-[10px] font-mono text-slate-400">
-              Session is actively proctored. Navigation to instructor portals or institutional analytics is strictly prohibited.
+          <div className="pt-5 border-t border-ocean-100 text-center space-y-1">
+            <p className="text-xs text-slate-500">
+              Authorized examination access only. Session activity is proctored.
             </p>
           </div>
         </div>
@@ -1576,333 +1579,324 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   // 1. Cadet Pre-Assessment Verification Screen
   if (!examStarted && !examSubmitted) {
     return (
-      <div className="max-w-3xl mx-auto my-8 px-4">
-        {/* Top Status Bar - Strictly assessment focused */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded border border-slate-200 shadow-2xs font-mono text-xs">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="font-bold text-slate-800 uppercase tracking-wider">Cadet Terminal</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-500 font-bold">Proctored Assessment Session</span>
-          </div>
-          <div className="text-slate-400 font-mono text-[11px] flex items-center gap-3">
-            <span>Code: <span className="font-bold text-blue-600">{test.accessCode}</span></span>
-            <button 
-              onClick={() => {
-                setTest(null);
-                setTestAccessInput('');
-                setTestNotFound(false);
-                if (typeof window !== 'undefined') {
-                  window.history.replaceState({}, '', '/?page=assessment&locked=true');
-                }
-              }}
-              className="text-xs text-slate-400 hover:text-rose-600 transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" /> Change
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-          {/* Header Banner */}
-          <div className="bg-slate-900 p-6 text-white border-b border-slate-800">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-blue-950 text-blue-400 border border-blue-800">
-                Secure Examination Terminal
-              </span>
-              <span className="text-xs font-mono text-slate-400">
-                Code: <span className="text-blue-400 font-bold">{test.accessCode}</span>
-              </span>
+      <div className="min-h-[calc(100vh-140px)] bg-ocean-50 py-8 sm:py-10 px-4">
+        <div className="max-w-3xl mx-auto space-y-4">
+          {/* Minimalist Context Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs">
+            <div className="flex items-center gap-2 text-slate-500">
+              <span className="font-medium text-ocean-950">Cadet Terminal</span>
+              <span aria-hidden="true">/</span>
+              <span>Proctored session</span>
             </div>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="w-1 h-6 bg-blue-600"></span>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <div className="flex items-center gap-3">
+              <span className="text-slate-500">
+                Code: <span className="font-mono font-semibold text-ocean-700">{test.accessCode}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTest(null);
+                  setTestAccessInput('');
+                  setTestNotFound(false);
+                  if (typeof window !== 'undefined') {
+                    window.history.replaceState({}, '', '/?page=assessment&locked=true');
+                  }
+                }}
+                className="text-xs font-medium text-slate-500 hover:text-ocean-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Change code</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-ocean-200/80 shadow-xs overflow-hidden">
+            {/* Ocean Maritime Header Banner */}
+            <div className="bg-ocean-900 px-6 sm:px-8 py-6 text-white">
+              <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-ocean-300">
+                <span className="font-medium">Secure examination terminal</span>
+                <span className="font-mono">
+                  Code <span className="text-white font-semibold">{test.accessCode}</span>
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mt-2">
                 {test.title}
               </h1>
+              <p className="text-xs text-ocean-200/80 mt-1.5">
+                {test.subjectCode} <span aria-hidden="true">·</span> {test.instructorName}
+              </p>
             </div>
-            <p className="text-xs text-slate-400 mt-1 font-mono">
-              Course: <span className="text-slate-200">{test.subjectCode}</span> • Instructor: <span className="text-slate-200">{test.instructorName}</span>
-            </p>
-          </div>
 
-          {/* Test Metrics Bar */}
-          <div className="grid grid-cols-4 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50 text-center py-3 text-xs font-mono">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Duration</span>
-              <span className="font-bold text-slate-800 text-sm font-mono">{test.timeLimitMinutes} Mins</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Questions</span>
-              <span className="font-bold text-slate-800 text-sm font-mono">{test.questions.length} Items</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Points</span>
-              <span className="font-bold text-slate-800 text-sm font-mono">{test.totalPoints} Pts</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Pass Threshold</span>
-              <span className="font-bold text-emerald-700 text-sm font-mono">{test.passingPercentage}%</span>
-            </div>
-          </div>
-
-          {/* Expiration Status Banner */}
-          {test.expiresAt && (
-            <div className={`px-6 py-3 border-b text-xs font-mono flex items-center justify-between gap-2 flex-wrap ${
-              isTestExpired
-                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                : 'bg-blue-50/70 border-blue-200 text-blue-900'
-            }`}>
-              <div className="flex items-center gap-2 font-bold">
-                {isTestExpired ? (
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                ) : (
-                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
-                )}
-                <span>
-                  {isTestExpired
-                    ? `Assessment Expired: Closed on ${formatExpirationDateTime(test.expiresAt)}`
-                    : `Closes on: ${formatExpirationDateTime(test.expiresAt)}`}
+            {/* Unified Test Metrics Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-ocean-100 border-b border-ocean-100 bg-ocean-50/50 text-center">
+              <div className="py-3.5 px-3">
+                <span className="text-xs text-slate-500 block">Duration</span>
+                <span className="font-semibold text-ocean-950 text-sm font-mono tabular-nums mt-0.5 block">
+                  {test.timeLimitMinutes} mins
                 </span>
               </div>
-              {isTestExpired && (
-                <span className="px-2 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-800 text-[10px] uppercase font-bold">
-                  Entry Closed
+              <div className="py-3.5 px-3">
+                <span className="text-xs text-slate-500 block">Questions</span>
+                <span className="font-semibold text-ocean-950 text-sm font-mono tabular-nums mt-0.5 block">
+                  {test.questions.length} items
                 </span>
-              )}
+              </div>
+              <div className="py-3.5 px-3">
+                <span className="text-xs text-slate-500 block">Total points</span>
+                <span className="font-semibold text-ocean-950 text-sm font-mono tabular-nums mt-0.5 block">
+                  {test.totalPoints} pts
+                </span>
+              </div>
+              <div className="py-3.5 px-3">
+                <span className="text-xs text-slate-500 block">Pass threshold</span>
+                <span className="font-semibold text-emerald-700 text-sm font-mono tabular-nums mt-0.5 block">
+                  {test.passingPercentage}%
+                </span>
+              </div>
             </div>
-          )}
 
-          {/* Body: Cadet Verification & Honor Code */}
-          <div className="p-6 sm:p-8 space-y-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-4 bg-blue-600"></span>
-                  <h2 className="text-xs font-mono font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-blue-600" />
-                    Cadet Identification
-                  </h2>
-                </div>
-
-                {/* Clear button */}
-                {(cadetName || cadetId || section) && (
-                  <button
-                    type="button"
-                    onClick={handleClearCadetInputs}
-                    className="text-[11px] font-mono text-slate-500 hover:text-rose-600 hover:bg-rose-50 px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
-                    title="Clear all fields"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Clear</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                      Cadet Full Name & Rank <span className="text-rose-500">*</span>
-                    </label>
-                    {isSampleData.name && (
-                      <span className="text-[10px] font-mono text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                        Demo Data (Auto-clears on type)
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      id="cadet-name-input"
-                      value={cadetName}
-                      onChange={(e) => handleFieldChange('name', e.target.value)}
-                      onFocus={(e) => handleFieldFocus('name', e)}
-                      onClick={() => handleFieldClick('name')}
-                      className={`w-full text-xs border rounded p-2.5 pr-8 focus:bg-white focus:outline-none focus:border-blue-500 font-medium transition-all ${
-                        isSampleData.name
-                          ? 'bg-amber-50/50 border-amber-300 text-slate-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-800'
-                      }`}
-                      placeholder="Enter cadet full name (e.g. C/MIDN Juan Dela Cruz)"
-                      required
-                    />
-                    {cadetName && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCadetName('');
-                          setIsSampleData(prev => ({ ...prev, name: false }));
-                        }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer"
-                        title="Clear name"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                      Midshipman Number <span className="text-rose-500">*</span>
-                    </label>
-                    {isSampleData.id && (
-                      <span className="text-[10px] font-mono text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                        Demo Data (Auto-clears on type)
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      id="cadet-id-input"
-                      value={cadetId}
-                      onChange={(e) => handleFieldChange('id', e.target.value)}
-                      onFocus={(e) => handleFieldFocus('id', e)}
-                      onClick={() => handleFieldClick('id')}
-                      className={`w-full text-xs border rounded p-2.5 pr-8 focus:bg-white focus:outline-none focus:border-blue-500 font-mono font-bold transition-all ${
-                        isSampleData.id
-                          ? 'bg-amber-50/50 border-amber-300 text-slate-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-800'
-                      }`}
-                      placeholder="Enter midshipman number (e.g. 2024-0142-M)"
-                      required
-                    />
-                    {cadetId && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCadetId('');
-                          setIsSampleData(prev => ({ ...prev, id: false }));
-                        }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer"
-                        title="Clear midshipman number"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                    Section
-                  </label>
-                  {isSampleData.section && (
-                    <span className="text-[10px] font-mono text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                      Demo Data (Auto-clears on type)
-                    </span>
+            {/* Expiration Status Banner */}
+            {test.expiresAt && (
+              <div
+                className={`px-6 sm:px-8 py-3 border-b text-xs flex items-center justify-between gap-2 flex-wrap ${
+                  isTestExpired
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : 'bg-ocean-50/70 border-ocean-100 text-ocean-900'
+                }`}
+              >
+                <div className="flex items-center gap-2 font-medium">
+                  {isTestExpired ? (
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  ) : (
+                    <Clock className="w-4 h-4 text-ocean-600 shrink-0" />
                   )}
+                  <span className="tabular-nums">
+                    {isTestExpired
+                      ? `Assessment expired — closed on ${formatExpirationDateTime(test.expiresAt)}`
+                      : `Closes on ${formatExpirationDateTime(test.expiresAt)}`}
+                  </span>
                 </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="cadet-section-input"
-                    value={section}
-                    onChange={(e) => handleFieldChange('section', e.target.value)}
-                    onFocus={(e) => handleFieldFocus('section', e)}
-                    onClick={() => handleFieldClick('section')}
-                    className={`w-full text-xs border rounded p-2.5 pr-8 focus:bg-white focus:outline-none focus:border-blue-500 font-medium transition-all ${
-                      isSampleData.section
-                        ? 'bg-amber-50/50 border-amber-300 text-slate-900'
-                        : 'bg-slate-50 border-slate-200 text-slate-800'
-                    }`}
-                    placeholder="Enter section"
-                  />
-                  {section && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSection('');
-                        setIsSampleData(prev => ({ ...prev, section: false }));
-                      }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded-full hover:bg-slate-200 transition-colors cursor-pointer"
-                      title="Clear section"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Lockdown Rules Notice */}
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded space-y-2">
-              <div className="flex items-center gap-2 text-amber-900 font-mono font-bold text-xs uppercase tracking-wider">
-                <ShieldAlert className="w-4 h-4 text-amber-700" />
-                Mandatory Assessment Security & Lockdown Protocol
-              </div>
-              <ul className="text-xs text-amber-950 space-y-1 list-disc list-inside">
-                <li><strong>Full-Screen Mode:</strong> Entering the assessment locks your screen into dedicated full-screen mode.</li>
-                <li><strong>Prohibited Actions:</strong> Copying, pasting, cutting, and right-click context menus are completely blocked.</li>
-                <li>
-                  <strong>Focus Lost / Tab Switch:</strong> Navigating away from this window triggers an infraction strike.{' '}
-                  <strong>
-                    {test.lockdownStrictness === 'strict'
-                      ? '3 strikes'
-                      : test.lockdownStrictness === 'moderate'
-                        ? '5 strikes'
-                        : 'All incidents are logged for instructor review'}
-                  </strong>
-                  {test.lockdownStrictness !== 'relaxed' ? ' will trigger instant automatic submission.' : '.'}
-                </li>
-              </ul>
-            </div>
-
-            {/* Honor Code Affirmation */}
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded">
-              <label className="flex items-start gap-3 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  id="honor-pledge-checkbox"
-                  checked={honorPledgeAccepted}
-                  onChange={(e) => setHonorPledgeAccepted(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
-                />
-                <span className="text-xs text-slate-700 leading-relaxed font-medium">
-                  <strong className="text-slate-800">Cadet Honor Code Affirmation:</strong> I solemnly affirm on my cadet honor that I will neither give nor receive unauthorized assistance on this examination. I understand that all proctoring incidents are logged and submitted to the Academic Board.
-                </span>
-              </label>
-            </div>
-
-            {/* Launch Validation Error */}
-            {launchValidationError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono rounded flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                <span>{launchValidationError}</span>
+                {isTestExpired && (
+                  <span className="text-xs font-semibold text-rose-700">Entry closed</span>
+                )}
               </div>
             )}
 
-            {/* Start Button */}
-            <button
-              type="button"
-              id="start-assessment-button"
-              onClick={handleStartExam}
-              disabled={isTestExpired || !honorPledgeAccepted || !cadetName.trim() || !cadetId.trim()}
-              className={`w-full py-3.5 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                isTestExpired
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-              }`}
-            >
-              {isTestExpired ? <Lock className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-              <span>
-                {isTestExpired
-                  ? 'Assessment Expired — Entry Closed'
-                  : hasSavedProgress
-                    ? 'Resume Secure Full-Screen Examination'
-                    : 'Enter Secure Full-Screen Examination'}
-              </span>
-            </button>
+            {/* Body: Cadet Verification & Honor Code */}
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-ocean-950 flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-ocean-600" />
+                    <span>Cadet identification</span>
+                  </h2>
 
-            {/* Terminal Lockdown Footer */}
-            <div className="pt-2 text-center">
-              <p className="text-[11px] font-mono text-slate-400">
-                🔒 Cadet Terminal • Terminal strictly restricted to proctored examination
-              </p>
+                  {(cadetName || cadetId || section) && (
+                    <button
+                      type="button"
+                      onClick={handleClearCadetInputs}
+                      className="text-xs text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      title="Clear all fields"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Clear</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="cadet-name-input" className="block text-xs font-medium text-ocean-900">
+                        Cadet full name &amp; rank <span className="text-rose-500">*</span>
+                      </label>
+                      {isSampleData.name && (
+                        <span className="text-[11px] text-amber-700">Sample</span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        id="cadet-name-input"
+                        value={cadetName}
+                        onChange={(e) => handleFieldChange('name', e.target.value)}
+                        onFocus={(e) => handleFieldFocus('name', e)}
+                        onClick={() => handleFieldClick('name')}
+                        className={`w-full h-11 text-sm border rounded-xl px-3.5 pr-9 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 transition-all ${
+                          isSampleData.name
+                            ? 'bg-amber-50/50 border-amber-300 text-ocean-950'
+                            : 'bg-ocean-50/40 border-ocean-200 text-ocean-950'
+                        }`}
+                        placeholder="e.g. C/MIDN Juan Dela Cruz"
+                        required
+                      />
+                      {cadetName && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCadetName('');
+                            setIsSampleData(prev => ({ ...prev, name: false }));
+                          }}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ocean-900 p-1 rounded-full hover:bg-ocean-100 transition-colors cursor-pointer"
+                          title="Clear name"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="cadet-id-input" className="block text-xs font-medium text-ocean-900">
+                        Midshipman number <span className="text-rose-500">*</span>
+                      </label>
+                      {isSampleData.id && (
+                        <span className="text-[11px] text-amber-700">Sample</span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        id="cadet-id-input"
+                        value={cadetId}
+                        onChange={(e) => handleFieldChange('id', e.target.value)}
+                        onFocus={(e) => handleFieldFocus('id', e)}
+                        onClick={() => handleFieldClick('id')}
+                        className={`w-full h-11 text-sm border rounded-xl px-3.5 pr-9 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 font-mono transition-all ${
+                          isSampleData.id
+                            ? 'bg-amber-50/50 border-amber-300 text-ocean-950'
+                            : 'bg-ocean-50/40 border-ocean-200 text-ocean-950'
+                        }`}
+                        placeholder="e.g. 2024-0142-M"
+                        required
+                      />
+                      {cadetId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCadetId('');
+                            setIsSampleData(prev => ({ ...prev, id: false }));
+                          }}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ocean-900 p-1 rounded-full hover:bg-ocean-100 transition-colors cursor-pointer"
+                          title="Clear midshipman number"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="cadet-section-input" className="block text-xs font-medium text-ocean-900">
+                      Section
+                    </label>
+                    {isSampleData.section && (
+                      <span className="text-[11px] text-amber-700">Sample</span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      id="cadet-section-input"
+                      value={section}
+                      onChange={(e) => handleFieldChange('section', e.target.value)}
+                      onFocus={(e) => handleFieldFocus('section', e)}
+                      onClick={() => handleFieldClick('section')}
+                      className={`w-full h-11 text-sm border rounded-xl px-3.5 pr-9 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 transition-all ${
+                        isSampleData.section
+                          ? 'bg-amber-50/50 border-amber-300 text-ocean-950'
+                          : 'bg-ocean-50/40 border-ocean-200 text-ocean-950'
+                      }`}
+                      placeholder="Enter section"
+                    />
+                    {section && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSection('');
+                          setIsSampleData(prev => ({ ...prev, section: false }));
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ocean-900 p-1 rounded-full hover:bg-ocean-100 transition-colors cursor-pointer"
+                        title="Clear section"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Lockdown Rules Notice */}
+              <div className="p-4 bg-amber-50/70 border border-amber-200/90 rounded-xl space-y-2">
+                <div className="flex items-center gap-2 text-amber-900 font-semibold text-xs">
+                  <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>Assessment security and lockdown protocol</span>
+                </div>
+                <ul className="text-xs text-amber-950/90 space-y-1 list-disc list-inside leading-relaxed">
+                  <li><strong>Full-screen mode:</strong> Entering the assessment locks your screen into dedicated full-screen mode.</li>
+                  <li><strong>Prohibited actions:</strong> Copying, pasting, cutting, and right-click menus are blocked.</li>
+                  <li>
+                    <strong>Focus lost or tab switch:</strong> Leaving the window records an infraction.{' '}
+                    <strong>
+                      {test.lockdownStrictness === 'strict'
+                        ? '3 strikes'
+                        : test.lockdownStrictness === 'moderate'
+                          ? '5 strikes'
+                          : 'All incidents are logged for instructor review'}
+                    </strong>
+                    {test.lockdownStrictness !== 'relaxed' ? ' will trigger automatic submission.' : '.'}
+                  </li>
+                </ul>
+              </div>
+
+              {/* Honor Code Affirmation */}
+              <div className="p-4 bg-ocean-50/60 border border-ocean-200/80 rounded-xl">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    id="honor-pledge-checkbox"
+                    checked={honorPledgeAccepted}
+                    onChange={(e) => setHonorPledgeAccepted(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-ocean-700 rounded border-ocean-300 focus:ring-ocean-500 cursor-pointer"
+                  />
+                  <span className="text-xs text-slate-700 leading-relaxed">
+                    <strong className="text-ocean-950">Cadet Honor Code Affirmation:</strong> I solemnly affirm on my cadet honor that I will neither give nor receive unauthorized assistance on this examination. I understand that all proctoring incidents are logged and submitted to the Academic Board.
+                  </span>
+                </label>
+              </div>
+
+              {/* Launch Validation Error */}
+              {launchValidationError && (
+                <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{launchValidationError}</span>
+                </div>
+              )}
+
+              {/* Start Button */}
+              <button
+                type="button"
+                id="start-assessment-button"
+                onClick={handleStartExam}
+                disabled={isTestExpired || !honorPledgeAccepted || !cadetName.trim() || !cadetId.trim()}
+                className={`w-full h-12 font-medium text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isTestExpired
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-ocean-700 hover:bg-ocean-800 text-white'
+                }`}
+              >
+                {isTestExpired ? <Lock className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                <span>
+                  {isTestExpired
+                    ? 'Assessment expired — entry closed'
+                    : hasSavedProgress
+                      ? 'Resume secure full-screen examination'
+                      : 'Enter secure full-screen examination'}
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -1915,105 +1909,109 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     const isAutoSubmittedViolation = submissionResult.status === 'auto_submitted_violation';
 
     return (
-      <div className="max-w-2xl mx-auto my-12 px-4">
-        <div className="bg-white rounded-md border border-slate-200 shadow-xs text-center p-8 space-y-6">
-          <div className={`w-14 h-14 rounded flex items-center justify-center mx-auto ${
-            isAutoSubmittedViolation
-              ? 'bg-rose-50 border border-rose-200 text-rose-600'
-              : 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-          }`}>
+      <div className="min-h-[calc(100vh-140px)] bg-ocean-50 py-10 px-4">
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-ocean-200/80 shadow-xs text-center p-7 sm:p-10 space-y-6">
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto border ${
+              isAutoSubmittedViolation
+                ? 'bg-rose-50 border-rose-200 text-rose-600'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+            }`}
+          >
             {isAutoSubmittedViolation ? (
-              <ShieldAlert className="w-8 h-8" />
+              <ShieldAlert className="w-6 h-6" />
             ) : (
-              <CheckCircle2 className="w-8 h-8" />
+              <CheckCircle2 className="w-6 h-6" />
             )}
           </div>
 
-          <div>
-            <span className={`px-3 py-1 rounded text-xs font-bold font-mono uppercase tracking-wider border ${
-              isAutoSubmittedViolation
-                ? 'bg-rose-100 text-rose-800 border-rose-300'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
-            }`}>
-              {isAutoSubmittedViolation ? 'TERMINATED • AUTO-SUBMITTED (LOCKDOWN VIOLATION)' : `Receipt: ${submissionResult.id}`}
-            </span>
-            <div className="flex items-center justify-center gap-2 mt-3">
-              <span className={`w-1 h-5 ${isAutoSubmittedViolation ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
-              <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
-                {isAutoSubmittedViolation ? 'Assessment Terminated & Auto-Submitted' : 'Assessment Submitted Successfully'}
-              </h1>
-            </div>
-            <p className="text-xs text-slate-500 mt-1 font-mono">
+          <div className="space-y-1.5">
+            <p
+              className={`text-xs font-mono ${
+                isAutoSubmittedViolation ? 'text-rose-600 font-semibold' : 'text-ocean-600'
+              }`}
+            >
               {isAutoSubmittedViolation
-                ? 'Security infraction threshold reached. Responses locked and automatically submitted to proctoring records.'
+                ? 'Terminated · Auto-submitted (lockdown violation)'
+                : `Receipt ${submissionResult.id}`}
+            </p>
+            <h1 className="text-2xl font-semibold text-ocean-950 tracking-tight">
+              {isAutoSubmittedViolation
+                ? 'Assessment terminated and auto-submitted'
+                : 'Assessment submitted'}
+            </h1>
+            <p className="text-sm text-slate-500 max-w-md mx-auto">
+              {isAutoSubmittedViolation
+                ? 'Security infraction threshold was reached. Responses were locked and submitted automatically.'
                 : 'Your responses have been recorded on the institutional proctoring server.'}
             </p>
           </div>
 
-          {/* Security Alert Banner if Auto-submitted */}
           {isAutoSubmittedViolation && (
-            <div className="p-4 bg-rose-50 border border-rose-200 rounded text-left space-y-2">
-              <div className="flex items-center gap-2 text-rose-900 font-mono font-bold text-xs uppercase tracking-wider">
-                <ShieldAlert className="w-4 h-4 text-rose-700" />
-                Automatic Proctoring Termination Enforced
+            <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-left space-y-1.5">
+              <div className="flex items-center gap-2 text-rose-900 font-semibold text-xs">
+                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Automatic proctoring termination enforced</span>
               </div>
-              <p className="text-xs text-rose-800 leading-relaxed font-mono">
-                The institutional lockdown proctoring system recorded repeated security infractions exceeding the permissible threshold ({submissionResult.violationCount} total strikes). All responses recorded prior to termination have been archived and forwarded to the instructor.
+              <p className="text-xs text-rose-800 leading-relaxed">
+                Repeated security infractions exceeded the permitted threshold ({submissionResult.violationCount} total strikes). All responses recorded prior to termination have been archived and forwarded to the instructor.
               </p>
             </div>
           )}
 
-          {/* Cadet Details Badge */}
-          <div className="p-4 bg-slate-50 rounded border border-slate-200 text-left grid grid-cols-2 gap-3 text-xs font-mono">
+          {/* Cadet Details Summary */}
+          <div className="p-4 bg-ocean-50/60 rounded-xl border border-ocean-100 text-left grid grid-cols-2 gap-4 text-xs">
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Cadet</span>
-              <span className="font-bold text-slate-800">{submissionResult.cadetName}</span>
+              <span className="text-slate-500 block">Cadet</span>
+              <span className="font-semibold text-ocean-950 mt-0.5 block">{submissionResult.cadetName}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Service ID</span>
-              <span className="font-mono font-bold text-slate-800">{submissionResult.cadetId}</span>
+              <span className="text-slate-500 block">Service ID</span>
+              <span className="font-mono font-semibold text-ocean-950 mt-0.5 block">{submissionResult.cadetId}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Submission Time</span>
-              <span className="font-bold text-slate-800">
+              <span className="text-slate-500 block">Submission time</span>
+              <span className="font-mono tabular-nums font-medium text-ocean-950 mt-0.5 block">
                 {new Date(submissionResult.submittedAt).toLocaleTimeString()}
               </span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Security Status</span>
-              <span className={`font-bold ${
-                isAutoSubmittedViolation
-                  ? 'text-rose-600'
-                  : submissionResult.violationCount > 0 
-                  ? 'text-amber-600' 
-                  : 'text-emerald-700'
-              }`}>
+              <span className="text-slate-500 block">Security status</span>
+              <span
+                className={`font-semibold mt-0.5 block ${
+                  isAutoSubmittedViolation
+                    ? 'text-rose-600'
+                    : submissionResult.violationCount > 0
+                    ? 'text-amber-600'
+                    : 'text-emerald-700'
+                }`}
+              >
                 {isAutoSubmittedViolation
-                  ? `Terminated (${submissionResult.violationCount} Violations)`
-                  : submissionResult.violationCount === 0 
-                  ? 'Clean (0 Infractions)' 
-                  : `${submissionResult.violationCount} Violations Logged`}
+                  ? `Terminated (${submissionResult.violationCount} violations)`
+                  : submissionResult.violationCount === 0
+                  ? 'Clean (0 infractions)'
+                  : `${submissionResult.violationCount} violations logged`}
               </span>
             </div>
           </div>
 
           {/* Infraction Audit Log if any exist */}
           {submissionResult.violationLog && submissionResult.violationLog.length > 0 && (
-            <div className="p-4 bg-slate-50 rounded border border-slate-200 text-left space-y-2 font-mono">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-700 uppercase">
-                <span>Security Infraction Log ({submissionResult.violationLog.length})</span>
-                <span className="text-[10px] text-slate-400 font-normal">Recorded by Proctoring Protocol</span>
+            <div className="p-4 bg-ocean-50/40 rounded-xl border border-ocean-100 text-left space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-ocean-950">
+                <span>Security infraction log ({submissionResult.violationLog.length})</span>
+                <span className="text-[11px] font-normal text-slate-500">Proctoring record</span>
               </div>
-              <div className="max-h-36 overflow-y-auto space-y-1.5 divide-y divide-slate-200/60 text-[11px]">
+              <div className="max-h-36 overflow-y-auto divide-y divide-ocean-100 text-xs">
                 {submissionResult.violationLog.map((v, i) => (
-                  <div key={i} className="pt-1.5 flex items-start justify-between gap-2 text-slate-700">
+                  <div key={i} className="py-2 flex items-start justify-between gap-2 text-slate-700">
                     <div>
-                      <span className="font-bold text-rose-600 uppercase text-[10px] mr-1.5 px-1 py-0.5 bg-rose-50 border border-rose-200 rounded">
+                      <span className="font-mono font-semibold text-rose-700 mr-2 uppercase text-[11px]">
                         {v.type}
                       </span>
                       <span>{v.description}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 flex-shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums text-slate-400 shrink-0">
                       {new Date(v.timestamp).toLocaleTimeString()}
                     </span>
                   </div>
@@ -2022,31 +2020,30 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             </div>
           )}
 
-          {/* Scoring breakdown preview: Objective auto-scoring vs Manual evaluation */}
-          <div className="p-4 bg-blue-50/50 rounded border border-blue-200 text-left space-y-3">
+          {/* Scoring breakdown preview */}
+          <div className="p-4 bg-ocean-50/70 rounded-xl border border-ocean-200/80 text-left space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-blue-950 uppercase tracking-wide">
-                Part I Automated Score (MCQ):
+              <span className="text-xs font-semibold text-ocean-950">
+                Part I automated score (MCQ)
               </span>
-              <span className="text-sm font-mono font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-200">
-                {submissionResult.mcqScore} Points
+              <span className="text-sm font-mono tabular-nums font-semibold text-ocean-800 bg-white px-2.5 py-1 rounded-lg border border-ocean-200">
+                {submissionResult.mcqScore} pts
               </span>
             </div>
 
-            <div className="pt-2 border-t border-blue-200/70 space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-700 font-bold">Parts II & III (Identification & Essay):</span>
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                  Manual Grading Pending
-                </span>
+            <div className="pt-2.5 border-t border-ocean-200/70 space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-ocean-900 font-medium">Parts II &amp; III (Identification &amp; Essay)</span>
+                <span className="text-amber-700 font-medium">Manual grading pending</span>
               </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
-                Identification items and qualitative essay responses are forwarded for manual scoring by <strong className="text-slate-800">{test.instructorName}</strong> based on institutional evaluation criteria.
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Identification items and essay responses have been forwarded for manual scoring by{' '}
+                <strong className="text-ocean-950">{test.instructorName}</strong>.
               </p>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => {
@@ -2068,14 +2065,11 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 setHonorPledgeAccepted(false);
                 setTimeRemainingSeconds(test.timeLimitMinutes * 60);
               }}
-              className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-bold uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer"
+              className="w-full sm:w-auto h-11 px-6 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-xl transition-colors cursor-pointer"
             >
-              Take Another Assessment
+              Take another assessment
             </button>
           </div>
-          <p className="text-[11px] font-mono text-slate-400">
-            Official examination record encrypted and submitted to institutional proctoring records.
-          </p>
         </div>
       </div>
     );
@@ -2091,25 +2085,25 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   return (
     <div
       ref={examContainerRef}
-      className="fixed inset-0 z-40 h-[100dvh] w-screen overflow-y-auto overscroll-none bg-slate-50 text-slate-900 select-none [-webkit-touch-callout:none] pb-12"
+      className="fixed inset-0 z-40 h-[100dvh] w-screen overflow-y-auto overscroll-none bg-ocean-50 text-ocean-950 select-none [-webkit-touch-callout:none] pb-12"
     >
       {/* Live Proctor Warning Banner from Instructor */}
       {instructorWarningBanner && (
-        <div className="bg-rose-600 text-white px-4 py-3 border-b-2 border-rose-800 sticky top-0 z-50 shadow-md">
+        <div className="bg-rose-600 text-white px-4 py-3 border-b border-rose-700 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-amber-200" />
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-rose-100" />
               <div>
-                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-100">
-                  Live Proctor Notice • {instructorWarningBanner.instructorName}
+                <div className="text-xs font-medium text-rose-100">
+                  Live proctor notice · {instructorWarningBanner.instructorName}
                 </div>
-                <p className="text-sm font-bold leading-snug">{instructorWarningBanner.message}</p>
+                <p className="text-sm font-semibold leading-snug">{instructorWarningBanner.message}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setInstructorWarningBanner(null)}
-              className="px-3 py-1.5 bg-white text-rose-700 hover:bg-rose-50 rounded text-xs font-mono font-bold uppercase tracking-wider shrink-0 cursor-pointer touch-manipulation"
+              className="h-8 px-3.5 bg-white text-rose-700 hover:bg-rose-50 rounded-lg text-xs font-semibold shrink-0 cursor-pointer touch-manipulation"
             >
               Acknowledge
             </button>
@@ -2118,27 +2112,25 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       )}
 
       {/* Lockdown Status Header Bar */}
-      <div className="bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 sticky top-0 z-30 shadow-xs">
+      <div className="bg-ocean-900 text-white px-4 py-3 border-b border-ocean-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Cadet & Test Info */}
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             <div className="min-w-0">
-              <span className="text-xs font-bold text-slate-100 block truncate">{test.title}</span>
-              <p className="text-[11px] text-slate-400 font-mono truncate">
-                {cadetName} ({cadetId}) • {section}
+              <span className="text-sm font-semibold text-white block truncate">{test.title}</span>
+              <p className="text-xs text-ocean-300/80 font-mono truncate">
+                {cadetName} ({cadetId}){section ? ` · ${section}` : ''}
               </p>
             </div>
           </div>
 
           {/* Lockdown & Timer HUD */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {/* One-tap Fullscreen button if native fullscreen is supported but not currently engaged */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             {!isNativeFullscreen && isDocumentFullscreenSupported() && (
               <button
                 type="button"
                 onClick={() => { void enterFullscreen(); }}
-                className="px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-500 transition-colors cursor-pointer touch-manipulation"
+                className="h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 bg-ocean-700 hover:bg-ocean-600 text-white transition-colors cursor-pointer touch-manipulation"
                 title="Engage full-screen mode"
               >
                 <Maximize className="w-3.5 h-3.5" />
@@ -2147,25 +2139,29 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             )}
 
             {/* Security Indicator */}
-            <div className={`px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border ${
-              violationCount === 0
-                ? 'bg-emerald-950/80 text-emerald-400 border-emerald-800'
-                : 'bg-rose-950/80 text-rose-400 border-rose-800 animate-pulse'
-            }`}>
+            <div
+              className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border ${
+                violationCount === 0
+                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800/80'
+                  : 'bg-rose-950/80 text-rose-200 border-rose-700'
+              }`}
+            >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>
+              <span className="tabular-nums">
                 {violationCount === 0
-                  ? 'Lockdown Active'
+                  ? 'Lockdown active'
                   : `Infractions: ${violationCount}/${test.lockdownStrictness === 'moderate' ? 5 : test.lockdownStrictness === 'relaxed' ? 99 : 3}`}
               </span>
             </div>
 
             {/* Countdown Timer */}
-            <div className={`px-3 py-1 rounded text-xs font-mono font-bold flex items-center gap-1.5 border ${
-              timeRemainingSeconds < 300
-                ? 'bg-rose-600 text-white border-rose-700 animate-bounce'
-                : 'bg-slate-800 text-blue-400 border-slate-700'
-            }`}>
+            <div
+              className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold tabular-nums inline-flex items-center gap-1.5 border ${
+                timeRemainingSeconds < 300
+                  ? 'bg-rose-600 text-white border-rose-500'
+                  : 'bg-ocean-800 text-ocean-200 border-ocean-700'
+              }`}
+            >
               <Clock className="w-3.5 h-3.5" />
               <span>{formatTime(timeRemainingSeconds)}</span>
             </div>
@@ -2174,17 +2170,17 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <button
               type="button"
               onClick={() => setShowSubmitConfirmModal(true)}
-              className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
+              className="h-8 px-3.5 bg-ocean-500 hover:bg-ocean-400 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer touch-manipulation"
             >
-              Finish & Submit
+              Finish &amp; submit
             </button>
           </div>
         </div>
       </div>
 
-      {/* Tablet Immersive Fallback Notice (only when browser restricts OS Fullscreen API) */}
+      {/* Tablet Immersive Fallback Notice */}
       {fullscreenFallbackNotice && !isNativeFullscreen && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-[11px] font-mono text-amber-900">
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Maximize className="w-3.5 h-3.5 text-amber-700 shrink-0" />
@@ -2193,7 +2189,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <button
               type="button"
               onClick={() => setFullscreenFallbackNotice(null)}
-              className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer shrink-0 touch-manipulation"
+              className="text-amber-700 hover:text-amber-950 p-1 cursor-pointer shrink-0 touch-manipulation"
               aria-label="Dismiss fullscreen notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -2203,53 +2199,50 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       )}
 
       {/* Progress Bar */}
-      <div className="w-full bg-slate-200 h-1">
-        <div 
-          className="bg-blue-600 h-1 transition-all duration-300"
+      <div className="w-full bg-ocean-100 h-1">
+        <div
+          className="bg-ocean-600 h-1 transition-all duration-300"
           style={{ width: `${progressPercent}%` }}
-        ></div>
+        />
       </div>
 
       {/* Main Examination Layout */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left / Center: Active Question Card */}
-          <div className="lg:col-span-8 space-y-4">
-            <div className="bg-white rounded-md p-6 sm:p-8 border border-slate-200 shadow-xs min-h-[480px] flex flex-col justify-between">
+          <div className="lg:col-span-8">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-ocean-200/80 shadow-xs min-h-[480px] flex flex-col justify-between">
               <div>
                 {/* Question Header */}
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-200 mb-6">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded bg-slate-900 text-white font-mono font-bold text-xs">
+                <div className="flex items-center justify-between gap-3 pb-4 border-b border-ocean-100 mb-6 flex-wrap">
+                  <div className="flex items-center gap-2.5 text-xs">
+                    <span className="font-semibold text-ocean-950 font-mono tabular-nums">
                       Question {currentQuestionIndex + 1} of {activeQuestions.length}
+                    </span>
+                    <span className="text-ocean-200" aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums text-ocean-700 font-medium">
+                      {currentQuestion.points} {currentQuestion.points === 1 ? 'pt' : 'pts'}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleFlag(currentQuestion.id)}
-                      className={`flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded border transition-colors touch-manipulation cursor-pointer ${
-                        flaggedQuestions[currentQuestion.id]
-                          ? 'bg-amber-100 text-amber-900 border-amber-300'
-                          : 'text-slate-500 hover:bg-slate-50 border-slate-200'
-                      }`}
-                    >
-                      <Flag className="w-3.5 h-3.5" />
-                      <span>{flaggedQuestions[currentQuestion.id] ? 'Flagged' : 'Flag for Review'}</span>
-                    </button>
-                    <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded border border-blue-100">
-                      {currentQuestion.points} Points
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleFlag(currentQuestion.id)}
+                    className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors touch-manipulation cursor-pointer ${
+                      flaggedQuestions[currentQuestion.id]
+                        ? 'bg-amber-50 text-amber-800 border-amber-300'
+                        : 'bg-white text-slate-600 hover:bg-ocean-50 hover:text-ocean-900 border-ocean-200'
+                    }`}
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>{flaggedQuestions[currentQuestion.id] ? 'Flagged' : 'Flag for review'}</span>
+                  </button>
                 </div>
 
                 {/* Question Stem */}
-                <div className="text-base sm:text-lg font-bold text-slate-800 leading-relaxed mb-6">
+                <div className="text-base sm:text-lg font-medium text-ocean-950 leading-relaxed mb-6">
                   <MathRenderer text={currentQuestion.stem} />
                 </div>
-
-                {/* Question Format Interactive Inputs */}
 
                 {/* 1. MCQ Radio Selection */}
                 {currentQuestion.format === 'mcq' && currentQuestion.options && (
@@ -2270,15 +2263,19 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                           role="radio"
                           aria-checked={isSelected}
                           onClick={() => handleRecordAnswer(currentQuestion.id, canonicalLetter)}
-                          className={`w-full text-left p-3.5 rounded border text-sm flex items-center gap-3 cursor-pointer transition-all touch-manipulation ${
+                          className={`w-full text-left p-4 rounded-xl border text-sm flex items-center gap-3.5 cursor-pointer transition-all touch-manipulation ${
                             isSelected
-                              ? 'bg-blue-50/70 border-blue-500 text-slate-900 font-medium'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 active:bg-slate-100'
+                              ? 'bg-ocean-50/80 border-ocean-600 text-ocean-950 font-medium'
+                              : 'bg-white border-ocean-200/80 text-slate-700 hover:bg-ocean-50/40 hover:border-ocean-300'
                           }`}
                         >
-                          <div className={`w-6 h-6 rounded flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors ${
-                            isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600'
-                          }`}>
+                          <div
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-mono font-semibold text-xs shrink-0 transition-colors ${
+                              isSelected
+                                ? 'bg-ocean-700 text-white'
+                                : 'bg-ocean-50 border border-ocean-200 text-ocean-800'
+                            }`}
+                          >
                             {displayLetter}
                           </div>
                           <span className="leading-snug">
@@ -2290,11 +2287,11 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                   </div>
                 )}
 
-                {/* 2. Identification Text Input */}
+                {/* 2. Identification Text Input (strictly empty, no placeholder) */}
                 {currentQuestion.format === 'identification' && (
                   <div className="space-y-2">
-                    <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                      Enter Concise Identification Answer:
+                    <label className="block text-xs font-medium text-ocean-900">
+                      Identification answer
                     </label>
                     <input
                       key={currentQuestion.id}
@@ -2303,21 +2300,21 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
                       aria-label="Identification answer"
-                      className="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
+                      className="w-full h-12 text-sm font-mono bg-ocean-50/40 border border-ocean-200 rounded-xl px-4 text-ocean-950 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
                     />
-                    <p className="text-[11px] text-slate-400 font-mono">
-                      Answer is evaluated case-insensitively against authorized assessment keys.
+                    <p className="text-xs text-slate-500">
+                      Evaluated case-insensitively against the instructor answer key.
                     </p>
                   </div>
                 )}
 
-                {/* 3. Essay Text Area */}
+                {/* 3. Essay Text Area (strictly empty, no placeholder) */}
                 {currentQuestion.format === 'essay' && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-500 font-mono">
-                      <span className="font-bold uppercase tracking-wider text-[10px]">Cadet Response Composition:</span>
-                      <span>
-                        {(responses[currentQuestion.id] || '').trim().split(/\s+/).filter(Boolean).length} Words
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span className="font-medium text-ocean-900">Essay response</span>
+                      <span className="font-mono tabular-nums">
+                        {(responses[currentQuestion.id] || '').trim().split(/\s+/).filter(Boolean).length} words
                       </span>
                     </div>
                     <textarea
@@ -2327,14 +2324,14 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
                       aria-label="Essay response"
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded p-4 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed font-normal select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
+                      className="w-full text-sm bg-ocean-50/40 border border-ocean-200 rounded-xl p-4 text-ocean-950 focus:bg-white focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 leading-relaxed font-normal select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
                     />
                     {currentQuestion.rubrics && currentQuestion.rubrics.length > 0 && (
-                      <div className="p-3 bg-blue-50/50 rounded border border-blue-200 text-xs text-slate-700">
-                        <span className="font-mono font-bold block mb-1 text-blue-900 uppercase tracking-wide text-[10px]">
-                          Assessment Evaluation Rubric:
+                      <div className="p-4 bg-ocean-50/60 rounded-xl border border-ocean-200/80 text-xs text-slate-700">
+                        <span className="font-semibold block mb-1.5 text-ocean-950">
+                          Evaluation rubric
                         </span>
-                        <ul className="list-disc list-inside space-y-0.5 text-slate-600">
+                        <ul className="list-disc list-inside space-y-1 text-slate-600">
                           {currentQuestion.rubrics.map((r, rIdx) => (
                             <li key={rIdx}>{r}</li>
                           ))}
@@ -2346,33 +2343,33 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               </div>
 
               {/* Navigation Controls */}
-              <div className="pt-6 border-t border-slate-200 flex items-center justify-between mt-8">
+              <div className="pt-6 border-t border-ocean-100 flex items-center justify-between mt-8">
                 <button
                   type="button"
                   disabled={currentQuestionIndex === 0}
                   onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
-                  className="px-4 py-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation"
+                  className="h-10 px-4 rounded-xl border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Previous Item</span>
+                  <span>Previous</span>
                 </button>
 
                 {isLastQuestion ? (
                   <button
                     type="button"
                     onClick={() => setShowSubmitConfirmModal(true)}
-                    className="px-6 py-2 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors cursor-pointer touch-manipulation"
+                    className="h-10 px-5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer touch-manipulation"
                   >
-                    <span>Final Review & Submit</span>
+                    <span>Review &amp; submit</span>
                     <Send className="w-4 h-4" />
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setCurrentQuestionIndex(prev => Math.min(activeQuestions.length - 1, prev + 1))}
-                    className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer touch-manipulation"
+                    className="h-10 px-5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
                   >
-                    <span>Next Item</span>
+                    <span>Next</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 )}
@@ -2382,34 +2379,28 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
           {/* Right Column: Question Palette & Proctoring Status */}
           <div className="lg:col-span-4 space-y-4">
-            {/* Question Palette Grouped by Exam Type */}
-            <div className="bg-white rounded-md p-5 border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-4 bg-blue-600"></span>
-                  <h4 className="text-xs font-mono font-bold text-slate-800 uppercase tracking-wider">
-                    Question Palette
-                  </h4>
-                </div>
-                <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                  {answeredCount}/{test.questions.length} Answered
+            {/* Question Palette */}
+            <div className="bg-white rounded-2xl p-5 border border-ocean-200/80 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-ocean-100 pb-3">
+                <h4 className="text-sm font-semibold text-ocean-950">Question palette</h4>
+                <span className="text-xs font-mono tabular-nums text-ocean-700 font-medium">
+                  {answeredCount}/{test.questions.length} answered
                 </span>
               </div>
 
-              {/* Question Item Grid */}
-              <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 pt-1">
+              <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
                 {activeQuestions.map((q, idx) => {
                   const isCurrent = idx === currentQuestionIndex;
                   const isAnswered = !!(responses[q.id] && responses[q.id].trim().length > 0);
                   const isFlagged = !!flaggedQuestions[q.id];
 
-                  let cellStyle = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                  let cellStyle = 'bg-ocean-50/50 text-ocean-900 border-ocean-200/80 hover:bg-ocean-100/70';
                   if (isCurrent) {
-                    cellStyle = 'bg-blue-600 text-white border-blue-700 font-bold ring-2 ring-blue-300';
+                    cellStyle = 'bg-ocean-700 text-white border-ocean-800 font-semibold ring-2 ring-ocean-300';
                   } else if (isFlagged) {
-                    cellStyle = 'bg-amber-100 text-amber-900 border-amber-300 font-bold';
+                    cellStyle = 'bg-amber-50 text-amber-800 border-amber-300 font-semibold';
                   } else if (isAnswered) {
-                    cellStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold';
+                    cellStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
                   }
 
                   return (
@@ -2417,7 +2408,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       key={q.id}
                       type="button"
                       onClick={() => setCurrentQuestionIndex(idx)}
-                      className={`h-9 rounded text-xs font-mono border flex items-center justify-center transition-all cursor-pointer touch-manipulation ${cellStyle}`}
+                      className={`h-9 rounded-lg text-xs font-mono tabular-nums border flex items-center justify-center transition-all cursor-pointer touch-manipulation ${cellStyle}`}
                     >
                       {idx + 1}
                     </button>
@@ -2426,57 +2417,54 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               </div>
 
               {/* Legend */}
-              <div className="mt-3 pt-3 border-t border-slate-200 grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+              <div className="pt-3 border-t border-ocean-100 grid grid-cols-2 gap-2 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded bg-emerald-50 border border-emerald-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-50 border border-emerald-300" />
                   <span>Answered</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-50 border border-amber-300" />
                   <span>Flagged</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded bg-slate-50 border border-slate-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-ocean-50 border border-ocean-200" />
                   <span>Unanswered</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded bg-blue-600 border border-blue-700"></span>
+                  <span className="w-2.5 h-2.5 rounded-xs bg-ocean-700 border border-ocean-800" />
                   <span>Current</span>
                 </div>
               </div>
             </div>
 
             {/* Security Audit Trail Card */}
-            <div className="bg-white rounded-md p-5 border border-slate-200 shadow-xs space-y-3">
+            <div className="bg-white rounded-2xl p-5 border border-ocean-200/80 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-4 bg-blue-600"></span>
-                  <span className="text-xs font-mono font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-blue-600" />
-                    Proctoring Audit Log
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400">
-                  {violationLog.length} Events
+                <span className="text-sm font-semibold text-ocean-950 flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-ocean-600" />
+                  <span>Proctoring log</span>
+                </span>
+                <span className="text-xs font-mono tabular-nums text-slate-400">
+                  {violationLog.length} events
                 </span>
               </div>
 
               <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
                 {violationLog.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic py-2 font-mono">
-                    No security infractions recorded. Lockdown active.
+                  <p className="text-xs text-slate-500 py-2">
+                    No security infractions recorded. Lockdown is active.
                   </p>
                 ) : (
                   violationLog.map((v, vIdx) => (
-                    <div 
+                    <div
                       key={vIdx}
-                      className="p-2 rounded bg-rose-50 border border-rose-200 text-[11px] text-rose-950 font-mono space-y-0.5"
+                      className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-xs text-rose-950 space-y-0.5"
                     >
-                      <div className="flex items-center justify-between font-bold text-rose-800">
+                      <div className="flex items-center justify-between font-semibold text-rose-800 font-mono text-[11px]">
                         <span>{v.type.toUpperCase()}</span>
-                        <span>{new Date(v.timestamp).toLocaleTimeString()}</span>
+                        <span className="tabular-nums">{new Date(v.timestamp).toLocaleTimeString()}</span>
                       </div>
-                      <p>{v.description}</p>
+                      <p className="text-rose-900">{v.description}</p>
                     </div>
                   ))
                 )}
@@ -2488,23 +2476,23 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       {/* Warning Modal Overlay */}
       {activeWarningModal && (
-        <div className="fixed inset-0 z-[9999] bg-slate-950/80 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md max-w-md w-full p-6 text-center space-y-4 border border-rose-500 shadow-lg animate-shake">
-            <div className="w-10 h-10 rounded bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-[9999] bg-ocean-950/75 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 text-center space-y-4 border border-rose-200 shadow-lg animate-shake">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-800">
-              Lockdown Infraction Warning
+            <h3 className="text-base font-semibold text-ocean-950">
+              Lockdown infraction warning
             </h3>
-            <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed font-mono">
+            <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed">
               {activeWarningModal}
             </p>
             <button
               type="button"
               onClick={() => setActiveWarningModal(null)}
-              className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer touch-manipulation"
+              className="w-full h-11 bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm rounded-xl transition-colors cursor-pointer touch-manipulation"
             >
-              I Acknowledge & Return to Assessment
+              Acknowledge and return
             </button>
           </div>
         </div>
@@ -2512,25 +2500,25 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       {/* Fullscreen Resumption Overlay */}
       {showFullscreenOverlay && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md max-w-md w-full p-6 text-center space-y-4 border border-amber-500 shadow-lg">
-            <div className="w-10 h-10 rounded bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-              <Maximize className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 bg-ocean-950/85 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 text-center space-y-4 border border-ocean-200 shadow-lg">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+              <Maximize className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-slate-800">
-              Fullscreen Interruption Detected
+            <h3 className="text-base font-semibold text-ocean-950">
+              Full-screen mode interrupted
             </h3>
-            <p className="text-xs text-slate-600 leading-relaxed font-mono">
-              Institutional proctoring regulations require full-screen execution. Please re-engage full-screen mode to resume your examination session.
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Institutional proctoring requires full-screen mode. Re-engage full-screen to continue your examination.
             </p>
-            <div className="space-y-2">
+            <div className="space-y-2 pt-1">
               <button
                 type="button"
                 onClick={() => { void enterFullscreen(); }}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation"
+                className="w-full h-11 bg-ocean-700 hover:bg-ocean-800 text-white font-medium text-sm rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation"
               >
                 <Maximize className="w-4 h-4" />
-                <span>Resume Full-Screen Examination</span>
+                <span>Resume full-screen examination</span>
               </button>
               <button
                 type="button"
@@ -2541,9 +2529,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                   setIsFullscreen(true);
                   setShowFullscreenOverlay(false);
                 }}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[11px] font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
+                className="w-full h-10 bg-ocean-50 hover:bg-ocean-100 text-ocean-900 text-xs font-medium rounded-xl transition-colors cursor-pointer touch-manipulation"
               >
-                Continue in Immersive Tablet Mode
+                Continue in immersive tablet mode
               </button>
             </div>
           </div>
@@ -2552,26 +2540,22 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       {/* Auto-Submitting Enforcement Overlay */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-[10000] bg-slate-950/90 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md max-w-md w-full p-6 text-center space-y-4 border border-rose-500 shadow-2xl">
-            <div className="w-14 h-14 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto animate-pulse">
-              <ShieldAlert className="w-8 h-8" />
+        <div className="fixed inset-0 z-[10000] bg-ocean-950/85 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-7 text-center space-y-4 border border-ocean-200 shadow-xl">
+            <div className="w-12 h-12 rounded-xl bg-ocean-50 border border-ocean-200 text-ocean-700 flex items-center justify-center mx-auto">
+              <div className="w-6 h-6 border-2 border-ocean-700 border-t-transparent rounded-full animate-spin" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-semibold text-ocean-950">
                 {autoSubmittingReason
                   ? autoSubmittingReason.toLowerCase().includes('time limit')
-                    ? 'Time Limit Reached — Auto-Submitting'
-                    : 'Lockdown Enforcement Activated'
-                  : 'Securing Assessment Submission'}
+                    ? 'Time limit reached — auto-submitting'
+                    : 'Lockdown enforcement activated'
+                  : 'Submitting assessment'}
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-mono">
-                {autoSubmittingReason || 'Transmitting and encrypting your examination responses with the institutional server...'}
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {autoSubmittingReason || 'Encrypting and transmitting your examination responses to the institutional server...'}
               </p>
-            </div>
-            <div className="p-3 bg-rose-50/70 rounded border border-rose-200 text-[11px] font-mono text-rose-800 flex items-center justify-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-rose-600 animate-ping"></div>
-              <span>Finalizing examination record & logging audit timestamp...</span>
             </div>
           </div>
         </div>
@@ -2579,60 +2563,69 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       {/* Final Submit Confirmation Modal */}
       {showSubmitConfirmModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md max-w-md w-full p-6 space-y-4 shadow-lg border border-slate-200">
-            <div className="flex items-center gap-2">
-              <span className="w-1 h-5 bg-blue-600"></span>
-              <h3 className="text-base font-bold text-slate-800">
-                Confirm Final Assessment Submission
+        <div className="fixed inset-0 z-50 bg-ocean-950/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-lg border border-ocean-200/80">
+            <div>
+              <h3 className="text-base font-semibold text-ocean-950">
+                Confirm assessment submission
               </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Review your progress before locking and submitting your responses.
+              </p>
             </div>
-            <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs font-mono space-y-1.5">
+
+            <div className="p-4 bg-ocean-50/60 rounded-xl border border-ocean-100 text-xs space-y-2">
               <div className="flex justify-between">
-                <span className="text-slate-500">Answered Questions:</span>
-                <span className="font-bold text-emerald-700">{answeredCount} of {test.questions.length}</span>
+                <span className="text-slate-600">Answered questions</span>
+                <span className="font-mono tabular-nums font-semibold text-emerald-700">
+                  {answeredCount} of {test.questions.length}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Unanswered Questions:</span>
-                <span className="font-bold text-amber-600">{test.questions.length - answeredCount}</span>
+                <span className="text-slate-600">Unanswered questions</span>
+                <span className="font-mono tabular-nums font-semibold text-amber-700">
+                  {test.questions.length - answeredCount}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Flagged for Review:</span>
-                <span className="font-bold text-amber-600">{Object.values(flaggedQuestions).filter(Boolean).length}</span>
+                <span className="text-slate-600">Flagged for review</span>
+                <span className="font-mono tabular-nums font-semibold text-amber-700">
+                  {Object.values(flaggedQuestions).filter(Boolean).length}
+                </span>
               </div>
             </div>
 
             {answeredCount < test.questions.length ? (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded text-amber-900 text-xs font-mono space-y-1">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <span>Unanswered Items ({test.questions.length - answeredCount} remaining)</span>
+              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>{test.questions.length - answeredCount} unanswered items remaining</span>
                 </div>
-                <p className="text-[11px] text-amber-800 leading-relaxed">
-                  You are allowed to submit now. Unanswered questions will receive zero points. Once submitted, your assessment cannot be reopened.
+                <p className="text-amber-800 leading-relaxed">
+                  Unanswered questions receive zero points. Once submitted, your assessment cannot be reopened.
                 </p>
               </div>
             ) : (
-              <p className="text-xs text-slate-600 leading-relaxed font-mono">
-                All {test.questions.length} items have been completed. Once submitted, your responses are finalized and locked. Are you ready to submit your assessment?
+              <p className="text-xs text-slate-600 leading-relaxed">
+                All {test.questions.length} items have been completed. Once submitted, your responses are finalized and locked.
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(false)}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
+                className="h-10 px-4 border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-sm font-medium rounded-xl transition-colors cursor-pointer touch-manipulation"
               >
-                Return to Questions
+                Return to exam
               </button>
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleSubmitAssessment()}
-                className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-10 px-5 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-xl transition-colors cursor-pointer touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? 'Submitting...' : 'Confirm & Submit'}
+                {isSubmitting ? 'Submitting...' : 'Confirm & submit'}
               </button>
             </div>
           </div>

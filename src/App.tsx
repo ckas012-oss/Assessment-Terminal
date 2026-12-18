@@ -326,7 +326,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-neutral-950 flex flex-col font-sans antialiased selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-screen bg-ocean-50 text-ocean-950 flex flex-col font-sans antialiased selection:bg-ocean-700 selection:text-white">
       {/* Universal Institutional Header */}
       {!isExamInProgress && (
         <Header
@@ -474,17 +474,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Minimalist Footer */}
+      {/* Minimalist Ocean-Tinted Footer */}
       {!isExamInProgress && (
-        <footer className="bg-white border-t border-neutral-200/80 text-neutral-500 py-5 px-4 text-xs">
+        <footer className="bg-white border-t border-ocean-200/70 text-slate-500 py-5 px-4 text-xs">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
-              <span className="font-medium text-neutral-900">Cadet Evaluation System</span>
-              <span className="text-neutral-300">·</span>
-              <span className="text-neutral-500">Secure Assessment &amp; Proctoring</span>
+              <span className="font-semibold text-ocean-900">Cadet Evaluation System</span>
+              <span className="text-ocean-300">·</span>
+              <span className="text-slate-500">Secure Assessment &amp; Proctoring</span>
             </div>
             {currentPage === 'assessment' || isExamInProgress ? (
-              <span className="text-neutral-500">
+              <span className="text-slate-500">
                 Proctored examination terminal · Academic integrity protocols active
               </span>
             ) : (
@@ -492,8 +492,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTo('admin')}
-                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
-                    currentPage === 'admin' ? 'text-neutral-950 font-medium' : ''
+                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
+                    currentPage === 'admin' ? 'text-ocean-800 font-semibold' : ''
                   }`}
                 >
                   Admin
@@ -501,8 +501,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTo('instructor')}
-                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
-                    currentPage === 'instructor' ? 'text-neutral-950 font-medium' : ''
+                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
+                    currentPage === 'instructor' ? 'text-ocean-800 font-semibold' : ''
                   }`}
                 >
                   Instructor
@@ -510,8 +510,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTo('assessment', activeTestCode)}
-                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
-                    currentPage === 'assessment' ? 'text-neutral-950 font-medium' : ''
+                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
+                    currentPage === 'assessment' ? 'text-ocean-800 font-semibold' : ''
                   }`}
                 >
                   Assessment
@@ -519,8 +519,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTo('results')}
-                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
-                    currentPage === 'results' ? 'text-neutral-950 font-medium' : ''
+                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
+                    currentPage === 'results' ? 'text-ocean-800 font-semibold' : ''
                   }`}
                 >
                   Results

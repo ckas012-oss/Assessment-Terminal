@@ -1005,25 +1005,25 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 font-sans">
       {/* Page Header & Segmented Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-neutral-200/80">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-ocean-200/80">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950 [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ocean-950 [text-wrap:balance]">
             Instructor portal
           </h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Build assessments from your question bank, distribute QR access codes, and monitor live sessions.
           </p>
         </div>
 
         {/* Segmented Tab Bar */}
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-neutral-100 rounded-xl self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-ocean-100/80 rounded-xl self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setActiveTab('create')}
             className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'create'
-                ? 'bg-white text-neutral-950 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-950'
+                ? 'bg-white text-ocean-950 shadow-xs'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -1036,8 +1036,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               onClick={() => setActiveTab('preview')}
               className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
                 activeTab === 'preview'
-                  ? 'bg-white text-neutral-950 shadow-xs'
-                  : 'text-neutral-600 hover:text-neutral-950'
+                  ? 'bg-white text-ocean-950 shadow-xs'
+                  : 'text-ocean-800/75 hover:text-ocean-950'
               }`}
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -1050,8 +1050,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             onClick={() => setActiveTab('bank')}
             className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'bank'
-                ? 'bg-white text-neutral-950 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-950'
+                ? 'bg-white text-ocean-950 shadow-xs'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -1063,15 +1063,15 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             onClick={() => setActiveTab('monitor')}
             className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'monitor'
-                ? 'bg-white text-neutral-950 shadow-xs'
+                ? 'bg-white text-ocean-950 shadow-xs'
                 : unackViolationCount > 0
                 ? 'text-rose-700 hover:text-rose-800'
-                : 'text-neutral-600 hover:text-neutral-950'
+                : 'text-ocean-800/75 hover:text-ocean-950'
             }`}
           >
             <Radio
               className={`w-3.5 h-3.5 ${
-                unackViolationCount > 0 ? 'text-rose-600' : activeTab === 'monitor' ? 'text-neutral-950' : 'text-neutral-500'
+                unackViolationCount > 0 ? 'text-rose-600' : activeTab === 'monitor' ? 'text-ocean-700' : 'text-ocean-600/70'
               }`}
             />
             <span>Live Monitor</span>
@@ -1080,7 +1080,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-semibold ${
                   unackViolationCount > 0
                     ? 'bg-rose-600 text-white'
-                    : 'bg-neutral-200/80 text-neutral-800'
+                    : 'bg-ocean-200/80 text-ocean-900'
                 }`}
               >
                 {unackViolationCount > 0 ? `${unackViolationCount}` : activeExamineeCount}
@@ -1097,13 +1097,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column: Topic Selector from Question Bank */}
             <div className="lg:col-span-7">
-              <div className="bg-white rounded-2xl p-6 sm:p-7 border border-neutral-200/90">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 border-b border-neutral-100">
+              <div className="bg-white rounded-2xl p-6 sm:p-7 border border-ocean-200/80 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 border-b border-ocean-100">
                   <div>
-                    <h2 className="text-base font-semibold text-neutral-950 tracking-tight">
+                    <h2 className="text-base font-semibold text-ocean-950 tracking-tight">
                       1. Select question bank topics
                     </h2>
-                    <p className="text-xs text-neutral-500 mt-1">
+                    <p className="text-xs text-slate-500 mt-1">
                       Choose topics to include and optionally set how many randomized items to draw per topic.
                     </p>
                   </div>
@@ -1112,14 +1112,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedBankTopics(Object.keys(questionBank))}
-                      className="text-xs font-medium text-neutral-700 hover:text-neutral-950 bg-neutral-100 hover:bg-neutral-200/70 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      className="text-xs font-medium text-ocean-800 hover:text-ocean-950 bg-ocean-50 hover:bg-ocean-100 border border-ocean-200/70 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       Select all
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedBankTopics([])}
-                      className="text-xs font-medium text-neutral-500 hover:text-neutral-900 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      className="text-xs font-medium text-slate-500 hover:text-ocean-900 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       Clear
                     </button>
@@ -1128,15 +1128,15 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
                 <div className="mt-5">
                   {Object.keys(questionBank).length === 0 ? (
-                    <div className="p-10 text-center border border-dashed border-neutral-300 rounded-xl bg-neutral-50/50">
-                      <p className="text-sm font-medium text-neutral-800">Your question bank is empty</p>
-                      <p className="text-xs text-neutral-500 mt-1">
+                    <div className="p-10 text-center border border-dashed border-ocean-300 rounded-xl bg-ocean-50/50">
+                      <p className="text-sm font-medium text-ocean-950">Your question bank is empty</p>
+                      <p className="text-xs text-slate-500 mt-1">
                         Add topics and questions or import a Moodle XML file to start generating assessments.
                       </p>
                       <button
                         type="button"
                         onClick={() => setActiveTab('bank')}
-                        className="mt-4 h-10 px-4 bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                        className="mt-4 h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Open Question Bank</span>
@@ -1159,21 +1159,21 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             }}
                             className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                               isSelected
-                                ? 'bg-neutral-50 border-neutral-900'
-                                : 'bg-white border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50/50'
+                                ? 'bg-ocean-50/80 border-ocean-600'
+                                : 'bg-white border-ocean-200/80 hover:border-ocean-300 hover:bg-ocean-50/40'
                             }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-neutral-950 shrink-0" />
+                                <CheckSquare className="w-4 h-4 text-ocean-700 shrink-0" />
                               ) : (
-                                <Square className="w-4 h-4 text-neutral-300 shrink-0" />
+                                <Square className="w-4 h-4 text-ocean-300 shrink-0" />
                               )}
                               <div className="min-w-0">
-                                <h3 className="text-sm font-medium text-neutral-950 truncate">
+                                <h3 className="text-sm font-medium text-ocean-950 truncate">
                                   {topic}
                                 </h3>
-                                <p className="text-xs text-neutral-500 font-mono tabular-nums">
+                                <p className="text-xs text-slate-500 font-mono tabular-nums">
                                   {questions.length} {questions.length === 1 ? 'item' : 'items'} available
                                 </p>
                               </div>
@@ -1182,10 +1182,10 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             {isSelected && questions.length > 0 ? (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="flex items-center gap-2 shrink-0 bg-white px-2.5 py-1.5 rounded-lg border border-neutral-200"
+                                className="flex items-center gap-2 shrink-0 bg-white px-2.5 py-1.5 rounded-lg border border-ocean-200"
                               >
-                                <Shuffle className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
-                                <label className="text-xs text-neutral-600 whitespace-nowrap">
+                                <Shuffle className="w-3.5 h-3.5 text-ocean-600 shrink-0" />
+                                <label className="text-xs text-slate-600 whitespace-nowrap">
                                   Draw
                                 </label>
                                 <input
@@ -1213,14 +1213,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                       [topic]: String(clamped)
                                     }));
                                   }}
-                                  className="w-16 h-8 text-xs font-mono tabular-nums font-medium text-center bg-neutral-50 border border-neutral-200 rounded-md px-1.5 text-neutral-950 focus:bg-white focus:outline-none focus:border-neutral-900"
+                                  className="w-16 h-8 text-xs font-mono tabular-nums font-medium text-center bg-ocean-50/60 border border-ocean-200 rounded-md px-1.5 text-ocean-950 focus:bg-white focus:outline-none focus:border-ocean-600"
                                 />
-                                <span className="text-xs font-mono tabular-nums text-neutral-500 whitespace-nowrap">
+                                <span className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
                                   / {questions.length}
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-xs font-mono tabular-nums text-neutral-500 self-start sm:self-auto shrink-0">
+                              <span className="text-xs font-mono tabular-nums text-slate-500 self-start sm:self-auto shrink-0">
                                 {questions.length} items
                               </span>
                             )}
@@ -1247,15 +1247,15 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       : totalPerTopicSelected;
 
                   return (
-                    <div className="mt-5 pt-5 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div className="mt-5 pt-5 border-t border-ocean-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                       <div>
-                        <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                        <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                           Question selection rule
                         </label>
                         <select
                           value={quizQuestionLimit}
                           onChange={(e) => setQuizQuestionLimit(Number(e.target.value))}
-                          className="w-full h-10 text-sm bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                          className="w-full h-10 text-sm bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                         >
                           <option value={0}>Include all questions from selected topics</option>
                           <option value={5}>Randomly sample 5 questions</option>
@@ -1266,15 +1266,15 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         </select>
                       </div>
 
-                      <div className="h-10 px-3.5 bg-neutral-50 rounded-lg border border-neutral-200/80 flex items-center justify-between text-xs">
-                        <span className="text-neutral-500">
+                      <div className="h-10 px-3.5 bg-ocean-50/70 rounded-lg border border-ocean-200/80 flex items-center justify-between text-xs">
+                        <span className="text-slate-600">
                           {effectiveQuizItems !== totalAvailablePool ? 'Sampled pool' : 'Selected pool'}
                         </span>
-                        <span className="font-mono tabular-nums font-semibold text-neutral-950">
+                        <span className="font-mono tabular-nums font-semibold text-ocean-950">
                           {effectiveQuizItems !== totalAvailablePool
                             ? `${effectiveQuizItems} / ${totalAvailablePool} items`
                             : `${totalAvailablePool} items`}{' '}
-                          <span className="text-neutral-400 font-normal">· {selectedBankTopics.length} topics</span>
+                          <span className="text-slate-500 font-normal">· {selectedBankTopics.length} topics</span>
                         </span>
                       </div>
                     </div>
@@ -1285,57 +1285,57 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
             {/* Right Column: Quiz Parameters & Lockdown Enforcement */}
             <div className="lg:col-span-5">
-              <div className="bg-white rounded-2xl p-6 sm:p-7 border border-neutral-200/90 space-y-5">
-                <div className="pb-4 border-b border-neutral-100">
-                  <h2 className="text-base font-semibold text-neutral-950 tracking-tight">
+              <div className="bg-white rounded-2xl p-6 sm:p-7 border border-ocean-200/80 shadow-xs space-y-5">
+                <div className="pb-4 border-b border-ocean-100">
+                  <h2 className="text-base font-semibold text-ocean-950 tracking-tight">
                     2. Assessment parameters
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-1">
+                  <p className="text-xs text-slate-500 mt-1">
                     Configure duration, passing threshold, schedule, and lockdown rules.
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                    <label className="block text-sm font-medium text-ocean-900 mb-1.5">
                       Quiz title
                     </label>
                     <input
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                      <label className="block text-sm font-medium text-ocean-900 mb-1.5">
                         Subject code
                       </label>
                       <input
                         type="text"
                         value={subjectCode}
                         onChange={(e) => setSubjectCode(e.target.value)}
-                        className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 font-mono focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-11 rounded-lg border border-ocean-200 bg-white px-3.5 text-sm text-ocean-950 font-mono focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                      <label className="block text-sm font-medium text-ocean-900 mb-1.5">
                         Instructor
                       </label>
                       <input
                         type="text"
                         value={instructorName}
                         onChange={(e) => setInstructorName(e.target.value)}
-                        className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-11 rounded-lg border border-ocean-200 bg-white px-3.5 text-sm text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                      <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                         Time (mins)
                       </label>
                       <input
@@ -1344,11 +1344,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         max={180}
                         value={timeLimitMinutes}
                         onChange={(e) => setTimeLimitMinutes(Number(e.target.value))}
-                        className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-mono tabular-nums text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm font-mono tabular-nums text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                      <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                         Passing %
                       </label>
                       <input
@@ -1357,11 +1357,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         max={100}
                         value={passingPercentage}
                         onChange={(e) => setPassingPercentage(Number(e.target.value))}
-                        className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-mono tabular-nums text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm font-mono tabular-nums text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                      <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                         Max attempts
                       </label>
                       <input
@@ -1370,16 +1370,16 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         max={10}
                         value={maxAttempts}
                         onChange={(e) => setMaxAttempts(Number(e.target.value))}
-                        className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-mono tabular-nums text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm font-mono tabular-nums text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
                   </div>
 
                   {/* Expiration Date & Time */}
-                  <div className="pt-4 border-t border-neutral-100 space-y-2.5">
+                  <div className="pt-4 border-t border-ocean-100 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs font-medium text-neutral-700 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+                      <label className="text-xs font-medium text-ocean-900 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-ocean-500" />
                         <span>Expiration schedule (optional)</span>
                       </label>
                       {(expirationDate || expirationTime) && (
@@ -1400,16 +1400,16 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         type="date"
                         value={expirationDate}
                         onChange={(e) => setExpirationDate(e.target.value)}
-                        className="w-full h-10 text-xs font-mono bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-10 text-xs font-mono bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                       <input
                         type="time"
                         value={expirationTime}
                         onChange={(e) => setExpirationTime(e.target.value)}
-                        className="w-full h-10 text-xs font-mono bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-10 text-xs font-mono bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                     </div>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-slate-500">
                       {(() => {
                         const previewIso = buildExpirationIso(expirationDate, expirationTime);
                         return previewIso
@@ -1420,22 +1420,22 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   </div>
 
                   {/* Lockdown Policy */}
-                  <div className="pt-4 border-t border-neutral-100">
-                    <label className="block text-xs font-medium text-neutral-700 mb-2">
+                  <div className="pt-4 border-t border-ocean-100">
+                    <label className="block text-xs font-medium text-ocean-900 mb-2">
                       Lockdown policy
                     </label>
-                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-neutral-100 rounded-xl">
+                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-ocean-100/80 rounded-xl">
                       <button
                         type="button"
                         onClick={() => setLockdownStrictness('strict')}
                         className={`py-2 px-2 rounded-lg text-center transition-all cursor-pointer ${
                           lockdownStrictness === 'strict'
-                            ? 'bg-white text-neutral-950 shadow-xs'
-                            : 'text-neutral-600 hover:text-neutral-900'
+                            ? 'bg-white text-ocean-950 shadow-xs'
+                            : 'text-ocean-800/75 hover:text-ocean-950'
                         }`}
                       >
                         <span className="block text-xs font-medium">Strict</span>
-                        <span className="block text-[11px] text-neutral-500 font-mono">3 strikes</span>
+                        <span className="block text-[11px] text-slate-500 font-mono">3 strikes</span>
                       </button>
 
                       <button
@@ -1443,12 +1443,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         onClick={() => setLockdownStrictness('moderate')}
                         className={`py-2 px-2 rounded-lg text-center transition-all cursor-pointer ${
                           lockdownStrictness === 'moderate'
-                            ? 'bg-white text-neutral-950 shadow-xs'
-                            : 'text-neutral-600 hover:text-neutral-900'
+                            ? 'bg-white text-ocean-950 shadow-xs'
+                            : 'text-ocean-800/75 hover:text-ocean-950'
                         }`}
                       >
                         <span className="block text-xs font-medium">Moderate</span>
-                        <span className="block text-[11px] text-neutral-500 font-mono">5 strikes</span>
+                        <span className="block text-[11px] text-slate-500 font-mono">5 strikes</span>
                       </button>
 
                       <button
@@ -1456,57 +1456,57 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         onClick={() => setLockdownStrictness('relaxed')}
                         className={`py-2 px-2 rounded-lg text-center transition-all cursor-pointer ${
                           lockdownStrictness === 'relaxed'
-                            ? 'bg-white text-neutral-950 shadow-xs'
-                            : 'text-neutral-600 hover:text-neutral-900'
+                            ? 'bg-white text-ocean-950 shadow-xs'
+                            : 'text-ocean-800/75 hover:text-ocean-950'
                         }`}
                       >
                         <span className="block text-xs font-medium">Monitor</span>
-                        <span className="block text-[11px] text-neutral-500 font-mono">Log only</span>
+                        <span className="block text-[11px] text-slate-500 font-mono">Log only</span>
                       </button>
                     </div>
                   </div>
 
                   {/* Randomization Options */}
-                  <div className="pt-4 border-t border-neutral-100">
-                    <label className="block text-xs font-medium text-neutral-700 mb-2">
+                  <div className="pt-4 border-t border-ocean-100">
+                    <label className="block text-xs font-medium text-ocean-900 mb-2">
                       Randomization
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <label
                         className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all select-none ${
                           shuffleQuestions
-                            ? 'bg-neutral-50 border-neutral-900'
-                            : 'bg-white border-neutral-200 hover:border-neutral-300'
+                            ? 'bg-ocean-50/80 border-ocean-600'
+                            : 'bg-white border-ocean-200 hover:border-ocean-300'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={shuffleQuestions}
                           onChange={(e) => setShuffleQuestions(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-950 focus:ring-neutral-900 cursor-pointer accent-neutral-950"
+                          className="mt-0.5 h-4 w-4 rounded border-ocean-300 text-ocean-700 focus:ring-ocean-600 cursor-pointer accent-ocean-700"
                         />
                         <span className="leading-tight">
-                          <span className="block text-xs font-medium text-neutral-900">Shuffle questions</span>
-                          <span className="block text-[11px] text-neutral-500 mt-0.5">Randomize item order</span>
+                          <span className="block text-xs font-medium text-ocean-950">Shuffle questions</span>
+                          <span className="block text-[11px] text-slate-500 mt-0.5">Randomize item order</span>
                         </span>
                       </label>
 
                       <label
                         className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all select-none ${
                           shuffleChoices
-                            ? 'bg-neutral-50 border-neutral-900'
-                            : 'bg-white border-neutral-200 hover:border-neutral-300'
+                            ? 'bg-ocean-50/80 border-ocean-600'
+                            : 'bg-white border-ocean-200 hover:border-ocean-300'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={shuffleChoices}
                           onChange={(e) => setShuffleChoices(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-950 focus:ring-neutral-900 cursor-pointer accent-neutral-950"
+                          className="mt-0.5 h-4 w-4 rounded border-ocean-300 text-ocean-700 focus:ring-ocean-600 cursor-pointer accent-ocean-700"
                         />
                         <span className="leading-tight">
-                          <span className="block text-xs font-medium text-neutral-900">Shuffle choices</span>
-                          <span className="block text-[11px] text-neutral-500 mt-0.5">Randomize MCQ options</span>
+                          <span className="block text-xs font-medium text-ocean-950">Shuffle choices</span>
+                          <span className="block text-[11px] text-slate-500 mt-0.5">Randomize MCQ options</span>
                         </span>
                       </label>
                     </div>
@@ -1519,13 +1519,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     type="button"
                     onClick={handleCreateQuizFromSelectedTopics}
                     disabled={selectedBankTopics.length === 0}
-                    className="w-full h-11 px-4 bg-neutral-950 hover:bg-neutral-800 text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full h-11 px-4 bg-ocean-700 hover:bg-ocean-800 text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Create quiz from selected topics</span>
                   </button>
                   {selectedBankTopics.length === 0 && (
-                    <p className="text-xs text-neutral-400 text-center mt-2">
+                    <p className="text-xs text-slate-400 text-center mt-2">
                       Select at least one topic to generate a quiz.
                     </p>
                   )}
@@ -1536,22 +1536,22 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
           {/* ACTIVE PUBLISHED ASSESSMENTS SECTION */}
           {publishedAssessments.length > 0 && (
-            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-neutral-200/90">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-neutral-100 mb-5">
+            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-ocean-200/80 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-ocean-100 mb-5">
                 <div>
-                  <h2 className="text-base font-semibold text-neutral-950 tracking-tight">
+                  <h2 className="text-base font-semibold text-ocean-950 tracking-tight">
                     Published assessments ({publishedAssessments.length})
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Currently published quizzes accessible via QR code or access code.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => fetchPublishedAssessments()}
-                  className="h-9 px-3.5 text-xs font-medium text-neutral-700 hover:text-neutral-950 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
+                  className="h-9 px-3.5 text-xs font-medium text-ocean-900 bg-white hover:bg-ocean-50 border border-ocean-200 rounded-lg inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loadingPublished ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 text-ocean-600 ${loadingPublished ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
                 </button>
               </div>
@@ -1565,8 +1565,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       key={test.id}
                       className={`p-4 rounded-xl border transition-all flex flex-col justify-between ${
                         isCurrent
-                          ? 'border-neutral-900 bg-neutral-50/70'
-                          : 'border-neutral-200 bg-white hover:border-neutral-300'
+                          ? 'border-ocean-600 bg-ocean-50/60'
+                          : 'border-ocean-200/80 bg-white hover:border-ocean-300'
                       }`}
                     >
                       <div>
@@ -1583,14 +1583,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             />
                             {expired ? 'Expired' : 'Active'}
                           </span>
-                          <span className="font-mono text-xs font-semibold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded-md tabular-nums">
+                          <span className="font-mono text-xs font-semibold text-ocean-900 bg-ocean-50 border border-ocean-200/80 px-2 py-0.5 rounded-md tabular-nums">
                             {test.accessCode}
                           </span>
                         </div>
-                        <h4 className="font-semibold text-neutral-950 text-sm leading-snug line-clamp-2">
+                        <h4 className="font-semibold text-ocean-950 text-sm leading-snug line-clamp-2">
                           {test.title}
                         </h4>
-                        <div className="mt-2 text-xs text-neutral-500 space-y-1">
+                        <div className="mt-2 text-xs text-slate-500 space-y-1">
                           <p className="font-mono tabular-nums">
                             {test.subjectCode} · {test.timeLimitMinutes || 45}m · {test.questions?.length || 0} items · {test.totalPoints || 0} pts
                           </p>
@@ -1601,8 +1601,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             </p>
                           )}
                           {(test.shuffleQuestions || test.shuffleChoices) && (
-                            <p className="text-xs text-neutral-500 flex items-center gap-1">
-                              <Shuffle className="w-3 h-3 shrink-0" />
+                            <p className="text-xs text-slate-500 flex items-center gap-1">
+                              <Shuffle className="w-3 h-3 text-ocean-500 shrink-0" />
                               <span>
                                 {[
                                   test.shuffleQuestions ? 'Questions shuffled' : null,
@@ -1614,14 +1614,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center gap-2">
+                      <div className="mt-4 pt-3 border-t border-ocean-100 flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             selectActiveAssessment(test);
                             setActiveTab('preview');
                           }}
-                          className="flex-1 h-9 px-3 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="flex-1 h-9 px-3 bg-ocean-700 hover:bg-ocean-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>View QR</span>
@@ -1629,7 +1629,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         <button
                           type="button"
                           onClick={() => setTestToDelete(test)}
-                          className="h-9 px-3 bg-white hover:bg-rose-50 text-neutral-600 hover:text-rose-700 border border-neutral-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          className="h-9 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-ocean-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                           title="Delete Assessment"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1648,9 +1648,9 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
         <div className="mt-8 space-y-6">
           {/* Assessment Switcher if multiple tests exist */}
           {publishedAssessments.length > 1 && (
-            <div className="bg-white rounded-2xl p-4 border border-neutral-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-white rounded-2xl p-4 border border-ocean-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-neutral-500 mr-1">
+                <span className="text-xs font-medium text-slate-500 mr-1">
                   Switch quiz:
                 </span>
                 {publishedAssessments.map(t => (
@@ -1660,8 +1660,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     onClick={() => selectActiveAssessment(t)}
                     className={`px-3 py-1.5 text-xs font-mono rounded-lg font-medium transition-colors cursor-pointer ${
                       generatedTest?.id === t.id
-                        ? 'bg-neutral-950 text-white'
-                        : 'bg-neutral-100 hover:bg-neutral-200/70 text-neutral-700'
+                        ? 'bg-ocean-700 text-white'
+                        : 'bg-ocean-50 hover:bg-ocean-100 text-ocean-900 border border-ocean-200/70'
                     }`}
                   >
                     {t.accessCode} · {t.subjectCode}
@@ -1684,7 +1684,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
           {generatedTest ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* QR Code & Access Card */}
-              <div className="lg:col-span-5 bg-white rounded-2xl p-6 sm:p-7 border border-neutral-200/90 flex flex-col justify-between space-y-5">
+              <div className="lg:col-span-5 bg-white rounded-2xl p-6 sm:p-7 border border-ocean-200/80 shadow-xs flex flex-col justify-between space-y-5">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <span
@@ -1702,22 +1702,22 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setTestToDelete(generatedTest)}
-                      className="p-1.5 text-neutral-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
                       title="Delete this assessment"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <h2 className="text-xl font-semibold text-neutral-950 tracking-tight [text-wrap:balance]">
+                  <h2 className="text-xl font-semibold text-ocean-950 tracking-tight [text-wrap:balance]">
                     {generatedTest.title}
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-1 font-mono tabular-nums">
+                  <p className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
                     {generatedTest.subjectCode} · {generatedTest.timeLimitMinutes} mins · {generatedTest.questions.length} items · {generatedTest.totalPoints} pts
                   </p>
                   {(generatedTest.shuffleQuestions || generatedTest.shuffleChoices) && (
-                    <p className="mt-1.5 text-xs text-neutral-500 inline-flex items-center gap-1.5">
-                      <Shuffle className="w-3.5 h-3.5 text-neutral-400" />
+                    <p className="mt-1.5 text-xs text-slate-500 inline-flex items-center gap-1.5">
+                      <Shuffle className="w-3.5 h-3.5 text-ocean-500" />
                       <span>
                         {[
                           generatedTest.shuffleQuestions ? 'Questions shuffled' : null,
@@ -1728,8 +1728,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   )}
 
                   {/* QR Code & Share Link */}
-                  <div className="mt-5 p-5 bg-neutral-50 rounded-xl border border-neutral-200/80 text-center flex flex-col items-center">
-                    <div className="bg-white p-3 rounded-xl border border-neutral-200/90">
+                  <div className="mt-5 p-5 bg-ocean-50/70 rounded-xl border border-ocean-200/80 text-center flex flex-col items-center">
+                    <div className="bg-white p-3 rounded-xl border border-ocean-200/90 shadow-xs">
                       {qrCodeDataUrl ? (
                         <img
                           src={qrCodeDataUrl}
@@ -1737,35 +1737,35 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           className="w-48 h-48 object-contain"
                         />
                       ) : (
-                        <div className="w-48 h-48 flex items-center justify-center bg-neutral-50 text-neutral-400">
+                        <div className="w-48 h-48 flex items-center justify-center bg-ocean-50 text-ocean-400">
                           <RefreshCw className="w-5 h-5 animate-spin" />
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-neutral-200/80 w-full text-center">
-                      <span className="text-xs text-neutral-500">Access code</span>
-                      <p className="text-3xl font-semibold font-mono tracking-[0.2em] text-neutral-950 mt-0.5 tabular-nums">
+                    <div className="mt-4 pt-4 border-t border-ocean-200/80 w-full text-center">
+                      <span className="text-xs text-slate-500">Access code</span>
+                      <p className="text-3xl font-semibold font-mono tracking-[0.2em] text-ocean-950 mt-0.5 tabular-nums">
                         {generatedTest.accessCode}
                       </p>
                     </div>
 
                     {/* Copy Link */}
                     <div className="mt-4 w-full">
-                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-neutral-200">
+                      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-ocean-200">
                         <input
                           type="text"
                           readOnly
                           value={getAssessmentUrl()}
-                          className="w-full text-xs font-mono bg-transparent px-2 text-neutral-600 select-all focus:outline-none"
+                          className="w-full text-xs font-mono bg-transparent px-2 text-slate-600 select-all focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={handleCopyLink}
-                          className="h-8 px-3 bg-neutral-950 hover:bg-neutral-800 text-white rounded-md text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                          className="h-8 px-3 bg-ocean-700 hover:bg-ocean-800 text-white rounded-md text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                           title="Copy assessment link for sharing"
                         >
-                          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedLink ? 'Copied' : 'Copy'}</span>
                         </button>
                       </div>
@@ -1777,12 +1777,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     className={`mt-5 p-4 rounded-xl border space-y-2.5 ${
                       isAssessmentExpired(generatedTest)
                         ? 'bg-rose-50/50 border-rose-200'
-                        : 'bg-white border-neutral-200'
+                        : 'bg-white border-ocean-200/80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-neutral-700 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+                      <span className="text-xs font-medium text-ocean-900 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-ocean-500" />
                         <span>Expiration schedule</span>
                       </span>
                       {expirationSavedNotice && (
@@ -1796,21 +1796,21 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                         type="date"
                         value={editExpDate}
                         onChange={(e) => setEditExpDate(e.target.value)}
-                        className="w-full h-9 text-xs font-mono bg-white border border-neutral-200 rounded-lg px-2.5 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        className="w-full h-9 text-xs font-mono bg-white border border-ocean-200 rounded-lg px-2.5 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                         title="Expiration Date"
                       />
                       <input
                         type="time"
                         value={editExpTime}
                         onChange={(e) => setEditExpTime(e.target.value)}
-                        className="w-full h-9 text-xs font-mono bg-white border border-neutral-200 rounded-lg px-2.5 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        className="w-full h-9 text-xs font-mono bg-white border border-ocean-200 rounded-lg px-2.5 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                         title="Expiration Time"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       <span
                         className={`text-xs ${
-                          isAssessmentExpired(generatedTest) ? 'text-rose-600 font-medium' : 'text-neutral-500'
+                          isAssessmentExpired(generatedTest) ? 'text-rose-600 font-medium' : 'text-slate-500'
                         }`}
                       >
                         {generatedTest.expiresAt
@@ -1823,7 +1823,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             type="button"
                             disabled={savingExpiration}
                             onClick={() => handleUpdateGeneratedTestExpiration(true)}
-                            className="h-8 px-2.5 text-xs font-medium rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-600 cursor-pointer disabled:opacity-50"
+                            className="h-8 px-2.5 text-xs font-medium rounded-lg border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-800 cursor-pointer disabled:opacity-50"
                           >
                             Remove
                           </button>
@@ -1832,7 +1832,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           type="button"
                           disabled={savingExpiration || (!editExpDate && !editExpTime)}
                           onClick={() => handleUpdateGeneratedTestExpiration(false)}
-                          className="h-8 px-3 text-xs font-medium rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white cursor-pointer disabled:opacity-40"
+                          className="h-8 px-3 text-xs font-medium rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white cursor-pointer disabled:opacity-40"
                         >
                           {savingExpiration ? 'Saving...' : 'Save'}
                         </button>
@@ -1842,11 +1842,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 </div>
 
                 {/* Actions */}
-                <div className="pt-4 border-t border-neutral-100 space-y-2.5">
+                <div className="pt-4 border-t border-ocean-100 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => onNavigateToAssessment(generatedTest.id)}
-                    className="w-full h-11 px-4 bg-neutral-950 hover:bg-neutral-800 text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full h-11 px-4 bg-ocean-700 hover:bg-ocean-800 text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Launch cadet assessment window</span>
@@ -1856,25 +1856,25 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     <button
                       type="button"
                       onClick={downloadQrCode}
-                      className="h-9 px-2 border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-9 px-2 border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5 text-ocean-600" />
                       <span>Save QR</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onNavigateToResults(generatedTest.id)}
-                      className="h-9 px-2 border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-9 px-2 border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
+                      <BookOpen className="w-3.5 h-3.5 text-ocean-600" />
                       <span>Results</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setTestToDelete(generatedTest)}
-                      className="h-9 px-2 border border-neutral-200 hover:border-rose-200 hover:bg-rose-50 text-neutral-600 hover:text-rose-700 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-9 px-2 border border-ocean-200 hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -1884,31 +1884,31 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               </div>
 
               {/* Generated Quiz Items Review Card */}
-              <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 border border-neutral-200/90">
-                <div className="flex items-center justify-between gap-3 pb-5 border-b border-neutral-100 mb-5">
+              <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 border border-ocean-200/80 shadow-xs">
+                <div className="flex items-center justify-between gap-3 pb-5 border-b border-ocean-100 mb-5">
                   <div>
-                    <h3 className="text-base font-semibold text-neutral-950 tracking-tight">
+                    <h3 className="text-base font-semibold text-ocean-950 tracking-tight">
                       Assessment items ({generatedTest.questions.length})
                     </h3>
-                    <p className="text-xs text-neutral-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Cognitive classification, answer keys, and point distribution.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('create')}
-                    className="h-9 px-3.5 text-xs font-medium text-neutral-700 hover:text-neutral-950 bg-white hover:bg-neutral-50 rounded-lg border border-neutral-200 transition-colors cursor-pointer shrink-0"
+                    className="h-9 px-3.5 text-xs font-medium text-ocean-900 bg-white hover:bg-ocean-50 rounded-lg border border-ocean-200 transition-colors cursor-pointer shrink-0"
                   >
                     Reconfigure quiz
                   </button>
                 </div>
 
-                <div className="divide-y divide-neutral-100 max-h-[760px] overflow-y-auto pr-1">
+                <div className="divide-y divide-ocean-100 max-h-[760px] overflow-y-auto pr-1">
                   {generatedTest.questions.map((q, idx) => (
                     <div key={q.id || idx} className="py-5 first:pt-0 last:pb-0 space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2 text-xs text-neutral-500">
-                          <span className="font-mono font-semibold text-neutral-950 tabular-nums">
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <span className="font-mono font-semibold text-ocean-950 tabular-nums">
                             Q{idx + 1}
                           </span>
                           <span>·</span>
@@ -1916,12 +1916,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           <span>·</span>
                           <span className="uppercase font-mono text-[11px]">{q.format}</span>
                         </div>
-                        <span className="text-xs font-mono tabular-nums text-neutral-600">
+                        <span className="text-xs font-mono tabular-nums text-slate-600">
                           {q.points} {q.points === 1 ? 'pt' : 'pts'}
                         </span>
                       </div>
 
-                      <div className="text-sm text-neutral-900 leading-relaxed">
+                      <div className="text-sm text-ocean-950 leading-relaxed">
                         <MathRenderer text={q.stem} />
                       </div>
 
@@ -1937,13 +1937,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                 className={`px-3 py-2 rounded-lg text-xs flex items-center justify-between border ${
                                   isCorrect
                                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 font-medium'
-                                    : 'bg-neutral-50/70 border-neutral-200/70 text-neutral-700'
+                                    : 'bg-ocean-50/50 border-ocean-200/70 text-slate-700'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5">
                                   <span
                                     className={`w-5 h-5 rounded-md flex items-center justify-center font-mono text-[11px] font-semibold shrink-0 ${
-                                      isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-neutral-200 text-neutral-600'
+                                      isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-ocean-200 text-ocean-700'
                                     }`}
                                   >
                                     {letter}
@@ -1973,8 +1973,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       )}
 
                       {q.format === 'essay' && q.sampleAnswer && (
-                        <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200/80 text-xs text-neutral-600">
-                          <span className="font-medium text-neutral-800 block mb-1">
+                        <div className="p-3 bg-ocean-50/60 rounded-lg border border-ocean-200/80 text-xs text-slate-600">
+                          <span className="font-medium text-ocean-900 block mb-1">
                             Model response
                           </span>
                           <div className="leading-relaxed">
@@ -1988,18 +1988,18 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-12 border border-neutral-200/90 text-center">
-              <div className="w-11 h-11 rounded-full bg-neutral-100 flex items-center justify-center mx-auto text-neutral-500 mb-4">
+            <div className="bg-white rounded-2xl p-12 border border-ocean-200/80 shadow-xs text-center">
+              <div className="w-11 h-11 rounded-full bg-ocean-50 border border-ocean-200 flex items-center justify-center mx-auto text-ocean-600 mb-4">
                 <QrCode className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-semibold text-neutral-950">No assessment selected</h3>
-              <p className="text-sm text-neutral-500 max-w-md mx-auto mt-1 mb-6">
+              <h3 className="text-base font-semibold text-ocean-950">No assessment selected</h3>
+              <p className="text-sm text-slate-500 max-w-md mx-auto mt-1 mb-6">
                 Create a new quiz or select an active published assessment to view its QR code and items.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab('create')}
-                className="h-10 px-5 bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="h-10 px-5 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Open Quiz Generator
               </button>
@@ -2013,29 +2013,29 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             onDragOver={handleXmlDragOver}
             onDragLeave={handleXmlDragLeave}
             onDrop={handleXmlDrop}
-            className={`bg-white rounded-2xl p-6 sm:p-7 border transition-all relative ${
-              xmlIsDragging ? 'border-neutral-900 ring-2 ring-neutral-900/10' : 'border-neutral-200/90'
+            className={`bg-white rounded-2xl p-6 sm:p-7 border shadow-xs transition-all relative ${
+              xmlIsDragging ? 'border-ocean-600 ring-2 ring-ocean-500/20' : 'border-ocean-200/80'
             }`}
           >
             {/* Dragging Overlay */}
             {xmlIsDragging && (
-              <div className="absolute inset-0 z-20 bg-white/90 backdrop-blur-xs border-2 border-dashed border-neutral-900 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
-                <div className="w-12 h-12 rounded-full bg-neutral-950 text-white flex items-center justify-center mb-3">
+              <div className="absolute inset-0 z-20 bg-white/90 backdrop-blur-xs border-2 border-dashed border-ocean-600 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
+                <div className="w-12 h-12 rounded-full bg-ocean-700 text-white flex items-center justify-center mb-3">
                   <UploadCloud className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-semibold text-neutral-950">
+                <h3 className="text-base font-semibold text-ocean-950">
                   Drop Moodle XML file to import questions
                 </h3>
               </div>
             )}
 
             {/* Question Bank Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-neutral-100 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-ocean-100 mb-6">
               <div>
-                <h2 className="text-lg font-semibold text-neutral-950 tracking-tight">
+                <h2 className="text-lg font-semibold text-ocean-950 tracking-tight">
                   Question bank
                 </h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Organize topics, author items with LaTeX formulas, or import from Moodle XML.
                 </p>
               </div>
@@ -2044,14 +2044,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAddingTopic(true)}
-                  className="h-10 px-4 bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add topic</span>
                 </button>
 
-                <label className="cursor-pointer h-10 px-4 bg-white hover:bg-neutral-50 text-neutral-800 text-sm font-medium rounded-lg transition-colors border border-neutral-200 inline-flex items-center gap-1.5">
-                  <UploadCloud className="w-4 h-4 text-neutral-500" />
+                <label className="cursor-pointer h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium rounded-lg transition-colors border border-ocean-200 inline-flex items-center gap-1.5">
+                  <UploadCloud className="w-4 h-4 text-ocean-600" />
                   <span>Import Moodle XML</span>
                   <input
                     type="file"
@@ -2064,7 +2064,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             </div>
 
             {/* Drag & Drop Dropzone */}
-            <div className="relative mb-6 px-5 py-6 border border-dashed border-neutral-300 hover:border-neutral-400 bg-neutral-50/70 hover:bg-neutral-50 rounded-xl transition-colors text-center cursor-pointer">
+            <div className="relative mb-6 px-5 py-6 border border-dashed border-ocean-300 hover:border-ocean-500 bg-ocean-50/50 hover:bg-ocean-50 rounded-xl transition-colors text-center cursor-pointer">
               <input
                 type="file"
                 accept=".xml"
@@ -2073,14 +2073,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 title="Drag & drop Moodle XML file here or click to select"
               />
               <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-                <UploadCloud className="w-5 h-5 text-neutral-400" />
-                <p className="text-sm text-neutral-700">
+                <UploadCloud className="w-5 h-5 text-ocean-500" />
+                <p className="text-sm text-slate-700">
                   Drag and drop a Moodle XML file here, or{' '}
-                  <span className="font-medium text-neutral-950 underline underline-offset-4">
+                  <span className="font-medium text-ocean-700 underline underline-offset-4">
                     browse files
                   </span>
                 </p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-slate-500">
                   Supports standard Moodle XML exports (.xml) with multiple choice, essay, and rationale fields.
                 </p>
               </div>
@@ -2088,9 +2088,9 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
             {/* Inline Add Topic Form */}
             {isAddingTopic && (
-              <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xl mb-6 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+              <div className="p-4 bg-ocean-50/70 border border-ocean-200 rounded-xl mb-6 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                     New topic name
                   </label>
                   <input
@@ -2098,7 +2098,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     value={newTopicTitle}
                     onChange={(e) => setNewTopicTitle(e.target.value)}
                     placeholder="e.g. Navigational Instruments & ECDIS"
-                    className="w-full h-10 text-sm bg-white border border-neutral-200 rounded-lg px-3.5 text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                    className="w-full h-10 text-sm bg-white border border-ocean-200 rounded-lg px-3.5 text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     autoFocus
                   />
                 </div>
@@ -2106,7 +2106,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddTopic}
-                    className="h-10 px-4 bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                    className="h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
                   >
                     Save topic
                   </button>
@@ -2116,7 +2116,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       setIsAddingTopic(false);
                       setNewTopicTitle('');
                     }}
-                    className="h-10 px-3.5 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-medium rounded-lg border border-neutral-200 transition-colors cursor-pointer"
+                    className="h-10 px-3.5 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium rounded-lg border border-ocean-200 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -2125,23 +2125,23 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
             )}
 
             {Object.keys(questionBank).length === 0 ? (
-              <div className="text-center py-12 border border-dashed border-neutral-200 rounded-xl">
-                <p className="text-sm font-medium text-neutral-700">No topics in your question bank yet.</p>
-                <p className="text-xs text-neutral-500 mt-1">
+              <div className="text-center py-12 border border-dashed border-ocean-200 rounded-xl bg-ocean-50/30">
+                <p className="text-sm font-medium text-ocean-900">No topics in your question bank yet.</p>
+                <p className="text-xs text-slate-500 mt-1">
                   Click "Add topic" above or upload a Moodle XML file to get started.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 {(Object.entries(questionBank) as [string, Question[]][]).map(([topic, questions]) => (
-                  <div key={topic} className="border border-neutral-200 rounded-xl overflow-hidden">
+                  <div key={topic} className="border border-ocean-200/80 rounded-xl overflow-hidden">
                     {/* Topic Header Bar */}
-                    <div className="bg-neutral-50/80 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="bg-ocean-50/70 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                       {editingTopicId === topic ? (
                         <div className="flex items-center gap-2 flex-1 max-w-md">
                           <input
                             type="text"
-                            className="flex-1 h-9 text-sm bg-white border border-neutral-300 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                            className="flex-1 h-9 text-sm bg-white border border-ocean-300 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                             value={editingTopicName}
                             onChange={(e) => setEditingTopicName(e.target.value)}
                             autoFocus
@@ -2149,14 +2149,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRenameTopic(topic)}
-                            className="h-9 px-3 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
+                            className="h-9 px-3 bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
                           >
                             Save
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingTopicId(null)}
-                            className="h-9 px-3 bg-white hover:bg-neutral-100 text-neutral-700 text-xs font-medium rounded-lg border border-neutral-200 transition-colors cursor-pointer"
+                            className="h-9 px-3 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-medium rounded-lg border border-ocean-200 transition-colors cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -2169,15 +2169,15 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             className="flex items-center gap-2 cursor-pointer text-left focus:outline-none min-w-0"
                           >
                             {collapsedTopics[topic] ? (
-                              <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                              <ChevronRight className="w-4 h-4 text-ocean-500 shrink-0" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 text-neutral-400 shrink-0" />
+                              <ChevronDown className="w-4 h-4 text-ocean-500 shrink-0" />
                             )}
-                            <h3 className="text-sm font-semibold text-neutral-950 select-none truncate">
+                            <h3 className="text-sm font-semibold text-ocean-950 select-none truncate">
                               {topic}
                             </h3>
                           </button>
-                          <span className="text-xs font-mono tabular-nums text-neutral-500">
+                          <span className="text-xs font-mono tabular-nums text-slate-500">
                             · {questions.length} {questions.length === 1 ? 'item' : 'items'}
                           </span>
                         </div>
@@ -2188,7 +2188,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenAddQuestionModal(topic)}
-                            className="h-8 px-3 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            className="h-8 px-3 bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add question</span>
@@ -2200,17 +2200,17 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                               setEditingTopicId(topic);
                               setEditingTopicName(topic);
                             }}
-                            className="h-8 px-2.5 bg-white hover:bg-neutral-100 text-neutral-700 text-xs font-medium rounded-lg border border-neutral-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            className="h-8 px-2.5 bg-white hover:bg-ocean-50 text-ocean-900 text-xs font-medium rounded-lg border border-ocean-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                             title="Rename Topic"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-neutral-500" />
+                            <Edit3 className="w-3.5 h-3.5 text-ocean-600" />
                             <span>Rename</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleOpenDeleteTopicModal(topic)}
-                            className="h-8 w-8 inline-flex items-center justify-center text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            className="h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                             title="Delete Topic"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2221,20 +2221,20 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
                     {/* Topic Questions List */}
                     {!collapsedTopics[topic] && (
-                      <div className="bg-white max-h-[460px] overflow-y-auto divide-y divide-neutral-100 border-t border-neutral-200/80">
+                      <div className="bg-white max-h-[460px] overflow-y-auto divide-y divide-ocean-100 border-t border-ocean-200/80">
                         {questions.length === 0 ? (
-                          <p className="text-xs text-neutral-400 py-6 text-center">
+                          <p className="text-xs text-slate-400 py-6 text-center">
                             No questions in this topic yet. Click "Add question" to create one.
                           </p>
                         ) : (
                           questions.map((q, idx) => (
                             <div
                               key={q.id + idx}
-                              className="p-4 text-xs text-neutral-700 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-neutral-50/40 transition-colors"
+                              className="p-4 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-ocean-50/40 transition-colors"
                             >
                               <div className="flex-1 min-w-0 space-y-2">
-                                <div className="flex items-center gap-2 text-xs text-neutral-500">
-                                  <span className="font-mono font-semibold text-neutral-900 tabular-nums">
+                                <div className="flex items-center gap-2 text-xs text-slate-500">
+                                  <span className="font-mono font-semibold text-ocean-950 tabular-nums">
                                     #{idx + 1}
                                   </span>
                                   <span>·</span>
@@ -2245,7 +2245,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                   <span className="font-mono tabular-nums">{q.points || 2} pts</span>
                                 </div>
 
-                                <div className="text-sm text-neutral-900 leading-relaxed">
+                                <div className="text-sm text-ocean-950 leading-relaxed">
                                   <MathRenderer text={q.stem} />
                                 </div>
 
@@ -2260,12 +2260,12 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                           className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-2 border ${
                                             isCorrect
                                               ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 font-medium'
-                                              : 'bg-neutral-50/70 border-neutral-200/70 text-neutral-600'
+                                              : 'bg-ocean-50/50 border-ocean-200/70 text-slate-700'
                                           }`}
                                         >
                                           <span
                                             className={`w-4 h-4 rounded text-[10px] font-mono font-semibold flex items-center justify-center shrink-0 ${
-                                              isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-neutral-200 text-neutral-500'
+                                              isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-ocean-200 text-ocean-700'
                                             }`}
                                           >
                                             {letter}
@@ -2289,8 +2289,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                 )}
 
                                 {q.explanation && (
-                                  <div className="text-xs text-neutral-600 bg-neutral-50 p-2.5 rounded-lg border border-neutral-200/70">
-                                    <span className="font-medium text-neutral-800 mr-1">Rationale:</span>
+                                  <div className="text-xs text-slate-600 bg-ocean-50/50 p-2.5 rounded-lg border border-ocean-200/70">
+                                    <span className="font-medium text-ocean-900 mr-1">Rationale:</span>
                                     <MathRenderer text={q.explanation} />
                                   </div>
                                 )}
@@ -2300,7 +2300,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditQuestionModal(topic, idx, q)}
-                                  className="p-1.5 text-neutral-400 hover:text-neutral-950 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-ocean-700 hover:bg-ocean-50 rounded-lg transition-colors cursor-pointer"
                                   title="Edit Question"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
@@ -2315,7 +2315,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                       return newBank;
                                     });
                                   }}
-                                  className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                   title="Delete Question"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2352,21 +2352,21 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
       {/* QUESTION EDITOR MODAL */}
       {questionModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-neutral-200 shadow-xl max-w-2xl w-full p-6 space-y-5 font-sans max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between pb-4 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-ocean-200/90 shadow-xl max-w-2xl w-full p-6 space-y-5 font-sans max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between pb-4 border-b border-ocean-100">
               <div>
-                <h3 className="text-lg font-semibold text-neutral-950 tracking-tight">
+                <h3 className="text-lg font-semibold text-ocean-950 tracking-tight">
                   {questionModal.editIndex !== null ? 'Edit question' : 'Add question'}
                 </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Topic: {questionModal.topic}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setQuestionModal(prev => ({ ...prev, isOpen: false }))}
-                className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-ocean-900 hover:bg-ocean-50 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2376,11 +2376,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               {/* Question Stem */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-medium text-neutral-700">
+                  <label className="block text-xs font-medium text-ocean-900">
                     Question stem
                   </label>
-                  <span className="text-[11px] text-neutral-400">
-                    LaTeX math: <code className="bg-neutral-100 px-1 py-0.5 rounded text-neutral-700">$...$</code> or <code className="bg-neutral-100 px-1 py-0.5 rounded text-neutral-700">$$...$$</code>
+                  <span className="text-[11px] text-slate-400">
+                    LaTeX math: <code className="bg-ocean-50 px-1 py-0.5 rounded text-ocean-800 border border-ocean-200/70">$...$</code> or <code className="bg-ocean-50 px-1 py-0.5 rounded text-ocean-800 border border-ocean-200/70">$$...$$</code>
                   </span>
                 </div>
 
@@ -2398,14 +2398,14 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   value={questionModal.stem}
                   onChange={(e) => setQuestionModal(prev => ({ ...prev, stem: e.target.value }))}
                   rows={3}
-                  className="w-full text-sm bg-white border border-neutral-200 rounded-lg p-3 text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                  className="w-full text-sm bg-white border border-ocean-200 rounded-lg p-3 text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                   placeholder="Enter question text (e.g. Calculate the kinetic energy $E_k = \frac{1}{2}mv^2$ for a 2kg mass...)"
                 />
 
                 {questionModal.stem && (questionModal.stem.includes('$') || questionModal.stem.includes('\\(') || questionModal.stem.includes('\\[')) && (
-                  <div className="mt-2 p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-xs">
-                    <span className="font-medium text-neutral-500 block mb-1">Live math preview</span>
-                    <div className="text-neutral-950">
+                  <div className="mt-2 p-3 bg-ocean-50/70 border border-ocean-200 rounded-lg text-xs">
+                    <span className="font-medium text-ocean-700 block mb-1">Live math preview</span>
+                    <div className="text-ocean-950">
                       <MathRenderer text={questionModal.stem} />
                     </div>
                   </div>
@@ -2414,13 +2414,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                     Format
                   </label>
                   <select
                     value={questionModal.format}
                     onChange={(e) => setQuestionModal(prev => ({ ...prev, format: e.target.value as QuestionFormat }))}
-                    className="w-full h-10 text-sm bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                    className="w-full h-10 text-sm bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                   >
                     <option value="mcq">Multiple Choice</option>
                     <option value="identification">Identification</option>
@@ -2429,13 +2429,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                     Bloom&apos;s taxonomy
                   </label>
                   <select
                     value={questionModal.bloomLevel}
                     onChange={(e) => setQuestionModal(prev => ({ ...prev, bloomLevel: e.target.value as BloomsLevel }))}
-                    className="w-full h-10 text-sm bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                    className="w-full h-10 text-sm bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                   >
                     <option value="remembering">1. Remembering</option>
                     <option value="understanding">2. Understanding</option>
@@ -2447,7 +2447,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-medium text-ocean-900 mb-1.5">
                     Points
                   </label>
                   <input
@@ -2456,19 +2456,19 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     max={50}
                     value={questionModal.points}
                     onChange={(e) => setQuestionModal(prev => ({ ...prev, points: Number(e.target.value) }))}
-                    className="w-full h-10 text-sm font-mono tabular-nums bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                    className="w-full h-10 text-sm font-mono tabular-nums bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* MCQ Options */}
               {questionModal.format === 'mcq' && (
-                <div className="space-y-3 bg-neutral-50 p-4 rounded-xl border border-neutral-200/80">
+                <div className="space-y-3 bg-ocean-50/60 p-4 rounded-xl border border-ocean-200/80">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <label className="block text-xs font-medium text-neutral-800">
+                    <label className="block text-xs font-medium text-ocean-950">
                       Choices &amp; answer key
                     </label>
-                    <span className="text-[11px] text-neutral-500">
+                    <span className="text-[11px] text-slate-500">
                       Insert formula into the focused option
                     </span>
                   </div>
@@ -2503,8 +2503,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           key={idx}
                           className={`p-2 rounded-lg border transition-colors ${
                             isTargeted
-                              ? 'bg-white border-neutral-900'
-                              : 'bg-white border-neutral-200'
+                              ? 'bg-white border-ocean-600'
+                              : 'bg-white border-ocean-200/80'
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -2514,8 +2514,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                               title={`Focus Option ${letter} for formula insertion`}
                               className={`w-7 h-7 rounded-md font-mono font-semibold text-xs flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                                 isTargeted
-                                  ? 'bg-neutral-950 text-white'
-                                  : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                                  ? 'bg-ocean-700 text-white'
+                                  : 'bg-ocean-50 text-ocean-800 hover:bg-ocean-100'
                               }`}
                             >
                               {letter}
@@ -2530,7 +2530,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                                 setQuestionModal(prev => ({ ...prev, options: newOpts }));
                               }}
                               placeholder={`Option ${letter}`}
-                              className="flex-1 h-9 text-sm border border-neutral-200 rounded-lg px-2.5 text-neutral-950 focus:outline-none focus:border-neutral-900 bg-white"
+                              className="flex-1 h-9 text-sm border border-ocean-200 rounded-lg px-2.5 text-ocean-950 focus:outline-none focus:border-ocean-600 bg-white"
                             />
                             <button
                               type="button"
@@ -2541,7 +2541,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                               className={`h-9 px-3 text-xs font-medium rounded-lg border transition-colors shrink-0 cursor-pointer ${
                                 isCorrect
                                   ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'
+                                  : 'bg-white text-ocean-800 border-ocean-200 hover:bg-ocean-50'
                               }`}
                             >
                               {isCorrect ? 'Correct' : 'Set key'}
@@ -2549,8 +2549,8 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                           </div>
 
                           {hasMath && (
-                            <div className="mt-1.5 pl-9 text-xs flex items-center gap-2 text-neutral-700">
-                              <span className="text-[11px] text-neutral-400 shrink-0">Preview:</span>
+                            <div className="mt-1.5 pl-9 text-xs flex items-center gap-2 text-slate-700">
+                              <span className="text-[11px] text-slate-400 shrink-0">Preview:</span>
                               <MathRenderer text={opt} inline />
                             </div>
                           )}
@@ -2565,11 +2565,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               {questionModal.format === 'identification' && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-neutral-700">
+                    <label className="block text-xs font-medium text-ocean-900">
                       Correct answer keyword or formula
                     </label>
-                    <span className="text-[11px] text-neutral-400">
-                      Supports <code className="bg-neutral-100 px-1 py-0.5 rounded text-neutral-700">$...$</code>
+                    <span className="text-[11px] text-slate-400">
+                      Supports <code className="bg-ocean-50 px-1 py-0.5 rounded text-ocean-800 border border-ocean-200/70">$...$</code>
                     </span>
                   </div>
 
@@ -2585,7 +2585,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     type="text"
                     value={questionModal.correctAnswer}
                     onChange={(e) => setQuestionModal(prev => ({ ...prev, correctAnswer: e.target.value }))}
-                    className="w-full h-10 text-sm font-mono bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                    className="w-full h-10 text-sm font-mono bg-white border border-ocean-200 rounded-lg px-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                     placeholder="e.g. Safe Speed or $F = ma$"
                   />
 
@@ -2602,11 +2602,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               {questionModal.format === 'essay' && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-neutral-700">
+                    <label className="block text-xs font-medium text-ocean-900">
                       Model response / rubric criteria
                     </label>
-                    <span className="text-[11px] text-neutral-400">
-                      Supports <code className="bg-neutral-100 px-1 py-0.5 rounded text-neutral-700">$...$</code>
+                    <span className="text-[11px] text-slate-400">
+                      Supports <code className="bg-ocean-50 px-1 py-0.5 rounded text-ocean-800 border border-ocean-200/70">$...$</code>
                     </span>
                   </div>
 
@@ -2622,13 +2622,13 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     value={questionModal.sampleAnswer}
                     onChange={(e) => setQuestionModal(prev => ({ ...prev, sampleAnswer: e.target.value }))}
                     rows={3}
-                    className="w-full text-sm bg-white border border-neutral-200 rounded-lg p-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                    className="w-full text-sm bg-white border border-ocean-200 rounded-lg p-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                     placeholder="Provide model answer criteria for manual grading..."
                   />
 
                   {questionModal.sampleAnswer && (questionModal.sampleAnswer.includes('$') || questionModal.sampleAnswer.includes('\\')) && (
-                    <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-xs">
-                      <span className="font-medium text-neutral-500 block mb-1">Live math preview</span>
+                    <div className="p-3 bg-ocean-50/70 border border-ocean-200 rounded-lg text-xs">
+                      <span className="font-medium text-ocean-700 block mb-1">Live math preview</span>
                       <MathRenderer text={questionModal.sampleAnswer} />
                     </div>
                   )}
@@ -2638,11 +2638,11 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               {/* Explanation / Rationale */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-neutral-700">
+                  <label className="block text-xs font-medium text-ocean-900">
                     Explanation / rationale (optional)
                   </label>
-                  <span className="text-[11px] text-neutral-400">
-                    Supports <code className="bg-neutral-100 px-1 py-0.5 rounded text-neutral-700">$...$</code>
+                  <span className="text-[11px] text-slate-400">
+                    Supports <code className="bg-ocean-50 px-1 py-0.5 rounded text-ocean-800 border border-ocean-200/70">$...$</code>
                   </span>
                 </div>
 
@@ -2658,31 +2658,31 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                   value={questionModal.explanation}
                   onChange={(e) => setQuestionModal(prev => ({ ...prev, explanation: e.target.value }))}
                   rows={2}
-                  className="w-full text-sm bg-white border border-neutral-200 rounded-lg p-3 text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                  className="w-full text-sm bg-white border border-ocean-200 rounded-lg p-3 text-ocean-950 focus:border-ocean-600 focus:outline-none"
                   placeholder="Reference rationale or derivation for post-assessment review..."
                 />
 
                 {questionModal.explanation && (questionModal.explanation.includes('$') || questionModal.explanation.includes('\\(') || questionModal.explanation.includes('\\[')) && (
-                  <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-xs">
-                    <span className="font-medium text-neutral-500 block mb-1">Live math preview</span>
+                  <div className="p-3 bg-ocean-50/70 border border-ocean-200 rounded-lg text-xs">
+                    <span className="font-medium text-ocean-700 block mb-1">Live math preview</span>
                     <MathRenderer text={questionModal.explanation} />
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="pt-4 border-t border-neutral-100 flex items-center justify-end gap-2">
+            <div className="pt-4 border-t border-ocean-100 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setQuestionModal(prev => ({ ...prev, isOpen: false }))}
-                className="h-10 px-4 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 border border-ocean-200 text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveQuestionModal}
-                className="h-10 px-5 bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="h-10 px-5 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Save question
               </button>
@@ -2693,18 +2693,18 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
       {/* DELETE TOPIC CONFIRMATION MODAL */}
       {deleteTopicModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 shadow-xl max-w-md w-full p-6 space-y-4 font-sans">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/90 shadow-xl max-w-md w-full p-6 space-y-4 font-sans">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-neutral-950">Delete topic?</h3>
-                <p className="text-sm text-neutral-600 mt-1 leading-relaxed">
+                <h3 className="text-base font-semibold text-ocean-950">Delete topic?</h3>
+                <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                   Are you sure you want to permanently remove{' '}
-                  <strong className="font-medium text-neutral-950">&ldquo;{deleteTopicModal.topic}&rdquo;</strong> and all{' '}
-                  <strong className="font-medium text-neutral-950">
+                  <strong className="font-medium text-ocean-950">&ldquo;{deleteTopicModal.topic}&rdquo;</strong> and all{' '}
+                  <strong className="font-medium text-ocean-950">
                     {questionBank[deleteTopicModal.topic]?.length || 0}
                   </strong>{' '}
                   questions in it?
@@ -2716,7 +2716,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteTopicModal({ isOpen: false, topic: '' })}
-                className="h-10 px-4 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 border border-ocean-200 text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -2735,23 +2735,23 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
 
       {/* DELETE PUBLISHED ASSESSMENT CONFIRMATION MODAL */}
       {testToDelete && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 shadow-xl max-w-md w-full p-6 space-y-4 font-sans">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/90 shadow-xl max-w-md w-full p-6 space-y-4 font-sans">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-neutral-950">Delete published assessment?</h3>
-                <p className="text-xs font-mono text-neutral-500 mt-0.5">
+                <h3 className="text-base font-semibold text-ocean-950">Delete published assessment?</h3>
+                <p className="text-xs font-mono text-slate-500 mt-0.5">
                   Code: {testToDelete.accessCode}
                 </p>
               </div>
             </div>
 
-            <p className="text-sm text-neutral-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               This will permanently delete{' '}
-              <strong className="font-medium text-neutral-950">&ldquo;{testToDelete.title}&rdquo;</strong> ({testToDelete.subjectCode}), deactivate its QR code, and remove it from cadet terminals.
+              <strong className="font-medium text-ocean-950">&ldquo;{testToDelete.title}&rdquo;</strong> ({testToDelete.subjectCode}), deactivate its QR code, and remove it from cadet terminals.
             </p>
 
             <div className="pt-2 flex items-center justify-end gap-2">
@@ -2759,7 +2759,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                 type="button"
                 disabled={isDeletingTest}
                 onClick={() => setTestToDelete(null)}
-                className="h-10 px-4 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                className="h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 border border-ocean-200 text-sm font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>

@@ -182,34 +182,34 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
 
   if (pendingAccount || pendingMessage) {
     return (
-      <div className="min-h-[calc(100vh-140px)] bg-[#fafafa] flex items-center justify-center px-4 py-14">
-        <div className="w-full max-w-md bg-white border border-neutral-200/90 rounded-2xl p-7 sm:p-9 space-y-6">
+      <div className="min-h-[calc(100vh-140px)] bg-ocean-50 flex items-center justify-center px-4 py-14">
+        <div className="w-full max-w-md bg-white border border-ocean-200/80 rounded-2xl p-7 sm:p-9 space-y-6">
           <div className="space-y-2">
-            <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center">
               <Clock className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
+            <h1 className="text-xl font-semibold tracking-tight text-ocean-950">
               Registration submitted
             </h1>
-            <p className="text-sm text-neutral-600 leading-relaxed">{pendingMessage}</p>
+            <p className="text-sm text-slate-600 leading-relaxed">{pendingMessage}</p>
           </div>
 
           {pendingAccount && (
-            <dl className="border-t border-b border-neutral-100 py-4 space-y-2.5 text-sm">
+            <dl className="border-t border-b border-ocean-100 py-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-neutral-500">Name</dt>
-                <dd className="font-medium text-neutral-950 text-right">{pendingAccount.name}</dd>
+                <dt className="text-slate-500">Name</dt>
+                <dd className="font-medium text-ocean-950 text-right">{pendingAccount.name}</dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-neutral-500">Email</dt>
-                <dd className="font-mono text-xs text-neutral-900 text-right">{pendingAccount.email}</dd>
+                <dt className="text-slate-500">Email</dt>
+                <dd className="font-mono text-xs text-ocean-900 text-right">{pendingAccount.email}</dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-neutral-500">Role</dt>
-                <dd className="capitalize text-neutral-900">{pendingAccount.role}</dd>
+                <dt className="text-slate-500">Role</dt>
+                <dd className="capitalize text-ocean-900">{pendingAccount.role}</dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-neutral-500">Status</dt>
+                <dt className="text-slate-500">Status</dt>
                 <dd className="font-medium text-amber-700">Pending approval</dd>
               </div>
             </dl>
@@ -219,7 +219,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToLogin(accountType)}
-              className="flex-1 h-10 px-4 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer"
+              className="flex-1 h-10 px-4 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors cursor-pointer"
             >
               Return to sign in
             </button>
@@ -236,7 +236,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   setName('');
                   setSecurityAnswer('');
                 }}
-                className="flex-1 h-10 px-4 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-900 text-sm font-medium transition-colors cursor-pointer"
+                className="flex-1 h-10 px-4 rounded-lg border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-sm font-medium transition-colors cursor-pointer"
               >
                 Set up admin
               </button>
@@ -248,27 +248,27 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
   }
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#fafafa] flex items-center">
+    <div className="min-h-[calc(100vh-140px)] bg-ocean-50 flex items-center">
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* Left Editorial Column */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
             <div className="space-y-3">
-              <p className="text-xs font-medium text-neutral-500">
+              <p className="text-xs font-semibold text-ocean-600 tracking-wide">
                 {isFirstRunAdminSetup
                   ? 'Initial Setup'
                   : isAdminMode
                   ? 'Administrator Access'
                   : 'Faculty Registration'}
               </p>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-neutral-950 [text-wrap:balance]">
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ocean-950 [text-wrap:balance]">
                 {isFirstRunAdminSetup
                   ? 'Claim the Primary Admin account'
                   : isAdminMode
                   ? 'Register an administrator'
                   : 'Request an instructor account'}
               </h1>
-              <p className="text-sm leading-relaxed text-neutral-600 max-w-sm">
+              <p className="text-sm leading-relaxed text-slate-600 max-w-sm">
                 {isFirstRunAdminSetup
                   ? 'No administrator has been configured yet. Create the first admin account to oversee instructor approvals and recovery requests.'
                   : isAdminMode
@@ -277,12 +277,12 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
               </p>
             </div>
 
-            <div className="hidden lg:block border-t border-neutral-200 pt-6 space-y-4 text-sm text-neutral-600">
+            <div className="hidden lg:block border-t border-ocean-200/80 pt-6 space-y-4 text-sm text-slate-600">
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-ocean-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-neutral-900">Approval workflow</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="font-medium text-ocean-900">Approval workflow</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {isFirstRunAdminSetup
                       ? 'First-run setup automatically locks open admin registration once claimed.'
                       : 'New accounts are reviewed inside the Admin Console before access is granted.'}
@@ -290,10 +290,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-ocean-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-neutral-900">Built-in password recovery</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="font-medium text-ocean-900">Built-in password recovery</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Your security recovery answer is hashed and lets you reset your password anytime.
                   </p>
                 </div>
@@ -304,7 +304,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToLogin(accountType)}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-900 hover:text-blue-600 transition-colors cursor-pointer w-fit"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ocean-700 hover:text-ocean-900 transition-colors cursor-pointer w-fit"
               >
                 <span>Already registered? Sign in</span>
                 <ArrowRight className="w-4 h-4" />
@@ -312,7 +312,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToAssessment}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer w-fit"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-ocean-800 transition-colors cursor-pointer w-fit"
               >
                 <span>Go to Cadet Assessment Terminal</span>
               </button>
@@ -321,9 +321,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
 
           {/* Right Form Surface */}
           <div className="lg:col-span-7">
-            <div className="bg-white border border-neutral-200/90 rounded-2xl p-6 sm:p-8 lg:p-10">
+            <div className="bg-white border border-ocean-200/80 rounded-2xl p-6 sm:p-8 lg:p-10">
               {/* Role Segmented Switcher */}
-              <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-xl mb-7">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-ocean-100/80 rounded-xl mb-7">
                 <button
                   type="button"
                   onClick={() => {
@@ -332,8 +332,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   }}
                   className={`h-9 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
                     !isAdminMode
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/70 hover:text-ocean-950'
                   }`}
                 >
                   Instructor
@@ -346,8 +346,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   }}
                   className={`h-9 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
                     isAdminMode
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/70 hover:text-ocean-950'
                   }`}
                 >
                   Administrator
@@ -368,7 +368,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                 {/* Identity Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-name" className="block text-sm font-medium text-neutral-700">
+                    <label htmlFor="signup-name" className="block text-sm font-medium text-slate-700">
                       Full name
                     </label>
                     <input
@@ -378,12 +378,12 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={isAdminMode ? 'Dr. M. Santos' : 'Capt. E. Ramirez'}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-email" className="block text-sm font-medium text-neutral-700">
+                    <label htmlFor="signup-email" className="block text-sm font-medium text-slate-700">
                       {isAdminMode ? 'Administrator email' : 'Corporate email'}
                     </label>
                     <input
@@ -393,13 +393,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={corporateAccount}
                       onChange={(e) => setCorporateAccount(e.target.value)}
                       placeholder={isAdminMode ? 'admin@institution.edu' : 'instructor@institution.edu'}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-rank" className="block text-sm font-medium text-neutral-700">
-                      Rank or title <span className="text-neutral-400 font-normal">(optional)</span>
+                    <label htmlFor="signup-rank" className="block text-sm font-medium text-slate-700">
+                      Rank or title <span className="text-slate-400 font-normal">(optional)</span>
                     </label>
                     <input
                       id="signup-rank"
@@ -407,13 +407,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={rank}
                       onChange={(e) => setRank(e.target.value)}
                       placeholder={isAdminMode ? 'System Administrator' : 'Master Mariner'}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-dept" className="block text-sm font-medium text-neutral-700">
-                      Department <span className="text-neutral-400 font-normal">(optional)</span>
+                    <label htmlFor="signup-dept" className="block text-sm font-medium text-slate-700">
+                      Department <span className="text-slate-400 font-normal">(optional)</span>
                     </label>
                     <input
                       id="signup-dept"
@@ -421,7 +421,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
                       placeholder={isAdminMode ? 'Academic Administration' : 'Maritime Studies'}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
                 </div>
@@ -429,7 +429,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                 {/* Password */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-password" className="block text-sm font-medium text-neutral-700">
+                    <label htmlFor="signup-password" className="block text-sm font-medium text-slate-700">
                       Password
                     </label>
                     <div className="relative">
@@ -441,12 +441,12 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Minimum 8 characters"
-                        className="w-full h-11 rounded-lg border border-neutral-200 bg-white pl-3.5 pr-11 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white pl-3.5 pr-11 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ocean-700 transition-colors cursor-pointer"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -455,7 +455,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-confirm" className="block text-sm font-medium text-neutral-700">
+                    <label htmlFor="signup-confirm" className="block text-sm font-medium text-slate-700">
                       Confirm password
                     </label>
                     <input
@@ -466,16 +466,16 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
                 </div>
 
                 {/* Admin Invite Code (when an admin already exists) */}
                 {isAdminMode && bootstrapStatus?.hasAdmin && (
-                  <div className="pt-5 border-t border-neutral-100 space-y-1.5">
-                    <label htmlFor="signup-invite" className="block text-sm font-medium text-neutral-700">
-                      Admin invite code <span className="text-neutral-400 font-normal">(optional)</span>
+                  <div className="pt-5 border-t border-ocean-100 space-y-1.5">
+                    <label htmlFor="signup-invite" className="block text-sm font-medium text-slate-700">
+                      Admin invite code <span className="text-slate-400 font-normal">(optional)</span>
                     </label>
                     <input
                       id="signup-invite"
@@ -483,32 +483,32 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={inviteCode}
                       onChange={(e) => setInviteCode(e.target.value)}
                       placeholder="ADM-XXXX-YYYY"
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm font-mono text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm font-mono text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-slate-500">
                       Provide a valid one-time invite code for immediate activation, or leave blank to request Primary Admin approval.
                     </p>
                   </div>
                 )}
 
-                {/* Security Recovery Section (separated cleanly by hairline divider) */}
-                <div className="pt-5 border-t border-neutral-100 space-y-3.5">
+                {/* Security Recovery Section */}
+                <div className="pt-5 border-t border-ocean-100 space-y-3.5">
                   <div>
-                    <p className="text-sm font-medium text-neutral-900">Password recovery</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">
+                    <p className="text-sm font-medium text-ocean-900">Password recovery</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Used to verify your identity if you ever forget your password.
                     </p>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-question" className="block text-xs font-medium text-neutral-600">
+                    <label htmlFor="signup-question" className="block text-xs font-medium text-slate-600">
                       Security question
                     </label>
                     <select
                       id="signup-question"
                       value={securityQuestion}
                       onChange={(e) => setSecurityQuestion(e.target.value)}
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3 text-sm text-ocean-950 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     >
                       {SECURITY_QUESTIONS.map((q) => (
                         <option key={q} value={q}>
@@ -519,7 +519,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="signup-answer" className="block text-xs font-medium text-neutral-600">
+                    <label htmlFor="signup-answer" className="block text-xs font-medium text-slate-600">
                       Recovery answer
                     </label>
                     <input
@@ -529,7 +529,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                       value={securityAnswer}
                       onChange={(e) => setSecurityAnswer(e.target.value)}
                       placeholder="Enter your answer"
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
                 </div>
@@ -538,7 +538,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full h-11 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <span>
                       {loading
@@ -555,7 +555,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
                   </button>
 
                   {!isAdminMode && bootstrapStatus?.requireInstructorApproval !== false && (
-                    <p className="text-xs text-center text-neutral-500">
+                    <p className="text-xs text-center text-slate-500">
                       Instructor accounts require administrator approval before first sign-in.
                     </p>
                   )}

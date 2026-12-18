@@ -178,29 +178,29 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
   const stepIndex = step === 'lookup' ? 1 : step === 'verify' ? 2 : step === 'reset' ? 3 : 4;
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#fafafa] flex items-center justify-center px-4 py-14">
-      <div className="w-full max-w-md bg-white border border-neutral-200/90 rounded-2xl p-7 sm:p-9 space-y-6">
+    <div className="min-h-[calc(100vh-140px)] bg-ocean-50 flex items-center justify-center px-4 py-14">
+      <div className="w-full max-w-md bg-white border border-ocean-200/80 rounded-2xl p-7 sm:p-9 space-y-6">
         {/* Header & Minimal Step Progress */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs text-neutral-400 tabular-nums">
-            <span className={stepIndex === 1 ? 'font-medium text-neutral-950' : 'text-neutral-500'}>
+          <div className="flex items-center gap-2 text-xs text-slate-400 tabular-nums">
+            <span className={stepIndex === 1 ? 'font-semibold text-ocean-700' : 'text-slate-500'}>
               1. Account
             </span>
             <span aria-hidden="true">/</span>
-            <span className={stepIndex === 2 ? 'font-medium text-neutral-950' : 'text-neutral-500'}>
+            <span className={stepIndex === 2 ? 'font-semibold text-ocean-700' : 'text-slate-500'}>
               2. Verify
             </span>
             <span aria-hidden="true">/</span>
-            <span className={stepIndex >= 3 ? 'font-medium text-neutral-950' : 'text-neutral-500'}>
+            <span className={stepIndex >= 3 ? 'font-semibold text-ocean-700' : 'text-slate-500'}>
               3. New password
             </span>
           </div>
 
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
+            <h1 className="text-2xl font-semibold tracking-tight text-ocean-950">
               {step === 'done' ? 'Password updated' : 'Reset your password'}
             </h1>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-slate-500 mt-1">
               {step === 'lookup' && 'Enter your email to locate your instructor or admin account.'}
               {step === 'verify' && 'Confirm your identity to authorize a password change.'}
               {step === 'reset' && 'Choose a new password for your account.'}
@@ -223,7 +223,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         {step === 'lookup' && (
           <form onSubmit={handleLookup} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="recover-email" className="block text-sm font-medium text-neutral-700">
+              <label htmlFor="recover-email" className="block text-sm font-medium text-slate-700">
                 Email or corporate ID
               </label>
               <input
@@ -233,7 +233,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@institution.edu"
-                className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                 autoFocus
               />
             </div>
@@ -241,7 +241,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <span>{loading ? 'Searching...' : 'Continue'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
@@ -252,17 +252,17 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         {/* STEP 2 */}
         {step === 'verify' && accountInfo && (
           <div className="space-y-5">
-            <div className="py-3 border-y border-neutral-100 flex items-center justify-between gap-3 text-sm">
+            <div className="py-3 border-y border-ocean-100 flex items-center justify-between gap-3 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-neutral-950 truncate">{accountInfo.name}</p>
-                <p className="text-xs font-mono text-neutral-500 truncate">{accountInfo.email}</p>
+                <p className="font-medium text-ocean-950 truncate">{accountInfo.name}</p>
+                <p className="text-xs font-mono text-slate-500 truncate">{accountInfo.email}</p>
               </div>
-              <span className="text-xs font-medium capitalize text-neutral-500 shrink-0">
+              <span className="text-xs font-medium capitalize text-ocean-700 shrink-0">
                 {accountInfo.role}
               </span>
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-ocean-100/80 rounded-xl">
               {accountInfo.hasSecurityQuestion && (
                 <button
                   type="button"
@@ -272,8 +272,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                   }}
                   className={`flex-1 h-9 px-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                     verifyMethod === 'security'
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/70 hover:text-ocean-950'
                   }`}
                 >
                   Security question
@@ -288,8 +288,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 }}
                 className={`flex-1 h-9 px-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                   verifyMethod === 'admin_code'
-                    ? 'bg-white text-neutral-950 shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900'
+                    ? 'bg-white text-ocean-950 shadow-xs'
+                    : 'text-ocean-800/70 hover:text-ocean-950'
                 }`}
               >
                 Admin reset code
@@ -304,8 +304,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                   }}
                   className={`flex-1 h-9 px-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                     verifyMethod === 'env_key'
-                      ? 'bg-white text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                      ? 'bg-white text-ocean-950 shadow-xs'
+                      : 'text-ocean-800/70 hover:text-ocean-950'
                   }`}
                 >
                   Server key
@@ -316,7 +316,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
             <form onSubmit={handleVerifyIdentity} className="space-y-4">
               {verifyMethod === 'security' && accountInfo.securityQuestion && (
                 <div className="space-y-2.5">
-                  <p className="text-sm font-medium text-neutral-900 leading-snug">
+                  <p className="text-sm font-medium text-ocean-900 leading-snug">
                     {accountInfo.securityQuestion}
                   </p>
                   <input
@@ -325,14 +325,14 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                     value={securityAnswer}
                     onChange={(e) => setSecurityAnswer(e.target.value)}
                     placeholder="Enter your recovery answer"
-                    className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                    className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                   />
                 </div>
               )}
 
               {verifyMethod === 'env_key' && (
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-neutral-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Server recovery key
                   </label>
                   <input
@@ -341,7 +341,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                     value={recoveryKey}
                     onChange={(e) => setRecoveryKey(e.target.value)}
                     placeholder="Enter configured ADMIN_RECOVERY_KEY"
-                    className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm font-mono text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                    className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm font-mono text-ocean-950 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                   />
                 </div>
               )}
@@ -349,7 +349,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
               {verifyMethod === 'admin_code' && (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-neutral-700">
+                    <label className="block text-sm font-medium text-slate-700">
                       One-time recovery code
                     </label>
                     <input
@@ -357,12 +357,12 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                       value={adminResetCode}
                       onChange={(e) => setAdminResetCode(e.target.value.toUpperCase())}
                       placeholder="RST-XXXX-YYYY"
-                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm font-mono tracking-wider uppercase text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                      className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm font-mono tracking-wider uppercase text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                     />
                   </div>
 
-                  <div className="pt-4 border-t border-neutral-100 space-y-2.5">
-                    <p className="text-xs font-medium text-neutral-700">
+                  <div className="pt-4 border-t border-ocean-100 space-y-2.5">
+                    <p className="text-xs font-medium text-slate-700">
                       Need an administrator to issue a code?
                     </p>
                     <input
@@ -370,13 +370,13 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                       value={adminRequestNote}
                       onChange={(e) => setAdminRequestNote(e.target.value)}
                       placeholder="Optional note for administrator"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200/90 bg-white px-3 text-xs text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:outline-none"
                     />
                     <button
                       type="button"
                       disabled={loading}
                       onClick={handleRequestAdminReset}
-                      className="w-full h-10 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-900 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full h-10 rounded-lg border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Request code from administrator
                     </button>
@@ -397,14 +397,14 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                     setStep('lookup');
                     setErrorMsg('');
                   }}
-                  className="h-11 px-4 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-sm font-medium text-neutral-700 transition-colors cursor-pointer"
+                  className="h-11 px-4 rounded-lg border border-ocean-200 hover:bg-ocean-50 text-sm font-medium text-ocean-800 transition-colors cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="flex-1 h-11 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <span>{loading ? 'Verifying...' : 'Continue'}</span>
                   {!loading && <ArrowRight className="w-4 h-4" />}
@@ -418,7 +418,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         {step === 'reset' && accountInfo && (
           <form onSubmit={handleCompleteReset} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="new-password" className="block text-sm font-medium text-neutral-700">
+              <label htmlFor="new-password" className="block text-sm font-medium text-slate-700">
                 New password
               </label>
               <div className="relative">
@@ -430,13 +430,13 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="w-full h-11 rounded-lg border border-neutral-200 bg-white pl-3.5 pr-11 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                  className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white pl-3.5 pr-11 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ocean-700 transition-colors cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -445,7 +445,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="confirm-new-password" className="block text-sm font-medium text-neutral-700">
+              <label htmlFor="confirm-new-password" className="block text-sm font-medium text-slate-700">
                 Confirm new password
               </label>
               <input
@@ -456,14 +456,14 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
-                className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                className="w-full h-11 rounded-lg border border-ocean-200/90 bg-white px-3.5 text-sm text-ocean-950 placeholder:text-slate-400 transition-colors focus:border-ocean-600 focus:outline-none focus:ring-2 focus:ring-ocean-500/15"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               {loading ? 'Updating password...' : 'Update password'}
             </button>
@@ -473,13 +473,13 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         {/* STEP 4 */}
         {step === 'done' && (
           <div className="space-y-5">
-            <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <button
               type="button"
               onClick={() => onNavigateToLogin(accountInfo?.role === 'admin' ? 'admin' : 'instructor')}
-              className="w-full h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer"
+              className="w-full h-11 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors cursor-pointer"
             >
               Sign in with new password
             </button>
@@ -487,11 +487,11 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         )}
 
         {step !== 'done' && (
-          <div className="pt-5 border-t border-neutral-100">
+          <div className="pt-5 border-t border-ocean-100">
             <button
               type="button"
               onClick={() => onNavigateToLogin(accountInfo?.role === 'admin' ? 'admin' : 'instructor')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ocean-700 hover:text-ocean-900 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to sign in</span>

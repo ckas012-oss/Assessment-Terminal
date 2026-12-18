@@ -51,16 +51,16 @@ export const LatexQuickToolbar: React.FC<LatexQuickToolbarProps> = ({
     <div
       className={`flex flex-wrap items-center gap-1.5 ${
         compact ? 'p-2' : 'p-2.5'
-      } bg-neutral-50 border border-neutral-200/90 rounded-lg text-xs`}
+      } bg-ocean-50/80 border border-ocean-200/80 rounded-lg text-xs`}
     >
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-neutral-500 flex items-center gap-1 shrink-0">
-          <Sparkles className="w-3.5 h-3.5 text-neutral-400" /> {label}
+        <span className="text-xs font-medium text-ocean-800 flex items-center gap-1 shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-ocean-500" /> {label}
         </span>
 
         {targetOptions && targetOptions.length > 0 && onTargetChange && (
-          <div className="flex items-center gap-1 pl-2 border-l border-neutral-200">
-            <span className="text-[11px] text-neutral-400">Target:</span>
+          <div className="flex items-center gap-1 pl-2 border-l border-ocean-200">
+            <span className="text-[11px] text-slate-500">Target:</span>
             <div className="flex items-center gap-1">
               {targetOptions.map((t) => (
                 <button
@@ -69,8 +69,8 @@ export const LatexQuickToolbar: React.FC<LatexQuickToolbarProps> = ({
                   onClick={() => onTargetChange(t.value)}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     selectedTarget === t.value
-                      ? 'bg-neutral-950 text-white'
-                      : 'bg-white text-neutral-600 border border-neutral-200 hover:bg-neutral-100'
+                      ? 'bg-ocean-700 text-white'
+                      : 'bg-white text-slate-600 border border-ocean-200 hover:bg-ocean-100/70'
                   }`}
                 >
                   {t.label}
@@ -81,14 +81,14 @@ export const LatexQuickToolbar: React.FC<LatexQuickToolbarProps> = ({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 w-full sm:w-auto pt-1.5 sm:pt-0 sm:border-l sm:border-neutral-200 sm:pl-2">
+      <div className="flex flex-wrap items-center gap-1 w-full sm:w-auto pt-1.5 sm:pt-0 sm:border-l sm:border-ocean-200 sm:pl-2">
         {COMMON_MATH_SHORTCUTS.map((s, sIdx) => (
           <button
             key={sIdx}
             type="button"
             title={s.title}
             onClick={() => onInsert(s.template)}
-            className="px-2 py-0.5 bg-white hover:bg-neutral-100 text-neutral-700 hover:text-neutral-950 font-mono text-[11px] rounded-md border border-neutral-200 transition-colors cursor-pointer"
+            className="px-2 py-0.5 bg-white hover:bg-ocean-100 text-ocean-900 hover:text-ocean-950 font-mono text-[11px] rounded-md border border-ocean-200/80 transition-colors cursor-pointer"
           >
             {s.label}
           </button>

@@ -497,14 +497,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const currentTabMeta = TAB_META[activeTab];
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#fafafa]">
+    <div className="min-h-[calc(100vh-140px)] bg-ocean-50">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
           {/* Minimalist Left Sidebar */}
           <aside className="w-full lg:w-56 shrink-0 lg:sticky lg:top-24 space-y-6">
             <div className="hidden lg:block px-2">
-              <p className="text-xs font-medium text-neutral-400">Workspace</p>
-              <p className="text-sm font-semibold text-neutral-950 mt-0.5">Administration</p>
+              <p className="text-xs font-medium text-ocean-600">Workspace</p>
+              <p className="text-sm font-semibold text-ocean-950 mt-0.5">Administration</p>
             </div>
 
             <nav
@@ -521,8 +521,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() => setActiveTab(item.id)}
                     className={`h-10 px-3 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-neutral-900 text-white'
-                        : 'text-neutral-600 hover:bg-neutral-200/60 hover:text-neutral-950'
+                        ? 'bg-ocean-700 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-ocean-100/80 hover:text-ocean-950'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -532,7 +532,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {typeof item.count === 'number' && item.count > 0 && (
                       <span
                         className={`text-xs font-mono tabular-nums ${
-                          active ? 'text-neutral-300' : 'text-neutral-400'
+                          active ? 'text-ocean-200' : 'text-slate-400'
                         }`}
                       >
                         {item.count}
@@ -543,10 +543,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               })}
             </nav>
 
-            <div className="hidden lg:block border-t border-neutral-200 pt-5 px-2 space-y-0.5">
-              <p className="text-xs font-medium text-neutral-900 truncate">{adminSession.name}</p>
-              <p className="text-xs font-mono text-neutral-500 truncate">{adminSession.email}</p>
-              <p className="text-[11px] text-neutral-400 pt-0.5">
+            <div className="hidden lg:block border-t border-ocean-200/80 pt-5 px-2 space-y-0.5">
+              <p className="text-xs font-medium text-ocean-950 truncate">{adminSession.name}</p>
+              <p className="text-xs font-mono text-slate-500 truncate">{adminSession.email}</p>
+              <p className="text-[11px] text-ocean-600 pt-0.5">
                 {adminSession.isPrimaryAdmin ? 'Primary administrator' : 'Administrator'}
               </p>
             </div>
@@ -557,14 +557,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Top Contextual Header */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-slate-500">
                   Administration <span aria-hidden="true">/</span>{' '}
-                  <span className="text-neutral-900 font-medium">{currentTabMeta.label}</span>
+                  <span className="text-ocean-700 font-medium">{currentTabMeta.label}</span>
                 </p>
-                <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
+                <h1 className="text-2xl font-semibold tracking-tight text-ocean-950">
                   {currentTabMeta.heading}
                 </h1>
-                <p className="text-sm text-neutral-500">{currentTabMeta.description}</p>
+                <p className="text-sm text-slate-500">{currentTabMeta.description}</p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -572,15 +572,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="button"
                   onClick={loadOverview}
                   disabled={loading}
-                  className="h-10 px-3.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-10 px-3.5 rounded-lg border border-ocean-200 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 text-ocean-600 ${loading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(true)}
-                  className="h-10 px-4 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-10 px-4 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>Add account</span>
@@ -609,7 +609,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setBanner(null)}
-                  className="p-1 text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                  className="p-1 text-slate-500 hover:text-ocean-950 cursor-pointer"
                   aria-label="Dismiss notification"
                 >
                   <X className="w-4 h-4" />
@@ -617,17 +617,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             )}
 
-            {/* Unified Hairline KPI Strip (Single Elevation, Zero Nested Cards) */}
-            <div className="bg-white border border-neutral-200/90 rounded-2xl grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
+            {/* Unified Hairline KPI Strip */}
+            <div className="bg-white border border-ocean-200/80 rounded-2xl grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-ocean-100 overflow-hidden shadow-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab('pending')}
-                className="p-4 sm:p-5 text-left hover:bg-neutral-50/80 transition-colors cursor-pointer"
+                className="p-4 sm:p-5 text-left hover:bg-ocean-50/60 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-neutral-500">Pending approvals</p>
+                <p className="text-xs text-slate-500">Pending approvals</p>
                 <p
                   className={`text-2xl font-semibold tabular-nums mt-1 ${
-                    stats.pendingApprovals > 0 ? 'text-amber-600' : 'text-neutral-950'
+                    stats.pendingApprovals > 0 ? 'text-amber-600' : 'text-ocean-950'
                   }`}
                 >
                   {stats.pendingApprovals}
@@ -641,10 +641,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setRoleFilter('instructor');
                   setStatusFilter('approved');
                 }}
-                className="p-4 sm:p-5 text-left hover:bg-neutral-50/80 transition-colors cursor-pointer"
+                className="p-4 sm:p-5 text-left hover:bg-ocean-50/60 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-neutral-500">Approved instructors</p>
-                <p className="text-2xl font-semibold tabular-nums text-neutral-950 mt-1">
+                <p className="text-xs text-slate-500">Approved instructors</p>
+                <p className="text-2xl font-semibold tabular-nums text-ocean-950 mt-1">
                   {stats.approvedInstructors}
                 </p>
               </button>
@@ -656,10 +656,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setRoleFilter('admin');
                   setStatusFilter('approved');
                 }}
-                className="p-4 sm:p-5 text-left hover:bg-neutral-50/80 transition-colors cursor-pointer"
+                className="p-4 sm:p-5 text-left hover:bg-ocean-50/60 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-neutral-500">Active admins</p>
-                <p className="text-2xl font-semibold tabular-nums text-neutral-950 mt-1">
+                <p className="text-xs text-slate-500">Active admins</p>
+                <p className="text-2xl font-semibold tabular-nums text-ocean-950 mt-1">
                   {stats.activeAdmins}
                 </p>
               </button>
@@ -671,10 +671,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setRoleFilter('all');
                   setStatusFilter('suspended');
                 }}
-                className="p-4 sm:p-5 text-left hover:bg-neutral-50/80 transition-colors cursor-pointer"
+                className="p-4 sm:p-5 text-left hover:bg-ocean-50/60 transition-colors cursor-pointer"
               >
-                <p className="text-xs text-neutral-500">Suspended / declined</p>
-                <p className="text-2xl font-semibold tabular-nums text-neutral-950 mt-1">
+                <p className="text-xs text-slate-500">Suspended / declined</p>
+                <p className="text-2xl font-semibold tabular-nums text-ocean-950 mt-1">
                   {stats.suspendedAccounts + stats.rejectedAccounts}
                 </p>
               </button>
@@ -682,12 +682,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('resets')}
-                className="p-4 sm:p-5 text-left hover:bg-neutral-50/80 transition-colors cursor-pointer col-span-2 sm:col-span-1"
+                className="p-4 sm:p-5 text-left hover:bg-ocean-50/60 transition-colors cursor-pointer col-span-2 sm:col-span-1"
               >
-                <p className="text-xs text-neutral-500">Reset requests</p>
+                <p className="text-xs text-slate-500">Reset requests</p>
                 <p
                   className={`text-2xl font-semibold tabular-nums mt-1 ${
-                    stats.pendingResetRequests > 0 ? 'text-blue-600' : 'text-neutral-950'
+                    stats.pendingResetRequests > 0 ? 'text-ocean-600' : 'text-ocean-950'
                   }`}
                 >
                   {stats.pendingResetRequests}
@@ -697,11 +697,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* TAB 1: PENDING APPROVALS */}
             {activeTab === 'pending' && (
-              <section className="bg-white border border-neutral-200/90 rounded-2xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <section className="bg-white border border-ocean-200/80 rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-6 py-4 border-b border-ocean-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-neutral-950">Pending queue</h2>
-                    <p className="text-xs text-neutral-500 mt-0.5">
+                    <h2 className="text-sm font-semibold text-ocean-950">Pending queue</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
                       New accounts remain blocked from sign-in until approved.
                     </p>
                   </div>
@@ -710,7 +710,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="button"
                       disabled={actionBusy}
                       onClick={handleBulkApprove}
-                      className="h-9 px-3.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                      className="h-9 px-3.5 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       Approve all ({pendingAccounts.length})
                     </button>
@@ -718,42 +718,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {loading && accounts.length === 0 ? (
-                  <div className="divide-y divide-neutral-100">
+                  <div className="divide-y divide-ocean-100">
                     {[1, 2, 3].map((n) => (
                       <div key={n} className="px-6 py-5 animate-pulse flex items-center justify-between gap-4">
                         <div className="space-y-2 w-1/2">
-                          <div className="h-4 bg-neutral-100 rounded w-40" />
-                          <div className="h-3 bg-neutral-100 rounded w-64" />
+                          <div className="h-4 bg-ocean-100 rounded w-40" />
+                          <div className="h-3 bg-ocean-50 rounded w-64" />
                         </div>
-                        <div className="h-8 bg-neutral-100 rounded w-36" />
+                        <div className="h-8 bg-ocean-100 rounded w-36" />
                       </div>
                     ))}
                   </div>
                 ) : pendingAccounts.length === 0 ? (
                   <div className="px-6 py-16 text-center space-y-2">
                     <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                    <p className="text-sm font-medium text-neutral-950">No pending approvals</p>
-                    <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                    <p className="text-sm font-medium text-ocean-950">No pending approvals</p>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
                       When instructors or administrators register, their requests will appear here for review.
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-neutral-100">
+                  <div className="divide-y divide-ocean-100">
                     {pendingAccounts.map((acc) => (
                       <div
                         key={acc.id}
-                        className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-neutral-50/70 transition-colors"
+                        className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-ocean-50/50 transition-colors"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-semibold text-neutral-950">{acc.name}</span>
-                            <span className="text-neutral-300" aria-hidden="true">·</span>
-                            <span className="text-xs font-medium capitalize text-neutral-600">{acc.role}</span>
-                            <span className="text-neutral-300" aria-hidden="true">·</span>
+                            <span className="font-semibold text-ocean-950">{acc.name}</span>
+                            <span className="text-ocean-200" aria-hidden="true">·</span>
+                            <span className="text-xs font-medium capitalize text-ocean-700">{acc.role}</span>
+                            <span className="text-ocean-200" aria-hidden="true">·</span>
                             <span className="text-xs font-medium text-amber-700">Pending approval</span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-neutral-500">
-                            <span className="font-mono text-neutral-700">{acc.email}</span>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                            <span className="font-mono text-ocean-900">{acc.email}</span>
                             <span aria-hidden="true">·</span>
                             <span>{acc.rank}</span>
                             <span aria-hidden="true">·</span>
@@ -770,7 +770,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             type="button"
                             disabled={actionBusy}
                             onClick={() => handleApprove(acc)}
-                            className="h-9 px-4 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            className="h-9 px-4 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
                             Approve
                           </button>
@@ -781,7 +781,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setRejectTarget(acc);
                               setRejectReason('');
                             }}
-                            className="h-9 px-3.5 rounded-lg border border-neutral-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-neutral-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            className="h-9 px-3.5 rounded-lg border border-ocean-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-ocean-900 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
                             Decline
                           </button>
@@ -795,21 +795,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* TAB 2: ALL ACCOUNTS */}
             {activeTab === 'accounts' && (
-              <section className="bg-white border border-neutral-200/90 rounded-2xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-neutral-100 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+              <section className="bg-white border border-ocean-200/80 rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-6 py-4 border-b border-ocean-100 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
                   <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-ocean-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search name, email, or department..."
-                      className="w-full h-9 pl-9 pr-3 text-sm bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-9 pl-9 pr-3 text-sm bg-ocean-50/50 border border-ocean-200 rounded-lg text-ocean-950 placeholder:text-slate-400 focus:bg-white focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1 p-0.5 bg-neutral-100 rounded-lg">
+                    <div className="flex items-center gap-1 p-0.5 bg-ocean-100/80 rounded-lg">
                       {(['all', 'instructor', 'admin'] as const).map((r) => (
                         <button
                           key={r}
@@ -817,8 +817,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           onClick={() => setRoleFilter(r)}
                           className={`h-8 px-2.5 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer whitespace-nowrap ${
                             roleFilter === r
-                              ? 'bg-white text-neutral-950 shadow-xs'
-                              : 'text-neutral-600 hover:text-neutral-900'
+                              ? 'bg-white text-ocean-950 shadow-xs'
+                              : 'text-ocean-800/75 hover:text-ocean-950'
                           }`}
                         >
                           {r === 'all' ? 'All roles' : `${r}s`}
@@ -829,7 +829,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as any)}
-                      className="h-9 px-3 text-xs font-medium bg-white border border-neutral-200 rounded-lg text-neutral-700 focus:border-neutral-900 focus:outline-none"
+                      className="h-9 px-3 text-xs font-medium bg-white border border-ocean-200 rounded-lg text-ocean-900 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     >
                       <option value="all">All statuses</option>
                       <option value="pending">Pending</option>
@@ -843,7 +843,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-neutral-100 text-xs font-medium text-neutral-500">
+                      <tr className="bg-ocean-50/70 border-b border-ocean-100 text-xs font-medium text-ocean-900/75">
                         <th className="py-3 px-6 font-medium">Account</th>
                         <th className="py-3 px-4 font-medium">Role</th>
                         <th className="py-3 px-4 font-medium">Status</th>
@@ -851,10 +851,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <th className="py-3 px-6 font-medium text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100 text-sm">
+                    <tbody className="divide-y divide-ocean-100 text-sm">
                       {filteredAccounts.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-12 text-center text-sm text-neutral-500">
+                          <td colSpan={5} className="py-12 text-center text-sm text-slate-500">
                             No accounts match your current filters.
                           </td>
                         </tr>
@@ -864,22 +864,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           const locked = isLocked(acc);
                           const st = statusTextStyle(acc.status);
                           return (
-                            <tr key={acc.id} className="hover:bg-neutral-50/70 transition-colors">
+                            <tr key={acc.id} className="hover:bg-ocean-50/50 transition-colors">
                               <td className="py-3.5 px-6">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-medium text-neutral-950">{acc.name}</span>
-                                  {isSelf && <span className="text-xs text-neutral-400">You</span>}
+                                  <span className="font-medium text-ocean-950">{acc.name}</span>
+                                  {isSelf && <span className="text-xs text-ocean-500">You</span>}
                                   {acc.isPrimaryAdmin && (
-                                    <span className="text-xs text-neutral-500">· Primary</span>
+                                    <span className="text-xs text-ocean-700 font-medium">· Primary</span>
                                   )}
                                 </div>
-                                <div className="text-xs text-neutral-500 mt-0.5 flex flex-wrap items-center gap-x-1.5">
-                                  <span className="font-mono text-neutral-700">{acc.email}</span>
+                                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                                  <span className="font-mono text-ocean-900">{acc.email}</span>
                                   <span aria-hidden="true">·</span>
                                   <span>{acc.rank}</span>
                                 </div>
                               </td>
-                              <td className="py-3.5 px-4 text-xs capitalize text-neutral-700 whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-xs capitalize text-ocean-800 whitespace-nowrap">
                                 {acc.role}
                               </td>
                               <td className="py-3.5 px-4 text-xs whitespace-nowrap">
@@ -890,7 +890,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   </span>
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-neutral-500 whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
                                 {acc.lastLoginAt
                                   ? new Date(acc.lastLoginAt).toLocaleDateString()
                                   : 'Never'}
@@ -902,7 +902,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       type="button"
                                       disabled={actionBusy}
                                       onClick={() => handleApprove(acc)}
-                                      className="h-8 px-3 rounded-md bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium cursor-pointer whitespace-nowrap"
+                                      className="h-8 px-3 rounded-md bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium cursor-pointer whitespace-nowrap"
                                     >
                                       Approve
                                     </button>
@@ -913,7 +913,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       type="button"
                                       disabled={actionBusy}
                                       onClick={() => handleReactivate(acc)}
-                                      className="h-8 px-3 rounded-md border border-neutral-200 hover:bg-neutral-100 text-neutral-800 text-xs font-medium cursor-pointer whitespace-nowrap"
+                                      className="h-8 px-3 rounded-md border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-xs font-medium cursor-pointer whitespace-nowrap"
                                     >
                                       Reactivate
                                     </button>
@@ -927,7 +927,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                         setSuspendTarget(acc);
                                         setSuspendReason('');
                                       }}
-                                      className="h-8 px-2.5 rounded-md text-xs font-medium text-neutral-600 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer whitespace-nowrap"
+                                      className="h-8 px-2.5 rounded-md text-xs font-medium text-slate-600 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer whitespace-nowrap"
                                     >
                                       Suspend
                                     </button>
@@ -938,7 +938,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       type="button"
                                       disabled={actionBusy}
                                       onClick={() => handleUnlock(acc)}
-                                      className="h-8 w-8 rounded-md text-blue-600 hover:bg-blue-50 flex items-center justify-center cursor-pointer"
+                                      className="h-8 w-8 rounded-md text-ocean-600 hover:bg-ocean-50 flex items-center justify-center cursor-pointer"
                                       title="Unlock sign-in lockout"
                                     >
                                       <Unlock className="w-3.5 h-3.5" />
@@ -949,7 +949,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     type="button"
                                     disabled={actionBusy}
                                     onClick={() => handleIssueResetCode(acc.id)}
-                                    className="h-8 w-8 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer"
+                                    className="h-8 w-8 rounded-md text-slate-500 hover:text-ocean-900 hover:bg-ocean-50 flex items-center justify-center transition-colors cursor-pointer"
                                     title="Issue one-time password reset code"
                                   >
                                     <KeyRound className="w-3.5 h-3.5" />
@@ -967,7 +967,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                         role: acc.role,
                                       });
                                     }}
-                                    className="h-8 w-8 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer"
+                                    className="h-8 w-8 rounded-md text-slate-500 hover:text-ocean-900 hover:bg-ocean-50 flex items-center justify-center transition-colors cursor-pointer"
                                     title="Edit profile & role"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
@@ -978,7 +978,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       type="button"
                                       disabled={actionBusy}
                                       onClick={() => setDeleteTarget(acc)}
-                                      className="h-8 w-8 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                                      className="h-8 w-8 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
                                       title="Delete account"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -998,35 +998,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* TAB 3: PASSWORD RESETS */}
             {activeTab === 'resets' && (
-              <section className="bg-white border border-neutral-200/90 rounded-2xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-neutral-100">
-                  <h2 className="text-sm font-semibold text-neutral-950">Recovery queue</h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+              <section className="bg-white border border-ocean-200/80 rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-6 py-4 border-b border-ocean-100">
+                  <h2 className="text-sm font-semibold text-ocean-950">Recovery queue</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Generate a 15-minute single-use recovery code for users who requested assistance.
                   </p>
                 </div>
 
                 {resetRequests.length === 0 ? (
                   <div className="px-6 py-16 text-center space-y-2">
-                    <KeyRound className="w-8 h-8 text-neutral-300 mx-auto" />
-                    <p className="text-sm font-medium text-neutral-900">No password reset requests</p>
-                    <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                    <KeyRound className="w-8 h-8 text-ocean-300 mx-auto" />
+                    <p className="text-sm font-medium text-ocean-950">No password reset requests</p>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
                       You can also generate a recovery code directly for any user from the Accounts tab.
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-neutral-100">
+                  <div className="divide-y divide-ocean-100">
                     {resetRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-neutral-50/70 transition-colors"
+                        className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-ocean-50/50 transition-colors"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-semibold text-neutral-950">{req.name}</span>
-                            <span className="text-neutral-300" aria-hidden="true">·</span>
-                            <span className="font-mono text-xs text-neutral-600">{req.email}</span>
-                            <span className="text-neutral-300" aria-hidden="true">·</span>
+                            <span className="font-semibold text-ocean-950">{req.name}</span>
+                            <span className="text-ocean-200" aria-hidden="true">·</span>
+                            <span className="font-mono text-xs text-ocean-800">{req.email}</span>
+                            <span className="text-ocean-200" aria-hidden="true">·</span>
                             <span
                               className={`text-xs font-medium capitalize ${
                                 req.status === 'pending'
@@ -1034,17 +1034,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   : req.status === 'completed'
                                   ? 'text-emerald-700'
                                   : req.status === 'issued'
-                                  ? 'text-blue-700'
-                                  : 'text-neutral-500'
+                                  ? 'text-ocean-600'
+                                  : 'text-slate-500'
                               }`}
                             >
                               {req.status}
                             </span>
                           </div>
                           {req.note && (
-                            <p className="text-xs text-neutral-600">&ldquo;{req.note}&rdquo;</p>
+                            <p className="text-xs text-slate-600">&ldquo;{req.note}&rdquo;</p>
                           )}
-                          <p className="text-xs font-mono tabular-nums text-neutral-400">
+                          <p className="text-xs font-mono tabular-nums text-slate-400">
                             {new Date(req.requestedAt).toLocaleString()}
                             {req.resolvedBy ? ` · Handled by ${req.resolvedBy}` : ''}
                           </p>
@@ -1056,7 +1056,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               type="button"
                               disabled={actionBusy}
                               onClick={() => handleIssueResetCode(req.accountId)}
-                              className="h-9 px-3.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium cursor-pointer whitespace-nowrap"
+                              className="h-9 px-3.5 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-xs font-medium cursor-pointer whitespace-nowrap"
                             >
                               Issue code
                             </button>
@@ -1064,7 +1064,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               type="button"
                               disabled={actionBusy}
                               onClick={() => handleDismissResetRequest(req.id)}
-                              className="h-9 px-3 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium cursor-pointer whitespace-nowrap"
+                              className="h-9 px-3 rounded-lg border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-xs font-medium cursor-pointer whitespace-nowrap"
                             >
                               Dismiss
                             </button>
@@ -1082,12 +1082,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Left Column: Policy & Admin Invites */}
                 <div className="space-y-6">
-                  <section className="bg-white border border-neutral-200/90 rounded-2xl p-6 flex items-center justify-between gap-6">
+                  <section className="bg-white border border-ocean-200/80 rounded-2xl p-6 flex items-center justify-between gap-6 shadow-xs">
                     <div className="space-y-1">
-                      <h2 className="text-sm font-semibold text-neutral-950">
+                      <h2 className="text-sm font-semibold text-ocean-950">
                         Require approval for new instructors
                       </h2>
-                      <p className="text-xs text-neutral-500 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         Hold new faculty registrations in the pending queue until reviewed by an administrator.
                       </p>
                     </div>
@@ -1098,7 +1098,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       disabled={actionBusy}
                       onClick={handleToggleApprovalPolicy}
                       className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer ${
-                        stats.requireInstructorApproval ? 'bg-neutral-950' : 'bg-neutral-200'
+                        stats.requireInstructorApproval ? 'bg-ocean-700' : 'bg-ocean-200'
                       }`}
                     >
                       <span
@@ -1109,10 +1109,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                   </section>
 
-                  <section className="bg-white border border-neutral-200/90 rounded-2xl p-6 space-y-5">
+                  <section className="bg-white border border-ocean-200/80 rounded-2xl p-6 space-y-5 shadow-xs">
                     <div>
-                      <h2 className="text-sm font-semibold text-neutral-950">Admin invite codes</h2>
-                      <p className="text-xs text-neutral-500 mt-0.5">
+                      <h2 className="text-sm font-semibold text-ocean-950">Admin invite codes</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Create single-use invite codes to onboard co-administrators securely.
                       </p>
                     </div>
@@ -1124,12 +1124,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           value={inviteNote}
                           onChange={(e) => setInviteNote(e.target.value)}
                           placeholder="Recipient note (optional)"
-                          className="sm:col-span-2 h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                          className="sm:col-span-2 h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                         />
                         <select
                           value={inviteHours}
                           onChange={(e) => setInviteHours(Number(e.target.value))}
-                          className="h-10 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 focus:border-neutral-900 focus:outline-none"
+                          className="h-10 rounded-lg border border-ocean-200 bg-white px-2.5 text-xs font-medium text-ocean-900 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                         >
                           <option value={24}>24 hours</option>
                           <option value={72}>3 days</option>
@@ -1139,25 +1139,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <button
                         type="submit"
                         disabled={actionBusy}
-                        className="w-full h-10 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full h-10 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                       >
                         Generate invite code
                       </button>
                     </form>
 
                     {newlyGeneratedInvite && (
-                      <div className="pt-4 border-t border-neutral-100 space-y-2">
-                        <p className="text-xs font-medium text-neutral-700">
+                      <div className="pt-4 border-t border-ocean-100 space-y-2">
+                        <p className="text-xs font-medium text-ocean-800">
                           One-time invite code (copy now, shown once)
                         </p>
-                        <div className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5">
-                          <code className="text-sm font-mono font-semibold tracking-wider text-neutral-950">
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-ocean-200 bg-ocean-50 px-3.5 py-2.5">
+                          <code className="text-sm font-mono font-semibold tracking-wider text-ocean-950">
                             {newlyGeneratedInvite}
                           </code>
                           <button
                             type="button"
                             onClick={() => copyText(newlyGeneratedInvite, 'new-invite')}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-ocean-700 hover:text-ocean-950 cursor-pointer"
                           >
                             {copiedKey === 'new-invite' ? (
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1171,7 +1171,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
 
                     {inviteCodes.length > 0 && (
-                      <div className="pt-2 border-t border-neutral-100 divide-y divide-neutral-100">
+                      <div className="pt-2 border-t border-ocean-100 divide-y divide-ocean-100">
                         {inviteCodes.slice(0, 6).map((inv) => {
                           const expired = Date.parse(inv.expiresAt) <= Date.now();
                           const active = !inv.usedAt && !inv.revoked && !expired;
@@ -1182,15 +1182,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-mono font-medium text-neutral-900">
+                                  <span className="font-mono font-medium text-ocean-950">
                                     {inv.codePreview}
                                   </span>
-                                  <span className="text-neutral-300" aria-hidden="true">·</span>
+                                  <span className="text-ocean-200" aria-hidden="true">·</span>
                                   <span
                                     className={
                                       active
                                         ? 'text-emerald-700 font-medium'
-                                        : 'text-neutral-400'
+                                        : 'text-slate-400'
                                     }
                                   >
                                     {inv.usedAt
@@ -1202,7 +1202,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       : 'Active'}
                                   </span>
                                 </div>
-                                <p className="text-neutral-500 mt-0.5 truncate">
+                                <p className="text-slate-500 mt-0.5 truncate">
                                   {inv.note ? `${inv.note} · ` : ''}
                                   {inv.usedBy
                                     ? `Used by ${inv.usedBy}`
@@ -1230,11 +1230,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="space-y-6">
                   <form
                     onSubmit={handleChangeOwnPassword}
-                    className="bg-white border border-neutral-200/90 rounded-2xl p-6 space-y-4"
+                    className="bg-white border border-ocean-200/80 rounded-2xl p-6 space-y-4 shadow-xs"
                   >
                     <div>
-                      <h2 className="text-sm font-semibold text-neutral-950">Change password</h2>
-                      <p className="text-xs text-neutral-500 mt-0.5">
+                      <h2 className="text-sm font-semibold text-ocean-950">Change password</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Update the password for {adminSession.email}.
                       </p>
                     </div>
@@ -1244,7 +1244,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={pwForm.currentPassword}
                       onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
                       placeholder="Current password"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                     <input
                       type="password"
@@ -1253,7 +1253,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={pwForm.newPassword}
                       onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
                       placeholder="New password (minimum 8 characters)"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                     <input
                       type="password"
@@ -1262,12 +1262,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={pwForm.confirmPassword}
                       onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
                       placeholder="Confirm new password"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full h-10 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full h-10 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Update password
                     </button>
@@ -1275,11 +1275,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                   <form
                     onSubmit={handleUpdateSecurityQuestion}
-                    className="bg-white border border-neutral-200/90 rounded-2xl p-6 space-y-4"
+                    className="bg-white border border-ocean-200/80 rounded-2xl p-6 space-y-4 shadow-xs"
                   >
                     <div>
-                      <h2 className="text-sm font-semibold text-neutral-950">Recovery question</h2>
-                      <p className="text-xs text-neutral-500 mt-0.5">
+                      <h2 className="text-sm font-semibold text-ocean-950">Recovery question</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Used to verify your identity during password recovery.
                       </p>
                     </div>
@@ -1289,12 +1289,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={secForm.currentPassword}
                       onChange={(e) => setSecForm({ ...secForm, currentPassword: e.target.value })}
                       placeholder="Confirm current password"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                     <select
                       value={secForm.securityQuestion}
                       onChange={(e) => setSecForm({ ...secForm, securityQuestion: e.target.value })}
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     >
                       {SECURITY_QUESTIONS.map((q) => (
                         <option key={q} value={q}>
@@ -1308,12 +1308,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={secForm.securityAnswer}
                       onChange={(e) => setSecForm({ ...secForm, securityAnswer: e.target.value })}
                       placeholder="New recovery answer"
-                      className="w-full h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-ocean-200 bg-white px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full h-10 rounded-lg border border-neutral-200 hover:bg-neutral-50 text-neutral-950 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full h-10 rounded-lg border border-ocean-200 hover:bg-ocean-50 text-ocean-900 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Save recovery question
                     </button>
@@ -1324,48 +1324,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* TAB 5: AUDIT LOG */}
             {activeTab === 'audit' && (
-              <section className="bg-white border border-neutral-200/90 rounded-2xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <section className="bg-white border border-ocean-200/80 rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-6 py-4 border-b border-ocean-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-neutral-950">Security events</h2>
-                    <p className="text-xs text-neutral-500 mt-0.5">
+                    <h2 className="text-sm font-semibold text-ocean-950">Security events</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Recent authentication and administrative changes.
                     </p>
                   </div>
                   <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-ocean-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={auditSearch}
                       onChange={(e) => setAuditSearch(e.target.value)}
                       placeholder="Filter events..."
-                      className="w-full h-9 pl-9 pr-3 text-sm bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none"
+                      className="w-full h-9 pl-9 pr-3 text-sm bg-ocean-50/50 border border-ocean-200 rounded-lg text-ocean-950 placeholder:text-slate-400 focus:bg-white focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="divide-y divide-neutral-100 max-h-[540px] overflow-y-auto">
+                <div className="divide-y divide-ocean-100 max-h-[540px] overflow-y-auto">
                   {filteredAuditLogs.length === 0 ? (
-                    <div className="py-12 text-center text-sm text-neutral-500">
+                    <div className="py-12 text-center text-sm text-slate-500">
                       No matching audit entries.
                     </div>
                   ) : (
                     filteredAuditLogs.map((log) => (
                       <div
                         key={log.id}
-                        className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-neutral-50/70"
+                        className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-ocean-50/50"
                       >
                         <div className="space-y-0.5 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium capitalize text-neutral-900">
+                            <span className="font-medium capitalize text-ocean-950">
                               {log.action.replace(/_/g, ' ')}
                             </span>
-                            <span className="text-neutral-300" aria-hidden="true">·</span>
-                            <span className="font-mono text-neutral-500">{log.actorEmail}</span>
+                            <span className="text-ocean-200" aria-hidden="true">·</span>
+                            <span className="font-mono text-ocean-700">{log.actorEmail}</span>
                           </div>
-                          <p className="text-neutral-600 leading-relaxed">{log.details}</p>
+                          <p className="text-slate-600 leading-relaxed">{log.details}</p>
                         </div>
-                        <span className="font-mono tabular-nums text-[11px] text-neutral-400 shrink-0">
+                        <span className="font-mono tabular-nums text-[11px] text-slate-400 shrink-0">
                           {new Date(log.timestamp).toLocaleString()}
                         </span>
                       </div>
@@ -1380,19 +1380,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Create Pre-Approved Account */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full p-6 sm:p-7 shadow-lg space-y-5">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-lg w-full p-6 sm:p-7 shadow-lg space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-base font-semibold text-neutral-950">Add account</h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <h3 className="text-base font-semibold text-ocean-950">Add account</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
                   Create a pre-approved instructor or administrator account directly.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="p-1 text-neutral-400 hover:text-neutral-800 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-ocean-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1405,7 +1405,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={createForm.name}
                   onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
                   placeholder="Full name"
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1413,7 +1413,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                   placeholder="Email address"
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1422,21 +1422,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={createForm.rank}
                   onChange={(e) => setCreateForm({ ...createForm, rank: e.target.value })}
                   placeholder="Rank or title (optional)"
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={createForm.department}
                   onChange={(e) => setCreateForm({ ...createForm, department: e.target.value })}
                   placeholder="Department (optional)"
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select
                   value={createForm.role}
                   onChange={(e) => setCreateForm({ ...createForm, role: e.target.value as AccountRole })}
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm font-medium text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 >
                   <option value="instructor">Instructor</option>
                   <option value="admin">Administrator</option>
@@ -1448,21 +1448,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
                   placeholder="Initial password (min 8)"
-                  className="h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                  className="h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-3">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                  className="h-10 px-4 rounded-lg border border-ocean-200 text-sm font-medium text-ocean-900 hover:bg-ocean-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionBusy}
-                  className="h-10 px-4 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium cursor-pointer disabled:opacity-50"
+                  className="h-10 px-4 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium cursor-pointer disabled:opacity-50"
                 >
                   Create account
                 </button>
@@ -1474,30 +1474,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Issued One-Time Recovery Code */}
       {issuedRecoveryCode && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 sm:p-7 shadow-lg space-y-5">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-md w-full p-6 sm:p-7 shadow-lg space-y-5">
             <div>
-              <h3 className="text-base font-semibold text-neutral-950">One-time recovery code</h3>
-              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
-                Share this code with <strong className="text-neutral-900">{issuedRecoveryCode.name}</strong> ({issuedRecoveryCode.email}) to complete password recovery.
+              <h3 className="text-base font-semibold text-ocean-950">One-time recovery code</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Share this code with <strong className="text-ocean-950">{issuedRecoveryCode.name}</strong> ({issuedRecoveryCode.email}) to complete password recovery.
               </p>
             </div>
 
-            <div className="p-4 bg-neutral-950 text-white rounded-xl flex items-center justify-between gap-3">
+            <div className="p-4 bg-ocean-900 text-white rounded-xl flex items-center justify-between gap-3">
               <code className="text-lg font-mono font-semibold tracking-widest">
                 {issuedRecoveryCode.code}
               </code>
               <button
                 type="button"
                 onClick={() => copyText(issuedRecoveryCode.code, 'recovery-code')}
-                className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedKey === 'recovery-code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedKey === 'recovery-code' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
 
-            <p className="text-xs font-mono tabular-nums text-neutral-500">
+            <p className="text-xs font-mono tabular-nums text-slate-500">
               Valid for 15 minutes · Expires {new Date(issuedRecoveryCode.expiresAt).toLocaleTimeString()}
             </p>
 
@@ -1505,7 +1505,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setIssuedRecoveryCode(null)}
-                className="h-10 px-5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium cursor-pointer"
+                className="h-10 px-5 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium cursor-pointer"
               >
                 Done
               </button>
@@ -1516,11 +1516,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Decline Registration */}
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-lg space-y-4">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-md w-full p-6 shadow-lg space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-neutral-950">Decline registration</h3>
-              <p className="text-xs text-neutral-500 mt-1">
+              <h3 className="text-base font-semibold text-ocean-950">Decline registration</h3>
+              <p className="text-xs text-slate-500 mt-1">
                 {rejectTarget.name} ({rejectTarget.email}) will not be able to sign in.
               </p>
             </div>
@@ -1529,13 +1529,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Optional reason for declining"
-              className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+              className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
             />
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                className="h-10 px-4 rounded-lg border border-ocean-200 text-sm font-medium text-ocean-900 hover:bg-ocean-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1554,11 +1554,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Suspend Account */}
       {suspendTarget && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-lg space-y-4">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-md w-full p-6 shadow-lg space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-neutral-950">Suspend account</h3>
-              <p className="text-xs text-neutral-500 mt-1">
+              <h3 className="text-base font-semibold text-ocean-950">Suspend account</h3>
+              <p className="text-xs text-slate-500 mt-1">
                 Active sessions for {suspendTarget.name} will be revoked immediately.
               </p>
             </div>
@@ -1567,13 +1567,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               placeholder="Optional suspension reason"
-              className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+              className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 placeholder:text-slate-400 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
             />
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setSuspendTarget(null)}
-                className="h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                className="h-10 px-4 rounded-lg border border-ocean-200 text-sm font-medium text-ocean-900 hover:bg-ocean-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1592,11 +1592,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Edit Account */}
       {editTarget && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-lg space-y-4">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-md w-full p-6 shadow-lg space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-neutral-950">Edit account</h3>
-              <p className="text-xs font-mono text-neutral-500 mt-0.5">{editTarget.email}</p>
+              <h3 className="text-base font-semibold text-ocean-950">Edit account</h3>
+              <p className="text-xs font-mono text-ocean-700 mt-0.5">{editTarget.email}</p>
             </div>
             <form onSubmit={handleEditAccountSubmit} className="space-y-3">
               <input
@@ -1605,29 +1605,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 value={editForm.name}
                 onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                 placeholder="Full name"
-                className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
               />
               <input
                 type="text"
                 value={editForm.rank}
                 onChange={(e) => setEditForm({ ...editForm, rank: e.target.value })}
                 placeholder="Rank or title"
-                className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
               />
               <input
                 type="text"
                 value={editForm.department}
                 onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
                 placeholder="Department"
-                className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm focus:border-neutral-900 focus:outline-none"
+                className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none"
               />
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-neutral-600">Role</label>
+                <label className="block text-xs font-medium text-ocean-900">Role</label>
                 <select
                   value={editForm.role}
                   disabled={editTarget.isPrimaryAdmin || editTarget.id === adminSession.id}
                   onChange={(e) => setEditForm({ ...editForm, role: e.target.value as AccountRole })}
-                  className="w-full h-10 rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-900 disabled:opacity-50"
+                  className="w-full h-10 rounded-lg border border-ocean-200 px-3 text-sm font-medium text-ocean-950 focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/15 focus:outline-none disabled:opacity-50"
                 >
                   <option value="instructor">Instructor</option>
                   <option value="admin">Administrator</option>
@@ -1637,14 +1637,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditTarget(null)}
-                  className="h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                  className="h-10 px-4 rounded-lg border border-ocean-200 text-sm font-medium text-ocean-900 hover:bg-ocean-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionBusy}
-                  className="h-10 px-4 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium cursor-pointer"
+                  className="h-10 px-4 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium cursor-pointer"
                 >
                   Save changes
                 </button>
@@ -1656,19 +1656,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* MODAL: Delete Account */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-lg space-y-4">
+        <div className="fixed inset-0 z-50 bg-ocean-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-ocean-200/80 max-w-md w-full p-6 shadow-lg space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-neutral-950">Delete account</h3>
-              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
-                Permanently remove <strong className="text-neutral-900">{deleteTarget.name}</strong> ({deleteTarget.email})? This action cannot be undone.
+              <h3 className="text-base font-semibold text-ocean-950">Delete account</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Permanently remove <strong className="text-ocean-950">{deleteTarget.name}</strong> ({deleteTarget.email})? This action cannot be undone.
               </p>
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                className="h-10 px-4 rounded-lg border border-ocean-200 text-sm font-medium text-ocean-900 hover:bg-ocean-50 cursor-pointer"
               >
                 Cancel
               </button>
