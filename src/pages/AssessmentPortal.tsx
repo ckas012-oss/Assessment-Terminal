@@ -444,6 +444,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         }
       } else {
         setHasSavedProgress(false);
+        setResponses({});
+        setFlaggedQuestions({});
+        setCurrentQuestionIndex(0);
         setQuestionOrder([]);
         setChoiceOrders({});
         setTimeRemainingSeconds(test.timeLimitMinutes * 60);
@@ -2294,11 +2297,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       Enter Concise Identification Answer:
                     </label>
                     <input
+                      key={currentQuestion.id}
                       type="text"
+                      autoComplete="off"
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
-                      placeholder="Type regulatory doctrine, terminology, or keyword..."
-                      className="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 select-text [-webkit-touch-callout:default]"
+                      aria-label="Identification answer"
+                      className="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
                     />
                     <p className="text-[11px] text-slate-400 font-mono">
                       Answer is evaluated case-insensitively against authorized assessment keys.
@@ -2316,11 +2321,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       </span>
                     </div>
                     <textarea
+                      key={currentQuestion.id}
                       rows={8}
+                      autoComplete="off"
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
-                      placeholder="Compose your structured operational reasoning. Address statutory regulations, contingency procedures, and command decision matrices..."
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded p-4 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed font-normal select-text [-webkit-touch-callout:default]"
+                      aria-label="Essay response"
+                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded p-4 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed font-normal select-text [-webkit-user-select:text] [-webkit-touch-callout:default]"
                     />
                     {currentQuestion.rubrics && currentQuestion.rubrics.length > 0 && (
                       <div className="p-3 bg-blue-50/50 rounded border border-blue-200 text-xs text-slate-700">

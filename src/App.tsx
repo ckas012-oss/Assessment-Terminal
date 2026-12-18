@@ -326,7 +326,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans antialiased selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-[#fafafa] text-neutral-950 flex flex-col font-sans antialiased selection:bg-neutral-900 selection:text-white">
       {/* Universal Institutional Header */}
       {!isExamInProgress && (
         <Header
@@ -474,57 +474,56 @@ export default function App() {
         )}
       </main>
 
-      {/* Institutional Footer */}
+      {/* Minimalist Footer */}
       {!isExamInProgress && (
-        <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 px-4 text-xs font-mono">
+        <footer className="bg-white border-t border-neutral-200/80 text-neutral-500 py-5 px-4 text-xs">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-            <div>
-              <span className="font-bold text-slate-200">Cadet Evaluation System</span>
-              <p className="text-slate-400 text-[11px] mt-0.5">
-                Secure Assessment Terminal &amp; Proctoring
-              </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
+              <span className="font-medium text-neutral-900">Cadet Evaluation System</span>
+              <span className="text-neutral-300">·</span>
+              <span className="text-neutral-500">Secure Assessment &amp; Proctoring</span>
             </div>
             {currentPage === 'assessment' || isExamInProgress ? (
-              <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Proctored Examination Terminal • Academic Integrity Protocols Active</span>
-              </div>
+              <span className="text-neutral-500">
+                Proctored examination terminal · Academic integrity protocols active
+              </span>
             ) : (
-              <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                 <button
+                  type="button"
                   onClick={() => navigateTo('admin')}
-                  className={`hover:text-white transition-colors cursor-pointer ${
-                    currentPage === 'admin' ? 'text-amber-400 font-bold' : ''
+                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
+                    currentPage === 'admin' ? 'text-neutral-950 font-medium' : ''
                   }`}
                 >
-                  Admin Console
+                  Admin
                 </button>
-                <span className="text-slate-700">•</span>
                 <button
+                  type="button"
                   onClick={() => navigateTo('instructor')}
-                  className={`hover:text-white transition-colors cursor-pointer ${
-                    currentPage === 'instructor' ? 'text-blue-400 font-bold' : ''
+                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
+                    currentPage === 'instructor' ? 'text-neutral-950 font-medium' : ''
                   }`}
                 >
-                  Instructor Portal
+                  Instructor
                 </button>
-                <span className="text-slate-700">•</span>
                 <button
+                  type="button"
                   onClick={() => navigateTo('assessment', activeTestCode)}
-                  className={`hover:text-white transition-colors cursor-pointer ${
-                    currentPage === 'assessment' ? 'text-blue-400 font-bold' : ''
+                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
+                    currentPage === 'assessment' ? 'text-neutral-950 font-medium' : ''
                   }`}
                 >
-                  Cadet Terminal
+                  Assessment
                 </button>
-                <span className="text-slate-700">•</span>
                 <button
+                  type="button"
                   onClick={() => navigateTo('results')}
-                  className={`hover:text-white transition-colors cursor-pointer ${
-                    currentPage === 'results' ? 'text-blue-400 font-bold' : ''
+                  className={`hover:text-neutral-950 transition-colors cursor-pointer ${
+                    currentPage === 'results' ? 'text-neutral-950 font-medium' : ''
                   }`}
                 >
-                  Results History
+                  Results
                 </button>
               </div>
             )}

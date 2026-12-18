@@ -113,30 +113,37 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Control Strip */}
-      <div className="bg-slate-900 text-white rounded-md border border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded flex items-center justify-center border ${
-            wsConnected
-              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-              : 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-          }`}>
-            <Radio className={`w-5 h-5 ${wsConnected ? 'animate-pulse' : ''}`} />
+      <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
+              wsConnected
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-amber-50 border-amber-200 text-amber-700'
+            }`}
+          >
+            <Radio className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold tracking-tight">Real-Time Assessment Proctoring Console</h2>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-base font-semibold tracking-tight text-neutral-950">
+                Real-time proctoring console
+              </h2>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider border ${
-                  wsConnected
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                className={`text-xs font-medium inline-flex items-center gap-1.5 ${
+                  wsConnected ? 'text-emerald-700' : 'text-amber-700'
                 }`}
               >
-                {wsConnected ? 'Live Stream Connected' : 'Reconnecting...'}
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    wsConnected ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                {wsConnected ? 'Live' : 'Reconnecting'}
               </span>
             </div>
-            <p className="text-xs font-mono text-slate-400 mt-0.5">
-              Instant lockdown violation telemetry, live progress tracking, and direct cadet intervention
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Track active cadet terminals, lockdown strikes, and send immediate proctor interventions.
             </p>
           </div>
         </div>
@@ -146,9 +153,9 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
             <select
               value={selectedTestFilter}
               onChange={(e) => setSelectedTestFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-700 text-slate-200 text-xs font-mono rounded px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
+              className="h-9 bg-white border border-neutral-200 text-neutral-800 text-xs rounded-lg px-3 focus:outline-none focus:border-neutral-900"
             >
-              <option value="all">All Active Assessments ({sessions.length})</option>
+              <option value="all">All assessments ({sessions.length})</option>
               {uniqueTests.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.title} ({t.accessCode})
@@ -160,100 +167,109 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            className={`px-3 py-1.5 rounded border text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               soundEnabled
-                ? 'bg-slate-800 border-slate-700 text-emerald-300 hover:bg-slate-700'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-white border-neutral-200 text-neutral-800 hover:bg-neutral-50'
+                : 'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-800'
             }`}
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{soundEnabled ? 'Alert Sound On' : 'Muted'}</span>
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-neutral-600" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{soundEnabled ? 'Sound on' : 'Muted'}</span>
           </button>
 
           {clearableCount > 0 && (
             <button
               type="button"
               onClick={onClearFinished}
-              className="px-3 py-1.5 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5 text-slate-400" />
-              <span>Clear Completed</span>
+              <Trash2 className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Clear completed</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* KPI Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-md border border-slate-200 p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-500 uppercase font-bold">
-            <span>Active Examinees</span>
-            <Users className="w-4 h-4 text-blue-600" />
+      {/* Hairline-Divided KPI Strip */}
+      <div className="bg-white rounded-2xl border border-neutral-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100 overflow-hidden">
+        <div className="p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+            <span>Active examinees</span>
+            <Users className="w-4 h-4 text-neutral-400" />
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-1 font-mono">{activeCount}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Currently taking assessment</p>
+          <p className="text-2xl font-semibold text-neutral-950 mt-2 font-mono tabular-nums">
+            {activeCount}
+          </p>
+          <p className="text-xs text-neutral-400 mt-0.5">Currently taking exam</p>
         </div>
 
-        <div className={`rounded-md border p-4 shadow-2xs ${flaggedCount > 0 ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200'}`}>
-          <div className="flex items-center justify-between text-xs font-mono text-slate-600 uppercase font-bold">
-            <span>Violations Flagged</span>
-            <ShieldAlert className={`w-4 h-4 ${flaggedCount > 0 ? 'text-rose-600' : 'text-slate-400'}`} />
+        <div className="p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+            <span>Violations flagged</span>
+            <ShieldAlert className={`w-4 h-4 ${flaggedCount > 0 ? 'text-rose-500' : 'text-neutral-400'}`} />
           </div>
-          <p className={`text-2xl font-black mt-1 font-mono ${flaggedCount > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+          <p
+            className={`text-2xl font-semibold mt-2 font-mono tabular-nums ${
+              flaggedCount > 0 ? 'text-rose-600' : 'text-neutral-950'
+            }`}
+          >
             {flaggedCount}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Examinees with lockdown strikes</p>
+          <p className="text-xs text-neutral-400 mt-0.5">Examinees with strikes</p>
         </div>
 
-        <div className={`rounded-md border p-4 shadow-2xs ${unackCount > 0 ? 'bg-amber-50 border-amber-200' : 'bg-white border-slate-200'}`}>
-          <div className="flex items-center justify-between text-xs font-mono text-slate-600 uppercase font-bold">
-            <span>Pending Alerts</span>
-            <Bell className={`w-4 h-4 ${unackCount > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
+        <div className="p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+            <span>Pending alerts</span>
+            <Bell className={`w-4 h-4 ${unackCount > 0 ? 'text-amber-500' : 'text-neutral-400'}`} />
           </div>
-          <p className={`text-2xl font-black mt-1 font-mono ${unackCount > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+          <p
+            className={`text-2xl font-semibold mt-2 font-mono tabular-nums ${
+              unackCount > 0 ? 'text-amber-600' : 'text-neutral-950'
+            }`}
+          >
             {unackCount}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Unacknowledged violation events</p>
+          <p className="text-xs text-neutral-400 mt-0.5">Unacknowledged events</p>
         </div>
 
-        <div className="bg-white rounded-md border border-slate-200 p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-500 uppercase font-bold">
-            <span>Completed / Ended</span>
+        <div className="p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+            <span>Completed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-1 font-mono">{submittedCount}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Submitted this monitoring session</p>
+          <p className="text-2xl font-semibold text-neutral-950 mt-2 font-mono tabular-nums">
+            {submittedCount}
+          </p>
+          <p className="text-xs text-neutral-400 mt-0.5">Submitted this session</p>
         </div>
       </div>
 
-      {/* Main Split: Sessions Table + Live Violation Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Main Split: Active Roster + Violation Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left 2 Cols: Active Cadet Roster */}
-        <div className="lg:col-span-2 bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-blue-600" />
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-800">
-                Live Examination Terminals ({filteredSessions.length})
-              </h3>
-            </div>
-            <span className="text-[11px] font-mono text-slate-500">
-              {wsConnected ? 'Live Cloud Sync Active' : 'Connecting to Live Stream...'}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-neutral-200/90 overflow-hidden">
+          <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-neutral-950">
+              Live examination terminals ({filteredSessions.length})
+            </h3>
+            <span className="text-xs text-neutral-400">
+              {wsConnected ? 'Sync active' : 'Connecting...'}
             </span>
           </div>
 
           {filteredSessions.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto mb-3 text-slate-400">
-                <Radio className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3 text-neutral-400">
+                <Radio className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-bold text-slate-700">No Active Examination Sessions Yet</h4>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                As soon as a cadet launches an assessment via the link, QR code, or access code, their live progress, fullscreen status, and any lockdown violations will stream here in real time.
+              <h4 className="text-sm font-semibold text-neutral-900">No active sessions yet</h4>
+              <p className="text-xs text-neutral-500 max-w-md mx-auto mt-1 leading-relaxed">
+                When cadets join an assessment via link, QR code, or access code, their live progress, fullscreen state, and any violations appear here.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-neutral-100">
               {filteredSessions.map((session) => {
                 const isExpanded = Boolean(expandedSessions[session.sessionId]);
                 const isHighlighted = highlightedSessionId === session.sessionId;
@@ -266,77 +282,88 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                 return (
                   <div
                     key={session.sessionId}
-                    className={`p-4 transition-colors ${
+                    className={`p-5 transition-colors ${
                       isHighlighted
-                        ? 'bg-amber-50/80 ring-2 ring-inset ring-amber-400'
+                        ? 'bg-amber-50/70'
                         : session.status === 'flagged'
                         ? 'bg-rose-50/40'
-                        : 'hover:bg-slate-50/70'
+                        : 'hover:bg-neutral-50/60'
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-sm text-slate-900">{session.cadetName}</span>
-                          <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                            {session.cadetId}
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span className="font-semibold text-sm text-neutral-950">
+                            {session.cadetName}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500">{session.section}</span>
+                          <span className="text-xs font-mono text-neutral-500">
+                            {session.cadetId} · {session.section}
+                          </span>
 
                           {session.status === 'active' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
-                              <ShieldCheck className="w-3 h-3" /> In Progress
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                              <ShieldCheck className="w-3.5 h-3.5" /> In progress
                             </span>
                           )}
                           {session.status === 'flagged' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-rose-100 text-rose-800 border border-rose-300">
-                              <ShieldAlert className="w-3 h-3" /> Violation Flagged
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600">
+                              <ShieldAlert className="w-3.5 h-3.5" /> Flagged
                             </span>
                           )}
                           {session.status === 'auto_submitted' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-rose-600 text-white">
-                              <OctagonAlert className="w-3 h-3" /> Auto-Submitted
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-700">
+                              <OctagonAlert className="w-3.5 h-3.5" /> Auto-submitted
                             </span>
                           )}
                           {session.status === 'submitted' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-blue-100 text-blue-800 border border-blue-200">
-                              <CheckCircle2 className="w-3 h-3" /> Submitted
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Submitted
                             </span>
                           )}
                           {session.status === 'disconnected' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-slate-200 text-slate-700 border border-slate-300">
-                              <WifiOff className="w-3 h-3" /> Disconnected
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500">
+                              <WifiOff className="w-3.5 h-3.5" /> Disconnected
                             </span>
                           )}
                         </div>
-                        <p className="text-xs font-mono text-slate-500 mt-1">
-                          {session.testTitle} ({session.accessCode}) • Item {Math.min(session.currentQuestionIndex + 1, Math.max(1, session.totalQuestions))} of {session.totalQuestions}
+                        <p className="text-xs text-neutral-500 mt-1 font-mono tabular-nums">
+                          {session.testTitle} ({session.accessCode}) · Item{' '}
+                          {Math.min(session.currentQuestionIndex + 1, Math.max(1, session.totalQuestions))}/
+                          {session.totalQuestions}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="text-right font-mono">
-                          <div className="text-xs font-bold text-slate-800 flex items-center justify-end gap-1">
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="flex items-center gap-4 shrink-0">
+                        <div className="text-right font-mono tabular-nums">
+                          <div className="text-xs font-semibold text-neutral-900 flex items-center justify-end gap-1">
+                            <Clock className="w-3.5 h-3.5 text-neutral-400" />
                             <span>{formatSeconds(session.timeRemainingSeconds)}</span>
                           </div>
-                          <div className={`text-[10px] font-bold flex items-center justify-end gap-1 mt-0.5 ${
-                            session.isFullscreen ? 'text-emerald-600' : 'text-rose-600'
-                          }`}>
-                            {session.isFullscreen ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
-                            <span>{session.isFullscreen ? 'Fullscreen' : 'Not Fullscreen'}</span>
+                          <div
+                            className={`text-[11px] font-sans font-medium flex items-center justify-end gap-1 mt-0.5 ${
+                              session.isFullscreen ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {session.isFullscreen ? (
+                              <Maximize2 className="w-3 h-3" />
+                            ) : (
+                              <Minimize2 className="w-3 h-3" />
+                            )}
+                            <span>{session.isFullscreen ? 'Fullscreen' : 'Windowed'}</span>
                           </div>
                         </div>
 
-                        <div className={`px-2.5 py-1.5 rounded border text-center font-mono ${
-                          session.violationCount >= session.maxViolations
-                            ? 'bg-rose-600 text-white border-rose-700'
-                            : session.violationCount > 0
-                            ? 'bg-amber-100 text-amber-900 border-amber-300'
-                            : 'bg-slate-50 text-slate-700 border-slate-200'
-                        }`}>
-                          <div className="text-[9px] uppercase font-bold opacity-80">Strikes</div>
-                          <div className="text-sm font-black leading-none mt-0.5">
+                        <div
+                          className={`px-2.5 py-1.5 rounded-lg border text-center font-mono tabular-nums ${
+                            session.violationCount >= session.maxViolations
+                              ? 'bg-rose-600 text-white border-rose-600'
+                              : session.violationCount > 0
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-neutral-50 text-neutral-700 border-neutral-200'
+                          }`}
+                        >
+                          <div className="text-[10px] font-sans opacity-75">Strikes</div>
+                          <div className="text-sm font-semibold leading-none mt-0.5">
                             {session.violationCount}/{session.maxViolations}
                           </div>
                         </div>
@@ -344,15 +371,17 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="mt-3">
-                      <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-1">
-                        <span>Answered {session.answeredCount} / {session.totalQuestions} items</span>
+                    <div className="mt-3.5">
+                      <div className="flex items-center justify-between text-xs text-neutral-500 mb-1.5 font-mono tabular-nums">
+                        <span>
+                          Answered {session.answeredCount} / {session.totalQuestions}
+                        </span>
                         <span>{progressPct}%</span>
                       </div>
-                      <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                         <div
-                          className={`h-full transition-all duration-300 ${
-                            session.violationCount > 0 ? 'bg-amber-500' : 'bg-blue-600'
+                          className={`h-full transition-all duration-300 rounded-full ${
+                            session.violationCount > 0 ? 'bg-amber-500' : 'bg-neutral-900'
                           }`}
                           style={{ width: `${progressPct}%` }}
                         />
@@ -360,21 +389,21 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                     </div>
 
                     {/* Live Proctor Controls */}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => toggleExpand(session.sessionId)}
-                        className="text-xs font-mono font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-medium text-neutral-600 hover:text-neutral-950 inline-flex items-center gap-1 cursor-pointer"
                       >
                         {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                        <span>Violation Log ({session.violationLog.length})</span>
+                        <span>Violation log ({session.violationLog.length})</span>
                       </button>
 
                       {isLive && (
                         <div className="flex items-center gap-2">
                           {sentFeedbackId === session.sessionId && (
-                            <span className="text-[11px] font-mono font-bold text-emerald-700 flex items-center gap-1">
-                              <Check className="w-3.5 h-3.5" /> Warning Sent
+                            <span className="text-xs font-medium text-emerald-700 inline-flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Sent
                             </span>
                           )}
                           <button
@@ -382,14 +411,14 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             onClick={() =>
                               setOpenWarnBoxId(openWarnBoxId === session.sessionId ? null : session.sessionId)
                             }
-                            className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                            className="h-8 px-2.5 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Send className="w-3 h-3" />
-                            <span>Send Warning</span>
+                            <Send className="w-3 h-3 text-neutral-500" />
+                            <span>Send warning</span>
                           </button>
 
                           {confirmTerminateId === session.sessionId ? (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -399,14 +428,14 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                                   );
                                   setConfirmTerminateId(null);
                                 }}
-                                className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-mono font-bold uppercase cursor-pointer"
+                                className="h-8 px-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-medium cursor-pointer"
                               >
-                                Confirm Force Submit
+                                Confirm force submit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmTerminateId(null)}
-                                className="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[11px] font-mono font-bold uppercase cursor-pointer"
+                                className="h-8 px-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-lg text-xs font-medium cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -415,10 +444,10 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmTerminateId(session.sessionId)}
-                              className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                              className="h-8 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-neutral-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <OctagonAlert className="w-3 h-3" />
-                              <span>Force Submit</span>
+                              <span>Force submit</span>
                             </button>
                           )}
                         </div>
@@ -427,15 +456,15 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
 
                     {/* Inline Send Proctor Warning Input */}
                     {openWarnBoxId === session.sessionId && isLive && (
-                      <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded flex flex-col sm:flex-row gap-2">
+                      <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-xl flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={warningDrafts[session.sessionId] || ''}
                           onChange={(e) =>
                             setWarningDrafts((prev) => ({ ...prev, [session.sessionId]: e.target.value }))
                           }
-                          placeholder="Type proctor warning to display on cadet's terminal..."
-                          className="flex-1 text-xs font-mono bg-white border border-amber-300 rounded px-2.5 py-1.5 text-slate-900 focus:outline-none focus:border-amber-500"
+                          placeholder="Type warning message to display on cadet's screen..."
+                          className="flex-1 h-9 text-xs bg-white border border-neutral-200 rounded-lg px-3 text-neutral-950 focus:outline-none focus:border-neutral-900"
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSendWarning(session.sessionId);
                           }}
@@ -443,34 +472,34 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSendWarning(session.sessionId)}
-                          className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          className="h-9 px-3.5 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>Dispatch</span>
+                          <span>Send</span>
                         </button>
                       </div>
                     )}
 
                     {/* Expandable Violation Log */}
                     {isExpanded && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 space-y-1.5">
+                      <div className="mt-3.5 pt-3.5 border-t border-neutral-100 space-y-2">
                         {session.violationLog.length === 0 ? (
-                          <p className="text-xs font-mono text-emerald-700">
-                            No lockdown proctoring violations recorded for this examinee.
+                          <p className="text-xs text-emerald-700">
+                            No lockdown violations recorded for this examinee.
                           </p>
                         ) : (
                           session.violationLog.map((v, idx) => (
                             <div
                               key={`${session.sessionId}-v-${idx}`}
-                              className="p-2 bg-rose-50 border border-rose-200 rounded text-xs flex items-start justify-between gap-2"
+                              className="p-2.5 bg-rose-50/60 border border-rose-200/80 rounded-lg text-xs flex items-start justify-between gap-2"
                             >
                               <div>
-                                <span className="font-mono font-bold text-rose-800 uppercase text-[10px]">
-                                  #{idx + 1} • {VIOLATION_TYPE_LABELS[v.type] || v.type}
+                                <span className="font-medium text-rose-800">
+                                  #{idx + 1} · {VIOLATION_TYPE_LABELS[v.type] || v.type}
                                 </span>
-                                <p className="text-rose-900 mt-0.5">{v.description}</p>
+                                <p className="text-neutral-700 mt-0.5">{v.description}</p>
                               </div>
-                              <span className="text-[10px] font-mono text-rose-600 shrink-0">
+                              <span className="text-[11px] font-mono tabular-nums text-neutral-500 shrink-0">
                                 {new Date(v.timestamp).toLocaleTimeString()}
                               </span>
                             </div>
@@ -486,78 +515,84 @@ export const LiveMonitoringPanel: React.FC<LiveMonitoringPanelProps> = ({
         </div>
 
         {/* Right Col: Chronological Live Violation Feed */}
-        <div className="bg-white rounded-md border border-slate-200 shadow-2xs overflow-hidden flex flex-col max-h-[680px]">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-neutral-200/90 overflow-hidden flex flex-col max-h-[680px]">
+          <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertTriangle className={`w-4 h-4 ${unackCount > 0 ? 'text-rose-600' : 'text-slate-500'}`} />
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-800">
-                Violation Alert Feed ({filteredAlerts.length})
+              <AlertTriangle className={`w-4 h-4 ${unackCount > 0 ? 'text-rose-600' : 'text-neutral-400'}`} />
+              <h3 className="text-sm font-semibold text-neutral-950">
+                Violation feed ({filteredAlerts.length})
               </h3>
             </div>
             {unackCount > 0 && (
               <button
                 type="button"
                 onClick={onAcknowledgeAllAlerts}
-                className="text-[10px] font-mono font-bold uppercase text-blue-600 hover:text-blue-800 cursor-pointer"
+                className="text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
               >
-                Ack All ({unackCount})
+                Ack all ({unackCount})
               </button>
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div className="flex-1 overflow-y-auto divide-y divide-neutral-100">
             {filteredAlerts.length === 0 ? (
-              <div className="p-8 text-center">
-                <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-700">All Terminals Compliant</p>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Lockdown violations (tab switching, focus loss, fullscreen exit, copy/paste, restricted keys) appear here immediately.
+              <div className="p-10 text-center">
+                <ShieldCheck className="w-7 h-7 text-emerald-600 mx-auto mb-2.5" />
+                <p className="text-sm font-medium text-neutral-900">All terminals compliant</p>
+                <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+                  Lockdown violations appear here in real time as soon as they occur.
                 </p>
               </div>
             ) : (
               filteredAlerts.map((alert) => (
                 <div
                   key={alert.alertId}
-                  className={`p-3.5 transition-colors ${
+                  className={`p-4 transition-colors ${
                     !alert.acknowledged
                       ? alert.severity === 'critical'
-                        ? 'bg-rose-50 border-l-4 border-l-rose-600'
-                        : 'bg-amber-50/70 border-l-4 border-l-amber-500'
-                      : 'bg-white opacity-75'
+                        ? 'bg-rose-50/70'
+                        : 'bg-amber-50/50'
+                      : 'bg-white opacity-70'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-xs text-slate-900 truncate">{alert.cadetName}</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
-                          alert.severity === 'critical'
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-amber-200 text-amber-900'
-                        }`}>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-xs text-neutral-950 truncate">
+                          {alert.cadetName}
+                        </span>
+                        <span
+                          className={`text-[11px] font-mono tabular-nums font-semibold ${
+                            alert.severity === 'critical' ? 'text-rose-700' : 'text-amber-700'
+                          }`}
+                        >
                           {alert.strikeCount}/{alert.maxViolations}
                         </span>
                       </div>
-                      <p className="text-[10px] font-mono text-slate-500">
-                        {alert.cadetId} • {alert.accessCode}
+                      <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
+                        {alert.cadetId} · {alert.accessCode}
                       </p>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                      {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    <span className="text-[11px] font-mono tabular-nums text-neutral-400 shrink-0">
+                      {new Date(alert.timestamp).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-mono font-bold uppercase text-rose-700 mt-1.5">
+                  <p className="text-xs font-medium text-rose-700 mt-2">
                     {VIOLATION_TYPE_LABELS[alert.violationType] || alert.violationType}
                   </p>
-                  <p className="text-xs text-slate-700 mt-0.5 leading-snug">{alert.description}</p>
+                  <p className="text-xs text-neutral-600 mt-0.5 leading-snug">{alert.description}</p>
 
                   {!alert.acknowledged && (
-                    <div className="mt-2 flex items-center justify-end">
+                    <div className="mt-2.5 flex items-center justify-end">
                       <button
                         type="button"
                         onClick={() => onAcknowledgeAlert(alert.alertId)}
-                        className="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-[10px] font-mono font-bold uppercase text-slate-700 cursor-pointer"
+                        className="h-7 px-2.5 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-md text-xs font-medium text-neutral-700 cursor-pointer"
                       >
                         Acknowledge
                       </button>

@@ -67,28 +67,28 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
       aria-live="assertive"
       aria-label="Lockdown Proctoring Violation Alerts"
     >
-      {/* Top control bar when multiple alerts are queued */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border border-rose-500/60 rounded shadow-lg text-xs font-mono">
-        <div className="flex items-center gap-2 text-rose-400 font-bold uppercase tracking-wider">
-          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-          <span>Proctoring Violation Prompt ({unacknowledged.length})</span>
+      {/* Top control bar */}
+      <div className="flex items-center justify-between px-3.5 py-2 bg-white border border-neutral-200 rounded-xl shadow-md text-xs">
+        <div className="flex items-center gap-2 text-rose-700 font-medium">
+          <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+          <span>Proctoring alerts ({unacknowledged.length})</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleSound}
-            className="p-1 text-slate-300 hover:text-white rounded hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 text-neutral-500 hover:text-neutral-900 rounded-md hover:bg-neutral-100 transition-colors cursor-pointer"
             title={soundEnabled ? 'Mute alert chime' : 'Enable alert chime'}
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-neutral-700" /> : <VolumeX className="w-3.5 h-3.5 text-neutral-400" />}
           </button>
           {unacknowledged.length > 1 && (
             <button
               type="button"
               onClick={onAcknowledgeAll}
-              className="px-2 py-0.5 text-[10px] font-bold uppercase bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 cursor-pointer"
+              className="px-2 py-1 text-xs font-medium bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 rounded-md cursor-pointer"
             >
-              Ack All
+              Ack all
             </button>
           )}
         </div>
@@ -102,34 +102,40 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
         return (
           <div
             key={alert.alertId}
-            className={`rounded-md border-2 shadow-xl overflow-hidden bg-white ${
-              isCritical ? 'border-rose-600' : 'border-amber-500'
+            className={`rounded-2xl border shadow-xl overflow-hidden bg-white ${
+              isCritical ? 'border-rose-300' : 'border-neutral-200'
             }`}
           >
-            {/* Header Strip */}
+            {/* Subtle top status bar */}
             <div
-              className={`px-3.5 py-2 flex items-center justify-between gap-2 text-white ${
-                isCritical ? 'bg-rose-600' : 'bg-amber-600'
+              className={`px-4 py-2.5 flex items-center justify-between gap-2 border-b ${
+                isCritical
+                  ? 'bg-rose-50 border-rose-200/80 text-rose-900'
+                  : 'bg-amber-50/80 border-amber-200/80 text-amber-950'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {isCritical ? (
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 )}
-                <span className="font-mono font-bold text-xs uppercase tracking-wider truncate">
-                  {isCritical ? 'CRITICAL VIOLATION THRESHOLD' : 'LOCKDOWN VIOLATION DETECTED'}
+                <span className="font-semibold text-xs truncate">
+                  {isCritical ? 'Critical violation threshold' : 'Lockdown violation detected'}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="px-2 py-0.5 rounded bg-black/25 font-mono text-[10px] font-black uppercase">
-                  Strike {alert.strikeCount}/{alert.maxViolations}
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={`font-mono tabular-nums text-xs font-semibold ${
+                    isCritical ? 'text-rose-700' : 'text-amber-800'
+                  }`}
+                >
+                  {alert.strikeCount}/{alert.maxViolations}
                 </span>
                 <button
                   type="button"
                   onClick={() => onAcknowledge(alert.alertId)}
-                  className="p-0.5 rounded hover:bg-black/20 text-white/90 hover:text-white cursor-pointer"
+                  className="p-0.5 rounded-md hover:bg-black/5 text-neutral-500 hover:text-neutral-900 cursor-pointer"
                   title="Acknowledge and dismiss alert"
                 >
                   <X className="w-4 h-4" />
@@ -138,47 +144,41 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
             </div>
 
             {/* Body */}
-            <div className="p-3.5 space-y-2.5">
+            <div className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-slate-900 font-bold text-sm">
-                    <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-neutral-950 font-semibold text-sm">
+                    <User className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                     <span className="truncate">{alert.cadetName}</span>
                   </div>
-                  <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                    ID: {alert.cadetId} • {alert.section} • {alert.testTitle}
+                  <p className="text-xs font-mono text-neutral-500 mt-0.5 truncate">
+                    {alert.cadetId} · {alert.section} · {alert.testTitle}
                   </p>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1 shrink-0">
+                <span className="text-[11px] font-mono tabular-nums text-neutral-400 flex items-center gap-1 shrink-0">
                   <Clock className="w-3 h-3" />
                   {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                 </span>
               </div>
 
-              <div
-                className={`p-2.5 rounded border text-xs ${
-                  isCritical
-                    ? 'bg-rose-50 border-rose-200 text-rose-900'
-                    : 'bg-amber-50 border-amber-200 text-amber-950'
-                }`}
-              >
-                <div className="font-mono font-bold text-[11px] uppercase tracking-wider mb-0.5">
+              <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/80 text-xs">
+                <div className={`font-medium mb-0.5 ${isCritical ? 'text-rose-700' : 'text-neutral-900'}`}>
                   {VIOLATION_TYPE_LABELS[alert.violationType] || alert.violationType}
                 </div>
-                <p className="text-xs leading-snug">{alert.description}</p>
+                <p className="text-neutral-600 leading-snug">{alert.description}</p>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <button
                   type="button"
                   onClick={() => {
                     onOpenLiveMonitor(alert.sessionId);
                     onAcknowledge(alert.alertId);
                   }}
-                  className="flex-1 min-w-[110px] px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="flex-1 min-w-[100px] h-8 px-2.5 bg-neutral-950 hover:bg-neutral-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Eye className="w-3.5 h-3.5 text-blue-400" />
+                  <Eye className="w-3.5 h-3.5" />
                   <span>Monitor</span>
                 </button>
 
@@ -187,14 +187,14 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
                     type="button"
                     onClick={() => handleQuickWarn(alert)}
                     disabled={alreadyWarned}
-                    className={`flex-1 min-w-[110px] px-2.5 py-1.5 rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors ${
+                    className={`flex-1 min-w-[100px] h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors border ${
                       alreadyWarned
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                        : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 cursor-pointer'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default'
+                        : 'bg-white hover:bg-neutral-50 text-neutral-800 border-neutral-200 cursor-pointer'
                     }`}
                   >
-                    {alreadyWarned ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
-                    <span>{alreadyWarned ? 'Warned' : 'Warn Cadet'}</span>
+                    {alreadyWarned ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5 text-neutral-500" />}
+                    <span>{alreadyWarned ? 'Warned' : 'Warn'}</span>
                   </button>
                 )}
 
@@ -210,20 +210,20 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
                         onAcknowledge(alert.alertId);
                         setConfirmTerminateId(null);
                       }}
-                      className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                      className="h-8 px-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
                       <OctagonAlert className="w-3.5 h-3.5" />
-                      <span>Confirm End</span>
+                      <span>Confirm end</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setConfirmTerminateId(alert.alertId)}
-                      className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                      className="h-8 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-neutral-200 hover:border-rose-200 rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                       title="Force submit cadet exam immediately"
                     >
                       <OctagonAlert className="w-3.5 h-3.5" />
-                      <span>End Exam</span>
+                      <span>End</span>
                     </button>
                   )
                 )}
@@ -231,7 +231,7 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
                 <button
                   type="button"
                   onClick={() => onAcknowledge(alert.alertId)}
-                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-mono font-bold uppercase tracking-wider cursor-pointer"
+                  className="h-8 px-2.5 bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 rounded-lg text-xs font-medium cursor-pointer"
                 >
                   Ack
                 </button>
@@ -245,9 +245,9 @@ export const InstructorViolationAlertModal: React.FC<InstructorViolationAlertMod
         <button
           type="button"
           onClick={() => onOpenLiveMonitor()}
-          className="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 rounded text-xs font-mono font-bold uppercase tracking-wider shadow-md cursor-pointer"
+          className="w-full h-9 px-3 bg-neutral-950 hover:bg-neutral-800 text-white rounded-xl text-xs font-medium shadow-md cursor-pointer"
         >
-          + {overflowCount} more unacknowledged violation{overflowCount > 1 ? 's' : ''} — View Live Monitor
+          +{overflowCount} more violation{overflowCount > 1 ? 's' : ''} — View Live Monitor
         </button>
       )}
     </div>

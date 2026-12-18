@@ -198,26 +198,26 @@ export const ItemAnalysisView: React.FC<ItemAnalysisViewProps> = ({
   }, [itemMetrics, formatFilter, bloomFilter, searchQuery]);
 
   const getDifficultyLabel = (pct: number) => {
-    if (pct >= 75) return { label: 'Easy / High Mastery', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-    if (pct >= 40) return { label: 'Optimal / Moderate', color: 'text-blue-700 bg-blue-50 border-blue-200' };
-    return { label: 'Difficult / Remediation Needed', color: 'text-rose-700 bg-rose-50 border-rose-200' };
+    if (pct >= 75) return { label: 'Easy / High mastery', color: 'text-emerald-700' };
+    if (pct >= 40) return { label: 'Optimal / Moderate', color: 'text-neutral-700' };
+    return { label: 'Difficult / Review needed', color: 'text-rose-600' };
   };
 
   const getDiscriminationLabel = (d: number | null) => {
-    if (d === null) return { label: 'Need ≥ 3 Submissions', color: 'text-slate-500 bg-slate-100 border-slate-200' };
-    if (d >= 0.40) return { label: `Very Good (D = ${d})`, color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-    if (d >= 0.20) return { label: `Good (D = ${d})`, color: 'text-blue-700 bg-blue-50 border-blue-200' };
-    if (d >= 0.0) return { label: `Marginal (D = ${d})`, color: 'text-amber-700 bg-amber-50 border-amber-200' };
-    return { label: `Defective/Review (D = ${d})`, color: 'text-rose-700 bg-rose-50 border-rose-200' };
+    if (d === null) return { label: 'Need ≥ 3 submissions', color: 'text-neutral-500' };
+    if (d >= 0.40) return { label: `Very good (D = ${d})`, color: 'text-emerald-700' };
+    if (d >= 0.20) return { label: `Good (D = ${d})`, color: 'text-neutral-800' };
+    if (d >= 0.0) return { label: `Marginal (D = ${d})`, color: 'text-amber-700' };
+    return { label: `Review item (D = ${d})`, color: 'text-rose-600' };
   };
 
   if (!activeTest) {
     return (
-      <div className="bg-white p-12 text-center rounded-md border border-slate-200 shadow-xs space-y-3 font-mono">
-        <HelpCircle className="w-8 h-8 text-slate-400 mx-auto" />
-        <h3 className="text-base font-bold text-slate-700">No Assessment Selected</h3>
-        <p className="text-xs text-slate-500 max-w-md mx-auto">
-          Please select a published assessment from the dropdown above to view psychometric item analysis and question diagnostics.
+      <div className="bg-white p-12 text-center rounded-2xl border border-neutral-200/90 space-y-2">
+        <HelpCircle className="w-7 h-7 text-neutral-400 mx-auto" />
+        <h3 className="text-base font-semibold text-neutral-950">No assessment selected</h3>
+        <p className="text-sm text-neutral-500 max-w-md mx-auto">
+          Select a published assessment from the dropdown above to view psychometric item analysis.
         </p>
       </div>
     );
@@ -225,138 +225,130 @@ export const ItemAnalysisView: React.FC<ItemAnalysisViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Test Selector Warning if in 'all' view */}
+      {/* Test Selector Notice if in 'all' view */}
       {currentTestId === 'all' && (
-        <div className="bg-amber-50 border border-amber-200 p-4 rounded-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
-          <div className="flex items-center gap-2 text-amber-800">
-            <Info className="w-4 h-4 text-amber-600 shrink-0" />
+        <div className="bg-neutral-100/80 border border-neutral-200 px-4 py-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-neutral-700">
+            <Info className="w-4 h-4 text-neutral-500 shrink-0" />
             <span>
-              Currently displaying item diagnostics for: <strong>{activeTest.title}</strong> ({activeTest.accessCode})
+              Showing item diagnostics for{' '}
+              <strong className="font-semibold text-neutral-950">{activeTest.title}</strong> ({activeTest.accessCode})
             </span>
           </div>
           {tests.length > 1 && (
-            <div className="flex items-center gap-2">
-              <span className="text-amber-700 text-[11px] uppercase font-bold">Switch Assessment:</span>
-              <select
-                value={activeTest.id}
-                onChange={(e) => onSelectTest(e.target.value)}
-                className="bg-white border border-amber-300 rounded px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-amber-500"
-              >
-                {tests.map(t => (
-                  <option key={t.id} value={t.id}>{t.title}</option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={activeTest.id}
+              onChange={(e) => onSelectTest(e.target.value)}
+              className="h-8 bg-white border border-neutral-200 rounded-lg px-2.5 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+            >
+              {tests.map(t => (
+                <option key={t.id} value={t.id}>{t.title}</option>
+              ))}
+            </select>
           )}
         </div>
       )}
 
-      {/* Overview Analytics Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-md border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-blue-500" />
-            Total Exam Items
+      {/* Hairline-Divided Overview Analytics Metrics */}
+      <div className="bg-white rounded-2xl border border-neutral-200/90 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100 overflow-hidden">
+        <div className="p-5">
+          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-neutral-400" />
+            Total items
           </span>
-          <p className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
+          <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
             {itemMetrics.length}
           </p>
-          <p className="text-[11px] text-slate-400 font-mono">
-            {activeTest.questions.filter(q => q.format === 'mcq').length} MCQ • {activeTest.questions.filter(q => q.format === 'identification').length} Ident • {activeTest.questions.filter(q => q.format === 'essay').length} Essay
+          <p className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+            {activeTest.questions.filter(q => q.format === 'mcq').length} MCQ ·{' '}
+            {activeTest.questions.filter(q => q.format === 'identification').length} Ident ·{' '}
+            {activeTest.questions.filter(q => q.format === 'essay').length} Essay
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-md border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <PieChart className="w-3.5 h-3.5 text-indigo-500" />
-            Mean Item Difficulty
+        <div className="p-5">
+          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
+            <PieChart className="w-3.5 h-3.5 text-neutral-400" />
+            Mean difficulty
           </span>
-          <p className="text-2xl sm:text-3xl font-bold text-indigo-600 font-mono">
+          <p className="text-2xl sm:text-3xl font-semibold text-neutral-950 font-mono tabular-nums mt-1.5">
             {avgDifficulty}%
           </p>
-          <p className="text-[11px] text-slate-400 font-mono">
-            Overall cohort mastery rate
-          </p>
+          <p className="text-xs text-neutral-400 mt-0.5">Cohort mastery rate</p>
         </div>
 
-        <div className="bg-white p-5 rounded-md border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-            Highest Mastery Item
+        <div className="p-5">
+          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+            Highest mastery
           </span>
-          <p className="text-2xl sm:text-3xl font-bold text-emerald-600 font-mono">
-            {easiestItem ? `Q#${easiestItem.index}` : '—'}
+          <p className="text-2xl sm:text-3xl font-semibold text-emerald-700 font-mono tabular-nums mt-1.5">
+            {easiestItem ? `Q${easiestItem.index}` : '—'}
           </p>
-          <p className="text-[11px] text-slate-400 font-mono">
-            {easiestItem ? `${easiestItem.difficultyPct}% correct responses` : 'No data'}
+          <p className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+            {easiestItem ? `${easiestItem.difficultyPct}% correct` : 'No data'}
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-md border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+        <div className="p-5">
+          <span className="text-xs font-medium text-neutral-500 inline-flex items-center gap-1.5">
             <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
-            Most Challenging Item
+            Most challenging
           </span>
-          <p className="text-2xl sm:text-3xl font-bold text-rose-600 font-mono">
-            {hardestItem ? `Q#${hardestItem.index}` : '—'}
+          <p className="text-2xl sm:text-3xl font-semibold text-rose-600 font-mono tabular-nums mt-1.5">
+            {hardestItem ? `Q${hardestItem.index}` : '—'}
           </p>
-          <p className="text-[11px] text-slate-400 font-mono">
-            {hardestItem ? `${hardestItem.difficultyPct}% correct responses` : 'No data'}
+          <p className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+            {hardestItem ? `${hardestItem.difficultyPct}% correct` : 'No data'}
           </p>
         </div>
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white p-4 rounded-md border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 font-mono text-xs">
+      <div className="bg-white p-4 rounded-2xl border border-neutral-200/90 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search question stem or number..."
-            className="w-full pl-9 pr-4 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:border-blue-500"
+            className="w-full h-10 pl-9 pr-3.5 text-sm bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-950 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-bold uppercase tracking-wider text-[10px]">Format:</span>
-            <select
-              value={formatFilter}
-              onChange={(e) => setFormatFilter(e.target.value as any)}
-              className="bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
-            >
-              <option value="all">All Formats</option>
-              <option value="mcq">Multiple Choice</option>
-              <option value="identification">Identification</option>
-              <option value="essay">Bloom's Essay</option>
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            value={formatFilter}
+            onChange={(e) => setFormatFilter(e.target.value as 'all' | QuestionFormat)}
+            className="h-9 bg-white border border-neutral-200 rounded-lg px-3 text-xs text-neutral-800 focus:border-neutral-900 focus:outline-none"
+          >
+            <option value="all">All formats</option>
+            <option value="mcq">Multiple Choice</option>
+            <option value="identification">Identification</option>
+            <option value="essay">Essay</option>
+          </select>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-bold uppercase tracking-wider text-[10px]">Bloom's Level:</span>
-            <select
-              value={bloomFilter}
-              onChange={(e) => setBloomFilter(e.target.value as any)}
-              className="bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
-            >
-              <option value="all">All Cognitive Levels</option>
-              <option value="remembering">Remembering</option>
-              <option value="understanding">Understanding</option>
-              <option value="applying">Applying</option>
-              <option value="analyzing">Analyzing</option>
-              <option value="evaluating">Evaluating</option>
-              <option value="creating">Creating</option>
-            </select>
-          </div>
+          <select
+            value={bloomFilter}
+            onChange={(e) => setBloomFilter(e.target.value as 'all' | BloomsLevel)}
+            className="h-9 bg-white border border-neutral-200 rounded-lg px-3 text-xs text-neutral-800 focus:border-neutral-900 focus:outline-none"
+          >
+            <option value="all">All Bloom&apos;s levels</option>
+            <option value="remembering">Remembering</option>
+            <option value="understanding">Understanding</option>
+            <option value="applying">Applying</option>
+            <option value="analyzing">Analyzing</option>
+            <option value="evaluating">Evaluating</option>
+            <option value="creating">Creating</option>
+          </select>
         </div>
       </div>
 
       {/* Question Item Cards */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {filteredMetrics.length === 0 ? (
-          <div className="bg-white p-10 text-center rounded-md border border-slate-200 shadow-xs font-mono text-xs text-slate-400">
+          <div className="bg-white p-10 text-center rounded-2xl border border-neutral-200/90 text-sm text-neutral-400">
             No assessment items match the selected filter criteria.
           </div>
         ) : (
@@ -367,55 +359,54 @@ export const ItemAnalysisView: React.FC<ItemAnalysisViewProps> = ({
             const isExpanded = selectedQuestionId === question.id;
 
             return (
-              <div 
+              <div
                 key={question.id}
-                className="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden transition-all"
+                className="bg-white rounded-2xl border border-neutral-200/90 overflow-hidden transition-colors"
               >
                 {/* Item Header */}
-                <div 
+                <div
                   onClick={() => setSelectedQuestionId(prev => prev === question.id ? null : question.id)}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-neutral-50/60 transition-colors"
                 >
-                  <div className="space-y-2 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded bg-slate-900 text-white font-mono font-bold text-xs">
-                        Item #{index}
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                      <span className="font-mono font-semibold text-neutral-950 tabular-nums">
+                        Q{index}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] uppercase font-bold border border-slate-200">
-                        {question.format.toUpperCase()} • {question.points} {question.points === 1 ? 'pt' : 'pts'}
+                      <span>·</span>
+                      <span className="uppercase font-mono text-[11px]">{question.format}</span>
+                      <span>·</span>
+                      <span className="font-mono tabular-nums">
+                        {question.points} {question.points === 1 ? 'pt' : 'pts'}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[11px] uppercase font-bold border border-blue-200">
-                        Bloom: {question.bloomLevel}
-                      </span>
+                      <span>·</span>
+                      <span className="capitalize">{question.bloomLevel}</span>
                     </div>
 
-                    {/* Question Text */}
-                    <div className="text-sm font-medium text-slate-900 leading-relaxed line-clamp-2">
+                    <div className="text-sm text-neutral-900 leading-relaxed line-clamp-2">
                       <MathRenderer content={question.stem} />
                     </div>
                   </div>
 
-                  {/* Psychometric Quick Badges */}
-                  <div className="flex items-center gap-3 shrink-0">
+                  {/* Psychometric Quick Summary */}
+                  <div className="flex items-center gap-4 shrink-0">
                     <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider">
-                        Difficulty (p)
-                      </div>
-                      <div className="text-lg font-mono font-bold text-slate-900">
+                      <div className="text-[11px] text-neutral-400">Difficulty</div>
+                      <div className="text-base font-mono tabular-nums font-semibold text-neutral-950">
                         {difficultyPct}%
                       </div>
                     </div>
 
-                    <div className="w-20 bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                      <div 
+                    <div className="w-20 bg-neutral-100 h-1.5 rounded-full overflow-hidden">
+                      <div
                         className={`h-full rounded-full ${
-                          difficultyPct >= 75 ? 'bg-emerald-500' : difficultyPct >= 40 ? 'bg-blue-500' : 'bg-rose-500'
+                          difficultyPct >= 75 ? 'bg-emerald-500' : difficultyPct >= 40 ? 'bg-neutral-900' : 'bg-rose-500'
                         }`}
                         style={{ width: `${difficultyPct}%` }}
                       />
                     </div>
 
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs text-neutral-400">
                       {isExpanded ? '▲' : '▼'}
                     </span>
                   </div>
@@ -423,115 +414,117 @@ export const ItemAnalysisView: React.FC<ItemAnalysisViewProps> = ({
 
                 {/* Expanded Details & Distractor Analysis */}
                 {isExpanded && (
-                  <div className="p-4 sm:p-6 bg-slate-50/60 border-t border-slate-200 space-y-6">
-                    {/* Full Question Stem with Math Rendering */}
+                  <div className="p-5 sm:p-6 bg-neutral-50/60 border-t border-neutral-100 space-y-5">
+                    {/* Full Question Stem */}
                     <div className="space-y-1.5">
-                      <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">
-                        Full Question Statement:
+                      <div className="text-xs font-medium text-neutral-500">
+                        Full question statement
                       </div>
-                      <div className="p-3.5 bg-white rounded border border-slate-200 text-sm text-slate-800 leading-relaxed">
+                      <div className="p-4 bg-white rounded-xl border border-neutral-200/80 text-sm text-neutral-900 leading-relaxed">
                         <MathRenderer content={question.stem} />
                       </div>
                     </div>
 
                     {/* Psychometric Diagnostics Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
-                      <div className="bg-white p-3.5 rounded border border-slate-200 space-y-1">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold">Difficulty Index:</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-base font-bold text-slate-900">{difficultyPct}%</span>
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold border ${diffInfo.color}`}>
+                    <div className="bg-white rounded-xl border border-neutral-200/80 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 overflow-hidden">
+                      <div className="p-4 space-y-1">
+                        <span className="text-xs text-neutral-500">Difficulty index</span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-base font-mono tabular-nums font-semibold text-neutral-950">
+                            {difficultyPct}%
+                          </span>
+                          <span className={`text-xs font-medium ${diffInfo.color}`}>
                             {diffInfo.label}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
-                          {correctCount} of {testSubmissions.length} cadets answered correctly
+                        <p className="text-xs text-neutral-400 font-mono tabular-nums">
+                          {correctCount} of {testSubmissions.length} correct
                         </p>
                       </div>
 
-                      <div className="bg-white p-3.5 rounded border border-slate-200 space-y-1">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold">Discrimination Index (D):</span>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold border ${discInfo.color}`}>
-                            {discInfo.label}
-                          </span>
+                      <div className="p-4 space-y-1">
+                        <span className="text-xs text-neutral-500">Discrimination (D)</span>
+                        <div className={`text-sm font-medium ${discInfo.color}`}>
+                          {discInfo.label}
                         </div>
-                        <p className="text-[10px] text-slate-400">
-                          Calculated comparing upper & lower 27% cohort
+                        <p className="text-xs text-neutral-400">
+                          Upper vs. lower 27% cohort
                         </p>
                       </div>
 
-                      <div className="bg-white p-3.5 rounded border border-slate-200 space-y-1">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold">Response Rate:</span>
-                        <div className="text-base font-bold text-slate-900">
+                      <div className="p-4 space-y-1">
+                        <span className="text-xs text-neutral-500">Response rate</span>
+                        <div className="text-base font-mono tabular-nums font-semibold text-neutral-950">
                           {testSubmissions.length > 0 ? Math.round((totalAttempted / testSubmissions.length) * 100) : 0}%
                         </div>
-                        <p className="text-[10px] text-slate-400">
-                          {totalAttempted} attempts logged across cadets
+                        <p className="text-xs text-neutral-400 font-mono tabular-nums">
+                          {totalAttempted} attempts logged
                         </p>
                       </div>
                     </div>
 
                     {/* Format-Specific Diagnostics */}
                     {question.format === 'mcq' && question.options && (
-                      <div className="space-y-3 font-mono">
-                        <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                          <span>Option & Distractor Frequency Analysis:</span>
-                          <span className="text-[10px] text-slate-400 font-normal">
-                            (Green border identifies verified correct key)
-                          </span>
+                      <div className="space-y-2.5">
+                        <div className="text-xs font-medium text-neutral-700">
+                          Option &amp; distractor frequency
                         </div>
 
                         <div className="space-y-2">
                           {question.options.map((opt, optIdx) => {
                             const letter = String.fromCharCode(65 + optIdx);
-                            const isCorrectKey = letter === (question.correctAnswer || '').trim().toUpperCase() ||
+                            const isCorrectKey =
+                              letter === (question.correctAnswer || '').trim().toUpperCase() ||
                               opt.trim().toLowerCase() === (question.correctAnswer || '').trim().toLowerCase();
                             const count = optionCounts[letter] || 0;
                             const pct = testSubmissions.length > 0 ? Math.round((count / testSubmissions.length) * 100) : 0;
                             const isPopularDistractor = !isCorrectKey && pct >= 25;
 
                             return (
-                              <div 
+                              <div
                                 key={optIdx}
-                                className={`p-3 rounded border flex items-center justify-between gap-3 text-xs transition-colors ${
-                                  isCorrectKey 
-                                    ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950 font-semibold' 
+                                className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs ${
+                                  isCorrectKey
+                                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 font-medium'
                                     : isPopularDistractor
-                                    ? 'bg-rose-50/60 border-rose-300 text-slate-800'
-                                    : 'bg-white border-slate-200 text-slate-700'
+                                    ? 'bg-rose-50/60 border-rose-200 text-neutral-800'
+                                    : 'bg-white border-neutral-200/80 text-neutral-700'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                  <span className={`w-6 h-6 rounded flex items-center justify-center font-bold text-xs shrink-0 ${
-                                    isCorrectKey 
-                                      ? 'bg-emerald-600 text-white' 
-                                      : 'bg-slate-200 text-slate-700'
-                                  }`}>
+                                  <span
+                                    className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-semibold text-xs shrink-0 ${
+                                      isCorrectKey
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-neutral-100 text-neutral-700'
+                                    }`}
+                                  >
                                     {letter}
                                   </span>
                                   <span className="truncate">
                                     <MathRenderer content={opt} />
                                   </span>
                                   {isCorrectKey && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded ml-2">
-                                      <Check className="w-3 h-3" /> Correct Key
+                                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 shrink-0">
+                                      <Check className="w-3.5 h-3.5" /> Key
                                     </span>
                                   )}
                                   {isPopularDistractor && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded ml-2">
-                                      Frequent Misconception ({pct}%)
+                                    <span className="text-xs font-medium text-rose-600 shrink-0">
+                                      Common misconception ({pct}%)
                                     </span>
                                   )}
                                 </div>
 
-                                <div className="flex items-center gap-3 shrink-0 text-right">
-                                  <span className="text-slate-500 text-xs">
-                                    {count} {count === 1 ? 'cadet' : 'cadets'} ({pct}%)
+                                <div className="flex items-center gap-3 shrink-0 text-right font-mono tabular-nums">
+                                  <span className="text-neutral-500 text-xs">
+                                    {count} ({pct}%)
                                   </span>
-                                  <div className="w-16 bg-slate-200 h-2 rounded-full overflow-hidden">
-                                    <div 
-                                      className={`h-full ${isCorrectKey ? 'bg-emerald-500' : isPopularDistractor ? 'bg-rose-500' : 'bg-slate-400'}`}
+                                  <div className="w-16 bg-neutral-100 h-1.5 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        isCorrectKey ? 'bg-emerald-500' : isPopularDistractor ? 'bg-rose-500' : 'bg-neutral-400'
+                                      }`}
                                       style={{ width: `${pct}%` }}
                                     />
                                   </div>
@@ -544,30 +537,30 @@ export const ItemAnalysisView: React.FC<ItemAnalysisViewProps> = ({
                     )}
 
                     {question.format === 'identification' && (
-                      <div className="p-3.5 bg-white rounded border border-slate-200 space-y-2 text-xs font-mono">
-                        <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                          Official Reference Answer:
+                      <div className="p-4 bg-white rounded-xl border border-neutral-200/80 space-y-2 text-xs">
+                        <span className="font-medium text-neutral-500 block">
+                          Official reference answer
                         </span>
-                        <div className="text-emerald-700 font-bold bg-emerald-50 p-2 rounded border border-emerald-200">
+                        <div className="text-emerald-800 font-mono font-semibold bg-emerald-50/70 px-3 py-2 rounded-lg border border-emerald-200">
                           {question.correctAnswer || 'Instructor evaluation criterion'}
                         </div>
                         {question.explanation && (
-                          <div className="text-slate-500 text-[11px] mt-1">
-                            Key / Explanation: {question.explanation}
+                          <div className="text-neutral-500 mt-1">
+                            Explanation: {question.explanation}
                           </div>
                         )}
                       </div>
                     )}
 
                     {question.format === 'essay' && (
-                      <div className="p-3.5 bg-white rounded border border-slate-200 space-y-2 text-xs font-mono">
-                        <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                          Bloom’s Taxonomy Evaluation Rubric:
+                      <div className="p-4 bg-white rounded-xl border border-neutral-200/80 space-y-2 text-xs">
+                        <span className="font-medium text-neutral-500 block">
+                          Evaluation rubric
                         </span>
-                        <div className="text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-200 leading-relaxed">
-                          {question.rubrics && question.rubrics.length > 0 
-                            ? question.rubrics.join(' • ') 
-                            : 'Instructor assigns scores based on analytical depth, maritime regulatory citations, and procedural clarity.'}
+                        <div className="text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-200/70 leading-relaxed">
+                          {question.rubrics && question.rubrics.length > 0
+                            ? question.rubrics.join(' · ')
+                            : 'Instructor assigns scores based on analytical depth, regulatory citations, and procedural clarity.'}
                         </div>
                       </div>
                     )}
