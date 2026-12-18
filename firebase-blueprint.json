@@ -104,7 +104,7 @@
         "accessCode": { "type": "string", "maxLength": 64 },
         "instructorId": { "type": "string", "maxLength": 200 },
         "cadetName": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "cadetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cadetId": { "type": "string", "maxLength": 128 },
         "section": { "type": "string", "maxLength": 128 },
         "violationType": { "type": "string", "enum": ["tab_switch", "fullscreen_exit", "context_menu", "copy_paste_attempt", "devtools_or_key"] },
         "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
@@ -115,6 +115,128 @@
         "acknowledged": { "type": "boolean" }
       },
       "required": ["alertId", "sessionId", "testId", "cadetName", "violationType", "description", "timestamp"]
+    },
+    "AuthAccount": {
+      "title": "AuthAccount",
+      "description": "Institutional instructor or administrator account with scrypt credential hashes and approval status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "normalizedEmail": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "rank": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "enum": ["admin", "instructor"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"] },
+        "isPrimaryAdmin": { "type": "boolean" },
+        "sessionVersion": { "type": "number" },
+        "passwordSalt": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "passwordHash": { "type": "string", "minLength": 64, "maxLength": 256 },
+        "securityQuestion": { "type": "string", "maxLength": 200 },
+        "securityAnswerSalt": { "type": "string", "maxLength": 128 },
+        "securityAnswerHash": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "approvedBy": { "type": "string", "maxLength": 180 },
+        "rejectedAt": { "type": "string", "maxLength": 64 },
+        "rejectedBy": { "type": "string", "maxLength": 180 },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "suspendedAt": { "type": "string", "maxLength": 64 },
+        "suspendedBy": { "type": "string", "maxLength": 180 },
+        "suspensionReason": { "type": "string", "maxLength": 400 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 },
+        "failedLoginAttempts": { "type": "number" },
+        "lockedUntil": { "type": "string", "maxLength": 64 },
+        "activeResetTokenSalt": { "type": "string", "maxLength": 128 },
+        "activeResetTokenHash": { "type": "string", "maxLength": 256 },
+        "activeResetTokenExpiresAt": { "type": "string", "maxLength": 64 },
+        "adminResetCodeSalt": { "type": "string", "maxLength": 128 },
+        "adminResetCodeHash": { "type": "string", "maxLength": 256 },
+        "adminResetCodeExpiresAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "email", "normalizedEmail", "name", "role", "status", "passwordSalt", "passwordHash", "createdAt", "failedLoginAttempts"]
+    },
+    "AuthSession": {
+      "title": "AuthSession",
+      "description": "Server-issued authenticated session record keyed by unguessable session ID",
+      "type": "object",
+      "properties": {
+        "sid": { "type": "string", "minLength": 32, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "role": { "type": "string", "enum": ["admin", "instructor"] },
+        "sessionVersion": { "type": "number" },
+        "tokenSecret": { "type": "string", "maxLength": 128 },
+        "expiresAt": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["sid", "accountId", "email", "role", "sessionVersion", "expiresAt", "createdAt"]
+    },
+    "AuthResetRequest": {
+      "title": "AuthResetRequest",
+      "description": "Administrator-assisted password reset request queue item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "enum": ["admin", "instructor"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "issued", "completed", "dismissed"] },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "resolvedAt": { "type": "string", "maxLength": 64 },
+        "resolvedBy": { "type": "string", "maxLength": 180 },
+        "codeExpiresAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "accountId", "email", "name", "role", "status", "requestedAt"]
+    },
+    "AuthInvite": {
+      "title": "AuthInvite",
+      "description": "Single-use administrator invitation code metadata and scrypt hash",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codePreview": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "codeSalt": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "codeHash": { "type": "string", "minLength": 64, "maxLength": 256 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "usedBy": { "type": "string", "maxLength": 180 },
+        "usedAt": { "type": "string", "maxLength": 64 },
+        "revoked": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["id", "codePreview", "codeSalt", "codeHash", "createdBy", "createdAt", "expiresAt"]
+    },
+    "AuthAuditLog": {
+      "title": "AuthAuditLog",
+      "description": "Security and governance audit trail entry for admin and account events",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "actorRole": { "type": "string", "enum": ["admin", "instructor", "system"] },
+        "targetEmail": { "type": "string", "maxLength": 180 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      },
+      "required": ["id", "timestamp", "action", "actorEmail", "actorRole", "details"]
+    },
+    "AuthSettings": {
+      "title": "AuthSettings",
+      "description": "Global institutional authentication and instructor approval policy settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["global"] },
+        "requireInstructorApproval": { "type": "boolean" },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "requireInstructorApproval", "updatedAt"]
     }
   },
   "firestore": {
@@ -133,6 +255,30 @@
     "/proctor_alerts/{alertId}": {
       "schema": "LiveViolationAlert",
       "description": "Real-time proctoring violation alerts streamed to instructors"
+    },
+    "/auth_accounts/{accountId}": {
+      "schema": "AuthAccount",
+      "description": "Institutional instructor and administrator accounts"
+    },
+    "/auth_sessions/{sessionId}": {
+      "schema": "AuthSession",
+      "description": "Authenticated serverless session records (non-listable)"
+    },
+    "/auth_reset_requests/{requestId}": {
+      "schema": "AuthResetRequest",
+      "description": "Password reset requests queued for administrator review"
+    },
+    "/auth_invites/{inviteId}": {
+      "schema": "AuthInvite",
+      "description": "Single-use administrator invitation codes"
+    },
+    "/auth_audit_logs/{logId}": {
+      "schema": "AuthAuditLog",
+      "description": "Administrator and authentication security audit trail"
+    },
+    "/auth_settings/{settingId}": {
+      "schema": "AuthSettings",
+      "description": "Global instructor approval policy configuration"
     }
   }
 }

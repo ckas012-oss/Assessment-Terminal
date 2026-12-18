@@ -82,7 +82,23 @@ async function safeFetchJson<T = any>(url: string, init?: RequestInit): Promise<
       const data = await res.json().catch(() => null);
       return { ok: false, status: res.status, data };
     }
-    return { ok: false, status: res.status, data: null };
+    if (contentType.includes('text/html')) {
+      return {
+        ok: false,
+        status: res.status,
+        data: {
+          error:
+            'The authentication API endpoint is not responding with JSON. Please ensure the /api serverless function is deployed.'
+        } as T
+      };
+    }
+    return {
+      ok: false,
+      status: res.status,
+      data: res.status >= 500
+        ? ({ error: `Server error (${res.status}). Please try again shortly.` } as T)
+        : null
+    };
   } catch (err) {
     return { ok: false, status: 0, data: null };
   }

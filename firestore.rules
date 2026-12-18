@@ -169,6 +169,141 @@ service cloud.firestore {
         && isOptionalBool(data, 'acknowledged');
     }
 
+    // --- AuthAccount Validation Blueprint ---
+    function isValidAuthAccount(data, accountId) {
+      return data.keys().hasAll([
+          'id', 'email', 'normalizedEmail', 'name', 'role', 'status',
+          'passwordSalt', 'passwordHash', 'createdAt', 'failedLoginAttempts'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'normalizedEmail', 'name', 'rank', 'department', 'role', 'status',
+          'isPrimaryAdmin', 'sessionVersion', 'passwordSalt', 'passwordHash',
+          'securityQuestion', 'securityAnswerSalt', 'securityAnswerHash',
+          'createdAt', 'updatedAt', 'approvedAt', 'approvedBy',
+          'rejectedAt', 'rejectedBy', 'rejectionReason',
+          'suspendedAt', 'suspendedBy', 'suspensionReason',
+          'lastLoginAt', 'failedLoginAttempts', 'lockedUntil',
+          'activeResetTokenSalt', 'activeResetTokenHash', 'activeResetTokenExpiresAt',
+          'adminResetCodeSalt', 'adminResetCodeHash', 'adminResetCodeExpiresAt'
+        ])
+        && data.id == accountId
+        && isValidId(data.id)
+        && isValidString(data.email, 3, 180)
+        && isValidString(data.normalizedEmail, 3, 180)
+        && isValidString(data.name, 1, 140)
+        && isOptionalString(data, 'rank', 120)
+        && isOptionalString(data, 'department', 140)
+        && data.role in ['admin', 'instructor']
+        && data.status in ['pending', 'approved', 'rejected', 'suspended']
+        && isOptionalBool(data, 'isPrimaryAdmin')
+        && isOptionalNumber(data, 'sessionVersion', 1, 1000000)
+        && isValidString(data.passwordSalt, 16, 128)
+        && isValidString(data.passwordHash, 64, 256)
+        && isOptionalString(data, 'securityQuestion', 200)
+        && isOptionalString(data, 'securityAnswerSalt', 128)
+        && isOptionalString(data, 'securityAnswerHash', 256)
+        && isValidString(data.createdAt, 1, 64)
+        && isOptionalString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'approvedAt', 64)
+        && isOptionalString(data, 'approvedBy', 180)
+        && isOptionalString(data, 'rejectedAt', 64)
+        && isOptionalString(data, 'rejectedBy', 180)
+        && isOptionalString(data, 'rejectionReason', 400)
+        && isOptionalString(data, 'suspendedAt', 64)
+        && isOptionalString(data, 'suspendedBy', 180)
+        && isOptionalString(data, 'suspensionReason', 400)
+        && isOptionalString(data, 'lastLoginAt', 64)
+        && data.failedLoginAttempts is number && data.failedLoginAttempts >= 0 && data.failedLoginAttempts <= 100
+        && isOptionalString(data, 'lockedUntil', 64)
+        && isOptionalString(data, 'activeResetTokenSalt', 128)
+        && isOptionalString(data, 'activeResetTokenHash', 256)
+        && isOptionalString(data, 'activeResetTokenExpiresAt', 64)
+        && isOptionalString(data, 'adminResetCodeSalt', 128)
+        && isOptionalString(data, 'adminResetCodeHash', 256)
+        && isOptionalString(data, 'adminResetCodeExpiresAt', 64);
+    }
+
+    // --- AuthSession Validation Blueprint (non-listable) ---
+    function isValidAuthSession(data, sessionId) {
+      return sessionId is string && sessionId.size() >= 32 && isValidId(sessionId)
+        && data.keys().hasAll(['sid', 'accountId', 'email', 'role', 'sessionVersion', 'expiresAt', 'createdAt'])
+        && data.keys().hasOnly(['sid', 'accountId', 'email', 'role', 'sessionVersion', 'tokenSecret', 'expiresAt', 'createdAt'])
+        && data.sid == sessionId
+        && isValidId(data.accountId)
+        && isValidString(data.email, 3, 180)
+        && data.role in ['admin', 'instructor']
+        && data.sessionVersion is number && data.sessionVersion >= 1 && data.sessionVersion <= 1000000
+        && isOptionalString(data, 'tokenSecret', 128)
+        && data.expiresAt is number && data.expiresAt > 0
+        && isValidString(data.createdAt, 1, 64);
+    }
+
+    // --- AuthResetRequest Validation Blueprint ---
+    function isValidAuthResetRequest(data, requestId) {
+      return data.keys().hasAll(['id', 'accountId', 'email', 'name', 'role', 'status', 'requestedAt'])
+        && data.keys().hasOnly([
+          'id', 'accountId', 'email', 'name', 'role', 'note', 'status',
+          'requestedAt', 'resolvedAt', 'resolvedBy', 'codeExpiresAt'
+        ])
+        && data.id == requestId
+        && isValidId(data.id)
+        && isValidId(data.accountId)
+        && isValidString(data.email, 3, 180)
+        && isValidString(data.name, 1, 140)
+        && data.role in ['admin', 'instructor']
+        && isOptionalString(data, 'note', 300)
+        && data.status in ['pending', 'issued', 'completed', 'dismissed']
+        && isValidString(data.requestedAt, 1, 64)
+        && isOptionalString(data, 'resolvedAt', 64)
+        && isOptionalString(data, 'resolvedBy', 180)
+        && isOptionalString(data, 'codeExpiresAt', 64);
+    }
+
+    // --- AuthInvite Validation Blueprint ---
+    function isValidAuthInvite(data, inviteId) {
+      return data.keys().hasAll(['id', 'codePreview', 'codeSalt', 'codeHash', 'createdBy', 'createdAt', 'expiresAt'])
+        && data.keys().hasOnly([
+          'id', 'codePreview', 'codeSalt', 'codeHash', 'createdBy', 'createdAt',
+          'expiresAt', 'usedBy', 'usedAt', 'revoked', 'note'
+        ])
+        && data.id == inviteId
+        && isValidId(data.id)
+        && isValidString(data.codePreview, 1, 64)
+        && isValidString(data.codeSalt, 16, 128)
+        && isValidString(data.codeHash, 64, 256)
+        && isValidString(data.createdBy, 1, 180)
+        && isValidString(data.createdAt, 1, 64)
+        && isValidString(data.expiresAt, 1, 64)
+        && isOptionalString(data, 'usedBy', 180)
+        && isOptionalString(data, 'usedAt', 64)
+        && isOptionalBool(data, 'revoked')
+        && isOptionalString(data, 'note', 200);
+    }
+
+    // --- AuthAuditLog Validation Blueprint ---
+    function isValidAuthAuditLog(data, logId) {
+      return data.keys().hasAll(['id', 'timestamp', 'action', 'actorEmail', 'actorRole', 'details'])
+        && data.keys().hasOnly(['id', 'timestamp', 'action', 'actorEmail', 'actorRole', 'targetEmail', 'details'])
+        && data.id == logId
+        && isValidId(data.id)
+        && isValidString(data.timestamp, 1, 64)
+        && isValidString(data.action, 1, 100)
+        && isValidString(data.actorEmail, 1, 180)
+        && data.actorRole in ['admin', 'instructor', 'system']
+        && isOptionalString(data, 'targetEmail', 180)
+        && isValidString(data.details, 1, 1000);
+    }
+
+    // --- AuthSettings Validation Blueprint ---
+    function isValidAuthSettings(data, settingId) {
+      return settingId == 'global'
+        && data.keys().hasAll(['id', 'requireInstructorApproval', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requireInstructorApproval', 'updatedAt'])
+        && data.id == 'global'
+        && data.requireInstructorApproval is bool
+        && isValidString(data.updatedAt, 1, 64);
+    }
+
     // --- Collection: /tests/{testId} ---
     match /tests/{testId} {
       allow get: if isValidId(testId);
@@ -199,6 +334,54 @@ service cloud.firestore {
       allow list: if true;
       allow create, update: if isValidId(alertId) && isValidProctorAlert(incoming(), alertId);
       allow delete: if isValidId(alertId);
+    }
+
+    // --- Collection: /auth_accounts/{accountId} ---
+    match /auth_accounts/{accountId} {
+      allow get: if isValidId(accountId);
+      allow list: if true;
+      allow create, update: if isValidId(accountId) && isValidAuthAccount(incoming(), accountId);
+      allow delete: if isValidId(accountId);
+    }
+
+    // --- Collection: /auth_sessions/{sessionId} ---
+    match /auth_sessions/{sessionId} {
+      allow get: if sessionId is string && sessionId.size() >= 32 && isValidId(sessionId);
+      allow list: if false;
+      allow create, update: if isValidAuthSession(incoming(), sessionId);
+      allow delete: if sessionId is string && sessionId.size() >= 32 && isValidId(sessionId);
+    }
+
+    // --- Collection: /auth_reset_requests/{requestId} ---
+    match /auth_reset_requests/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if true;
+      allow create, update: if isValidId(requestId) && isValidAuthResetRequest(incoming(), requestId);
+      allow delete: if isValidId(requestId);
+    }
+
+    // --- Collection: /auth_invites/{inviteId} ---
+    match /auth_invites/{inviteId} {
+      allow get: if isValidId(inviteId);
+      allow list: if true;
+      allow create, update: if isValidId(inviteId) && isValidAuthInvite(incoming(), inviteId);
+      allow delete: if isValidId(inviteId);
+    }
+
+    // --- Collection: /auth_audit_logs/{logId} ---
+    match /auth_audit_logs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if true;
+      allow create, update: if isValidId(logId) && isValidAuthAuditLog(incoming(), logId);
+      allow delete: if isValidId(logId);
+    }
+
+    // --- Collection: /auth_settings/{settingId} ---
+    match /auth_settings/{settingId} {
+      allow get: if settingId == 'global';
+      allow list: if false;
+      allow create, update: if isValidAuthSettings(incoming(), settingId);
+      allow delete: if false;
     }
   }
 }
