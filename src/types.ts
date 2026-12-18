@@ -81,11 +81,100 @@ export interface CadetSubmission {
   passed: boolean;
 }
 
-export interface InstructorSession {
-  isAuthenticated: boolean;
+export type AccountRole = 'admin' | 'instructor';
+
+export type AccountStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+export interface UserAccount {
+  id: string;
   email: string;
   name: string;
   rank: string;
+  department: string;
+  role: AccountRole;
+  status: AccountStatus;
+  isPrimaryAdmin?: boolean;
+  hasSecurityQuestion: boolean;
+  securityQuestion?: string;
+  createdAt: string;
+  updatedAt?: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  rejectedAt?: string;
+  rejectedBy?: string;
+  rejectionReason?: string;
+  suspendedAt?: string;
+  suspendedBy?: string;
+  suspensionReason?: string;
+  lastLoginAt?: string;
+  failedLoginAttempts?: number;
+  lockedUntil?: string | null;
+}
+
+export interface InstructorSession {
+  isAuthenticated: boolean;
+  id?: string;
+  email: string;
+  name: string;
+  rank: string;
+  department?: string;
+  role?: AccountRole;
+  status?: AccountStatus;
+  isPrimaryAdmin?: boolean;
+  token?: string;
+}
+
+export interface PasswordResetRequest {
+  id: string;
+  accountId: string;
+  email: string;
+  name: string;
+  role: AccountRole;
+  note?: string;
+  status: 'pending' | 'issued' | 'completed' | 'dismissed';
+  requestedAt: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  codeExpiresAt?: string;
+}
+
+export interface AdminInviteCode {
+  id: string;
+  codePreview: string;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  usedBy?: string;
+  usedAt?: string;
+  revoked?: boolean;
+  note?: string;
+}
+
+export interface AdminAuditLogEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  actorEmail: string;
+  actorRole: AccountRole | 'system';
+  targetEmail?: string;
+  details: string;
+}
+
+export interface AdminDashboardStats {
+  totalAccounts: number;
+  pendingApprovals: number;
+  approvedInstructors: number;
+  suspendedAccounts: number;
+  rejectedAccounts: number;
+  activeAdmins: number;
+  pendingResetRequests: number;
+  requireInstructorApproval: boolean;
+}
+
+export interface AdminBootstrapStatus {
+  hasAdmin: boolean;
+  envPasscodeConfigured: boolean;
+  requireInstructorApproval: boolean;
 }
 
 export type LiveSessionStatus = 'active' | 'flagged' | 'auto_submitted' | 'submitted' | 'disconnected';

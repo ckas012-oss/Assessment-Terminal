@@ -1,24 +1,39 @@
-import { AssessmentTest, CadetSubmission, DistributionMatrix, InstructorSession, sortQuestionsByExamType } from '../types';
+import {
+  AccountRole,
+  AdminAuditLogEntry,
+  AdminBootstrapStatus,
+  AdminDashboardStats,
+  AdminInviteCode,
+  AssessmentTest,
+  CadetSubmission,
+  DistributionMatrix,
+  InstructorSession,
+  PasswordResetRequest,
+  UserAccount,
+  sortQuestionsByExamType
+} from '../types';
 import { sampleTests, sampleSubmissions } from '../data/sampleTests';
 import { firestoreService } from './firebaseClient';
 import { matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';
 
 export const API_BASE = '/api';
 
+// In-memory Bearer token store (never written to localStorage or sessionStorage)
+let inMemoryAuthToken: string | null = null;
+
+export function setAuthToken(token: string | null) {
+  inMemoryAuthToken = token && token.trim() ? token.trim() : null;
+}
+
+export function getAuthToken(): string | null {
+  return inMemoryAuthToken;
+}
+
 const LOCAL_STORAGE_TESTS_KEY = 'cadet_eval_created_tests';
 const LOCAL_STORAGE_SUBS_KEY = 'cadeteval_submissions';
-const LOCAL_STORAGE_USERS_KEY = 'cadeteval_registered_users';
 const LOCAL_STORAGE_DELETED_TESTS_KEY = 'cadet_eval_deleted_test_ids';
 const LOCAL_STORAGE_DELETED_SUBS_KEY = 'cadet_eval_deleted_sub_ids';
 const LOCAL_STORAGE_RESET_TIMESTAMP_KEY = 'cadeteval_submissions_reset_at';
-
-interface RegisteredUser {
-  corporateAccount: string;
-  password: string;
-  name: string;
-  rank: string;
-  createdAt: string;
-}
 
 function getDeletedStoredSubIds(): string[] {
   try {
@@ -49,6 +64,9 @@ async function safeFetchJson<T = any>(url: string, init?: RequestInit): Promise<
     const headers = new Headers(init?.headers || {});
     if (!headers.has('Accept')) {
       headers.set('Accept', 'application/json');
+    }
+    if (inMemoryAuthToken && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
     }
     const res = await fetch(url, {
       credentials: 'same-origin',
@@ -100,33 +118,6 @@ function removeDeletedStoredTestId(id: string) {
   } catch (e) {}
 }
 
-function getLocalRegisteredUsers(): RegisteredUser[] {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_USERS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {
-    console.warn('Failed to parse local registered users', e);
-  }
-  return [];
-}
-
-function saveLocalRegisteredUser(user: RegisteredUser) {
-  try {
-    const users = getLocalRegisteredUsers();
-    const existingIndex = users.findIndex(
-      u => u.corporateAccount.toLowerCase() === user.corporateAccount.toLowerCase()
-    );
-    if (existingIndex >= 0) {
-      users[existingIndex] = user;
-    } else {
-      users.push(user);
-    }
-    localStorage.setItem(LOCAL_STORAGE_USERS_KEY, JSON.stringify(users));
-  } catch (e) {
-    console.warn('Failed to save user to localStorage', e);
-  }
-}
-
 function getLocalStoredTests(): AssessmentTest[] {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_TESTS_KEY);
@@ -173,112 +164,388 @@ export const assessmentApi = {
     }
   },
 
-  async signup(corporateAccount: string, password: string): Promise<{ success: boolean; instructor?: any; error?: string }> {
-    const cleanAccount = (corporateAccount || '').trim();
-    if (!cleanAccount || cleanAccount.length < 3) {
-      return { success: false, error: 'Corporate account identifier must be at least 3 characters.' };
+  async getAdminBootstrapStatus(): Promise<AdminBootstrapStatus> {
+    const res = await safeFetchJson<AdminBootstrapStatus>(`${API_BASE}/admin/bootstrap-status`, {
+      cache: 'no-store'
+    });
+    if (res.ok && res.data) {
+      return res.data;
     }
-    if (!password || password.length < 4) {
-      return { success: false, error: 'Password must be at least 4 characters.' };
-    }
+    return { hasAdmin: false, envPasscodeConfigured: false, requireInstructorApproval: true };
+  },
 
-    const accountPart = cleanAccount.includes('@') ? cleanAccount.split('@')[0] : cleanAccount;
-    const formattedName = accountPart
-      .replace(/[._-]/g, ' ')
-      .replace(/\b\w/g, c => c.toUpperCase());
-
-    const newUser: RegisteredUser = {
-      corporateAccount: cleanAccount,
-      password: password,
-      name: formattedName || 'Corporate Evaluator',
-      rank: 'Corporate Faculty Officer',
-      createdAt: new Date().toISOString()
-    };
-
-    saveLocalRegisteredUser(newUser);
-
-    try {
-      const result = await safeFetchJson(`${API_BASE}/auth/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ corporateAccount: cleanAccount, password })
-      });
-      if (result.ok && result.data) {
-        return result.data;
+  async signup(payload: {
+    corporateAccount: string;
+    password: string;
+    name: string;
+    rank?: string;
+    department?: string;
+    securityQuestion: string;
+    securityAnswer: string;
+  }): Promise<{
+    success: boolean;
+    pendingApproval?: boolean;
+    message?: string;
+    token?: string;
+    user?: UserAccount;
+    instructor?: UserAccount;
+    account?: UserAccount;
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) {
+      if (result.data.token) {
+        setAuthToken(result.data.token);
       }
-      if (result.data && result.data.error) {
-        return { success: false, error: result.data.error };
-      }
-    } catch (e) {
-      console.warn('Backend signup offline, using local profile:', e);
+      return result.data;
     }
-
     return {
-      success: true,
-      instructor: {
-        email: cleanAccount,
-        name: newUser.name,
-        rank: newUser.rank
-      }
+      success: false,
+      error: result.data?.error || 'Unable to reach the authentication server. Please try again.'
     };
   },
 
-  async login(emailOrAccount: string, password: string): Promise<{ success: boolean; instructor?: any; error?: string }> {
-    const cleanInput = (emailOrAccount || '').trim();
-    
-    // Check locally registered corporate accounts first
-    const localUsers = getLocalRegisteredUsers();
-    const matchedUser = localUsers.find(
-      u => u.corporateAccount.toLowerCase() === cleanInput.toLowerCase() && u.password === password
-    );
-
-    if (matchedUser) {
-      return {
-        success: true,
-        instructor: {
-          email: matchedUser.corporateAccount,
-          name: matchedUser.name,
-          rank: matchedUser.rank
-        }
-      };
-    }
-
-    try {
-      const result = await safeFetchJson(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanInput, corporateAccount: cleanInput, password })
-      });
-      if (result.ok && result.data) {
-        return result.data;
+  async adminSignup(payload: {
+    email: string;
+    password: string;
+    name: string;
+    rank?: string;
+    department?: string;
+    inviteCode?: string;
+    securityQuestion: string;
+    securityAnswer: string;
+  }): Promise<{
+    success: boolean;
+    pendingApproval?: boolean;
+    message?: string;
+    token?: string;
+    user?: UserAccount;
+    account?: UserAccount;
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) {
+      if (result.data.token) {
+        setAuthToken(result.data.token);
       }
-      if (result.data && result.data.error) {
-        return { success: false, error: result.data.error };
-      }
-    } catch (err: any) {
-      console.warn('Backend login endpoint unavailable, trying fallback authentication:', err);
+      return result.data;
     }
-
-    // Resilient fallback authentication for static deployments (e.g., Vercel)
-    const normalizedEmail = cleanInput.toLowerCase();
-    if (
-      (normalizedEmail === 'instructor@samson.edu.ph' || normalizedEmail === 'instructor@astra.edu' || normalizedEmail.includes('instructor') || normalizedEmail.includes('admin') || normalizedEmail.includes('corporate') || normalizedEmail.includes('corp')) &&
-      (password === 'cadeteval2026' || password === 'admin123' || password === 'instructor2026' || password.length >= 6)
-    ) {
-      return {
-        success: true,
-        instructor: {
-          email: normalizedEmail,
-          name: normalizedEmail.includes('samson') ? 'Capt. E. V. Ramirez, MM' : 'Corporate Evaluator',
-          rank: 'Master Mariner / Senior Instructor'
-        }
-      };
-    }
-
-    return { 
-      success: false, 
-      error: 'Invalid credentials. If you are a new user, please click "Sign Up" to register your corporate account.' 
+    return {
+      success: false,
+      error: result.data?.error || 'Failed to register administrator account.'
     };
+  },
+
+  async login(
+    emailOrAccount: string,
+    password: string,
+    portalMode: 'instructor' | 'admin' = 'instructor'
+  ): Promise<{
+    success: boolean;
+    token?: string;
+    user?: UserAccount;
+    instructor?: UserAccount;
+    code?: string;
+    error?: string;
+  }> {
+    const cleanInput = (emailOrAccount || '').trim();
+    const result = await safeFetchJson(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: cleanInput,
+        corporateAccount: cleanInput,
+        password,
+        portalMode
+      })
+    });
+    if (result.ok && result.data) {
+      if (result.data.token) {
+        setAuthToken(result.data.token);
+      }
+      return result.data;
+    }
+    return {
+      success: false,
+      code: result.data?.code,
+      error: result.data?.error || 'Sign-in failed. Please verify your email and password.'
+    };
+  },
+
+  async logout(): Promise<void> {
+    if (inMemoryAuthToken) {
+      await safeFetchJson(`${API_BASE}/auth/logout`, { method: 'POST' }).catch(() => {});
+    }
+    setAuthToken(null);
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message?: string; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Could not update password.' };
+  },
+
+  async updateSecurityQuestion(
+    currentPassword: string,
+    securityQuestion: string,
+    securityAnswer: string
+  ): Promise<{ success: boolean; message?: string; user?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/update-security-question`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, securityQuestion, securityAnswer })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Could not update security question.' };
+  },
+
+  async forgotPasswordLookup(email: string): Promise<{
+    success: boolean;
+    account?: {
+      email: string;
+      name: string;
+      role: AccountRole;
+      status: string;
+      hasSecurityQuestion: boolean;
+      securityQuestion: string | null;
+      hasActiveAdminResetCode: boolean;
+      canUseEnvRecoveryKey: boolean;
+    };
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/forgot-password/lookup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Account lookup failed.' };
+  },
+
+  async forgotPasswordVerify(payload: {
+    email: string;
+    securityAnswer?: string;
+    recoveryKey?: string;
+  }): Promise<{ success: boolean; resetToken?: string; expiresAt?: string; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/forgot-password/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Verification failed.' };
+  },
+
+  async requestAdminPasswordReset(email: string, note?: string): Promise<{
+    success: boolean;
+    request?: PasswordResetRequest;
+    message?: string;
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/forgot-password/request-admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, note })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to submit password reset request.' };
+  },
+
+  async completePasswordReset(payload: {
+    email: string;
+    resetToken?: string;
+    adminResetCode?: string;
+    newPassword: string;
+  }): Promise<{ success: boolean; message?: string; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/auth/forgot-password/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Password reset failed.' };
+  },
+
+  // --- Admin Console API Methods ---
+  async getAdminOverview(): Promise<{
+    success: boolean;
+    stats?: AdminDashboardStats;
+    accounts?: UserAccount[];
+    resetRequests?: PasswordResetRequest[];
+    inviteCodes?: AdminInviteCode[];
+    auditLogs?: AdminAuditLogEntry[];
+    settings?: { requireInstructorApproval: boolean };
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/overview`, { cache: 'no-store' });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to load admin overview.' };
+  },
+
+  async adminCreateAccount(payload: {
+    email: string;
+    password: string;
+    name: string;
+    rank?: string;
+    department?: string;
+    role: AccountRole;
+    securityQuestion?: string;
+    securityAnswer?: string;
+  }): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to create account.' };
+  },
+
+  async adminApproveAccount(accountId: string): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/approve`, {
+      method: 'POST'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to approve account.' };
+  },
+
+  async adminBulkApprove(accountIds?: string[]): Promise<{ success: boolean; approvedCount?: number; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/bulk-approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountIds: accountIds || [] })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to bulk approve accounts.' };
+  },
+
+  async adminRejectAccount(accountId: string, reason?: string): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/reject`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to reject account.' };
+  },
+
+  async adminSuspendAccount(accountId: string, reason?: string): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/suspend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to suspend account.' };
+  },
+
+  async adminReactivateAccount(accountId: string): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/reactivate`, {
+      method: 'POST'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to reactivate account.' };
+  },
+
+  async adminUnlockAccount(accountId: string): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/unlock`, {
+      method: 'POST'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to unlock account.' };
+  },
+
+  async adminUpdateAccount(
+    accountId: string,
+    payload: { name?: string; rank?: string; department?: string; role?: AccountRole }
+  ): Promise<{ success: boolean; account?: UserAccount; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to update account.' };
+  },
+
+  async adminDeleteAccount(accountId: string): Promise<{ success: boolean; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}`, {
+      method: 'DELETE'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to delete account.' };
+  },
+
+  async adminIssueResetCode(accountId: string): Promise<{
+    success: boolean;
+    recoveryCode?: string;
+    expiresAt?: string;
+    targetEmail?: string;
+    targetName?: string;
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/accounts/${encodeURIComponent(accountId)}/issue-reset-code`, {
+      method: 'POST'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to issue recovery code.' };
+  },
+
+  async adminDismissResetRequest(requestId: string): Promise<{ success: boolean; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/reset-requests/${encodeURIComponent(requestId)}/dismiss`, {
+      method: 'POST'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to dismiss request.' };
+  },
+
+  async adminCreateInviteCode(hoursValid: number = 24, note?: string): Promise<{
+    success: boolean;
+    inviteCode?: string;
+    invite?: AdminInviteCode;
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/invites`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hoursValid, note })
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to generate invite code.' };
+  },
+
+  async adminRevokeInviteCode(inviteId: string): Promise<{ success: boolean; error?: string }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/invites/${encodeURIComponent(inviteId)}`, {
+      method: 'DELETE'
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to revoke invite code.' };
+  },
+
+  async adminUpdateSettings(settings: { requireInstructorApproval: boolean }): Promise<{
+    success: boolean;
+    settings?: { requireInstructorApproval: boolean };
+    error?: string;
+  }> {
+    const result = await safeFetchJson(`${API_BASE}/admin/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings)
+    });
+    if (result.ok && result.data) return result.data;
+    return { success: false, error: result.data?.error || 'Failed to update settings.' };
   },
 
   async parseDocument(fileBase64: string, fileName: string, mimeType?: string): Promise<{ success: boolean; text?: string; fileName?: string; charCount?: number; wordCount?: number; error?: string }> {

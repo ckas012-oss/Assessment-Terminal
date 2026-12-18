@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Header } from './components/Header';
+import { Header, HeaderAppPage } from './components/Header';
 import { InstructorPortal } from './pages/InstructorPortal';
 import { AssessmentPortal } from './pages/AssessmentPortal';
 import { ResultsDashboard } from './pages/ResultsDashboard';
 import { LoginPage } from './pages/LoginPage';
 import { SignUpPage } from './pages/SignUpPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { AdminDashboard } from './pages/AdminDashboard';
 import { InstructorViolationAlertModal } from './components/InstructorViolationAlertModal';
 import { InstructorMonitorClient, playViolationAlertChime } from './services/proctoringSocket';
+import { assessmentApi, setAuthToken } from './services/api';
 import { InstructorSession, LiveProctorSession, LiveViolationAlert } from './types';
 
-type AppPage = 'instructor' | 'assessment' | 'results' | 'login' | 'signup';
+type AppPage = HeaderAppPage;
 
 export default function App() {
   // Parse initial route from URL path, search query, or hash
@@ -23,7 +26,9 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     const hashStr = window.location.hash || '';
     const hashQueryIdx = hashStr.indexOf('?');
-    const hashParams = new URLSearchParams(hashQueryIdx >= 0 ? hashStr.slice(hashQueryIdx + 1) : hashStr.replace(/^#/, ''));
+    const hashParams = new URLSearchParams(
+      hashQueryIdx >= 0 ? hashStr.slice(hashQueryIdx + 1) : hashStr.replace(/^#/, '')
+    );
 
     const getParamCI = (key: string): string | undefined => {
       const target = key.toLowerCase();
@@ -41,6 +46,12 @@ export default function App() {
     const pathTestCode = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]).trim() : undefined;
     const testId = getParamCI('testId') || getParamCI('code') || pathTestCode || undefined;
 
+    if (path.includes('admin') || pageParam === 'admin') {
+      return { page: 'admin', testCode: testId };
+    }
+    if (path.includes('forgot-password') || pageParam === 'forgot-password') {
+      return { page: 'forgot-password', testCode: testId };
+    }
     if (path.includes('results') || pageParam === 'results') {
       return { page: 'results', testCode: testId };
     }
@@ -64,35 +75,64 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState<AppPage>(initialRoute.page);
   const [activeTestCode, setActiveTestCode] = useState<string | undefined>(initialRoute.testCode);
   const [isExamInProgress, setIsExamInProgress] = useState(false);
-  const [intendedPage, setIntendedPage] = useState<AppPage>(initialRoute.page === 'login' || initialRoute.page === 'signup' ? 'instructor' : initialRoute.page);
+  const [intendedPage, setIntendedPage] = useState<AppPage>(
+    initialRoute.page === 'login' || initialRoute.page === 'signup' || initialRoute.page === 'forgot-password'
+      ? 'instructor'
+      : initialRoute.page
+  );
+  const [authFormMode, setAuthFormMode] = useState<'instructor' | 'admin'>(
+    initialRoute.page === 'admin' ? 'admin' : 'instructor'
+  );
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
 
-  const isLockedTerminal = typeof window !== 'undefined' 
-    ? new URLSearchParams(window.location.search).get('locked')?.toLowerCase() === 'true'
-    : false;
+  const isLockedTerminal =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('locked')?.toLowerCase() === 'true'
+      : false;
 
-  // Instructor session state (persisted in localStorage)
-  const [instructorSession, setInstructorSession] = useState<InstructorSession>(() => {
-    try {
-      const saved = localStorage.getItem('cadeteval_instructor_session');
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch {}
-    return {
-      isAuthenticated: false,
-      email: '',
-      name: '',
-      rank: ''
-    };
+  // Server-verified session held strictly in React memory (never persisted in localStorage/sessionStorage)
+  const [instructorSession, setInstructorSession] = useState<InstructorSession>({
+    isAuthenticated: false,
+    email: '',
+    name: '',
+    rank: '',
   });
 
-  // Real-Time Assessment Proctoring & Violation Monitoring State (Instructor)
+  // Clean up any legacy client-side credential/session keys from localStorage
+  useEffect(() => {
+    try {
+      localStorage.removeItem('cadeteval_instructor_session');
+      localStorage.removeItem('cadeteval_registered_users');
+    } catch {}
+  }, []);
+
+  // Load pending approval count whenever an Admin is signed in
+  useEffect(() => {
+    if (!instructorSession.isAuthenticated || instructorSession.role !== 'admin') {
+      setPendingApprovalCount(0);
+      return;
+    }
+    let active = true;
+    assessmentApi.getAdminOverview().then((res) => {
+      if (active && res.success && res.stats) {
+        setPendingApprovalCount(res.stats.pendingApprovals);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [instructorSession.isAuthenticated, instructorSession.role]);
+
+  // Real-Time Assessment Proctoring & Violation Monitoring State (Instructor/Admin)
   const [liveSessions, setLiveSessions] = useState<LiveProctorSession[]>([]);
   const [liveAlerts, setLiveAlerts] = useState<LiveViolationAlert[]>([]);
   const [proctorWsConnected, setProctorWsConnected] = useState(false);
   const [alertSoundEnabled, setAlertSoundEnabled] = useState(true);
   const [highlightedSessionId, setHighlightedSessionId] = useState<string | null>(null);
-  const [requestedInstructorTab, setRequestedInstructorTab] = useState<'create' | 'preview' | 'bank' | 'monitor' | null>(null);
+  const [requestedInstructorTab, setRequestedInstructorTab] = useState<
+    'create' | 'preview' | 'bank' | 'monitor' | null
+  >(null);
   const monitorClientRef = useRef<InstructorMonitorClient | null>(null);
   const alertSoundEnabledRef = useRef(alertSoundEnabled);
   const seenAlertIdsRef = useRef<Set<string>>(new Set());
@@ -174,9 +214,12 @@ export default function App() {
     monitorClientRef.current?.acknowledgeAll();
   }, []);
 
-  const handleWarnCadet = useCallback((sessionId: string, message: string) => {
-    monitorClientRef.current?.warnCadet(sessionId, message, instructorSession.name || 'Instructor');
-  }, [instructorSession.name]);
+  const handleWarnCadet = useCallback(
+    (sessionId: string, message: string) => {
+      monitorClientRef.current?.warnCadet(sessionId, message, instructorSession.name || 'Instructor');
+    },
+    [instructorSession.name]
+  );
 
   const handleTerminateSession = useCallback((sessionId: string, reason: string) => {
     monitorClientRef.current?.terminateSession(sessionId, reason);
@@ -186,26 +229,33 @@ export default function App() {
     monitorClientRef.current?.clearFinished();
   }, []);
 
-  const activeExamineeCount = liveSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
+  const activeExamineeCount = liveSessions.filter(
+    (s) => s.status === 'active' || s.status === 'flagged'
+  ).length;
   const unacknowledgedAlertCount = liveAlerts.filter((a) => !a.acknowledged).length;
 
-  // Handle URL change
+  // Handle SPA URL change
   const navigateTo = (page: AppPage, testIdOrCode?: string, replaceUrl = false) => {
     if (isLockedTerminal && page !== 'assessment') {
-      console.warn("Navigation blocked: Terminal is in locked assessment mode.");
+      console.warn('Navigation blocked: Terminal is in locked assessment mode.');
       return;
     }
 
+    if (page === 'admin') {
+      setAuthFormMode('admin');
+    }
+
     setCurrentPage(page);
-    if (page !== 'login' && page !== 'signup') {
+    if (page !== 'login' && page !== 'signup' && page !== 'forgot-password') {
       setIntendedPage(page);
     }
     if (testIdOrCode) {
       setActiveTestCode(testIdOrCode);
     }
 
-    // In a SPA, using query parameters is safer for environments like Vercel
-    const targetUrl = testIdOrCode ? `/?page=${page}&testId=${encodeURIComponent(testIdOrCode)}` : `/?page=${page}`;
+    const targetUrl = testIdOrCode
+      ? `/?page=${page}&testId=${encodeURIComponent(testIdOrCode)}`
+      : `/?page=${page}`;
 
     if (replaceUrl) {
       window.history.replaceState({ page, testCode: testIdOrCode }, '', targetUrl);
@@ -219,7 +269,7 @@ export default function App() {
     const handlePopState = () => {
       const route = getInitialPage();
       setCurrentPage(route.page);
-      if (route.page !== 'login' && route.page !== 'signup') {
+      if (route.page !== 'login' && route.page !== 'signup' && route.page !== 'forgot-password') {
         setIntendedPage(route.page);
       }
       if (route.testCode) {
@@ -232,33 +282,52 @@ export default function App() {
 
   // Login / Signup handler
   const handleLoginSuccess = (session: InstructorSession) => {
+    setAuthToken(session.token || null);
     setInstructorSession(session);
-    try {
-      localStorage.setItem('cadeteval_instructor_session', JSON.stringify(session));
-    } catch {}
-    // Navigate to the user's intended target page (e.g., results or instructor)
-    const destination = intendedPage && intendedPage !== 'login' && intendedPage !== 'signup' ? intendedPage : 'instructor';
-    navigateTo(destination);
+
+    if (session.role === 'admin') {
+      const adminDest: AppPage =
+        intendedPage === 'results' || intendedPage === 'instructor' ? intendedPage : 'admin';
+      navigateTo(adminDest);
+    } else {
+      const dest: AppPage =
+        intendedPage === 'results' || intendedPage === 'instructor' ? intendedPage : 'instructor';
+      navigateTo(dest);
+    }
   };
 
   // Logout handler
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await assessmentApi.logout();
     const emptySession: InstructorSession = {
       isAuthenticated: false,
       email: '',
       name: '',
-      rank: ''
+      rank: '',
     };
     setInstructorSession(emptySession);
-    try {
-      localStorage.removeItem('cadeteval_instructor_session');
-    } catch {}
+    setPendingApprovalCount(0);
     navigateTo('login');
+  };
+
+  const openSignUp = (mode: 'instructor' | 'admin' = 'instructor') => {
+    setAuthFormMode(mode);
+    navigateTo('signup');
+  };
+
+  const openLogin = (mode: 'instructor' | 'admin' = 'instructor') => {
+    setAuthFormMode(mode);
+    navigateTo('login');
+  };
+
+  const openForgotPassword = (prefillEmail?: string) => {
+    if (prefillEmail) setForgotPasswordEmail(prefillEmail);
+    navigateTo('forgot-password');
   };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans antialiased selection:bg-blue-600 selection:text-white">
-      {/* Universal Institutional Header with Multi-Page Navigation (hidden during active full-screen exam) */}
+      {/* Universal Institutional Header */}
       {!isExamInProgress && (
         <Header
           currentPage={currentPage}
@@ -270,6 +339,7 @@ export default function App() {
           isLocked={isLockedTerminal}
           activeExamineeCount={activeExamineeCount}
           unacknowledgedAlertCount={unacknowledgedAlertCount}
+          pendingApprovalCount={pendingApprovalCount}
           onOpenLiveMonitor={() => {
             setRequestedInstructorTab('monitor');
             navigateTo('instructor');
@@ -277,7 +347,7 @@ export default function App() {
         />
       )}
 
-      {/* Real-Time Instructor Violation Prompt Overlay (active across all instructor pages) */}
+      {/* Real-Time Instructor Violation Prompt Overlay */}
       {instructorSession.isAuthenticated && currentPage !== 'assessment' && !isLockedTerminal && (
         <InstructorViolationAlertModal
           alerts={liveAlerts}
@@ -288,7 +358,10 @@ export default function App() {
           onOpenLiveMonitor={(sessionId) => {
             if (sessionId) {
               setHighlightedSessionId(sessionId);
-              setTimeout(() => setHighlightedSessionId((curr) => (curr === sessionId ? null : curr)), 6000);
+              setTimeout(
+                () => setHighlightedSessionId((curr) => (curr === sessionId ? null : curr)),
+                6000
+              );
             }
             setRequestedInstructorTab('monitor');
             navigateTo('instructor');
@@ -300,8 +373,24 @@ export default function App() {
 
       {/* Main Multi-Page Routed View */}
       <main className="flex-1">
-        {currentPage === 'instructor' && (
-          instructorSession.isAuthenticated ? (
+        {currentPage === 'admin' &&
+          (instructorSession.isAuthenticated && instructorSession.role === 'admin' ? (
+            <AdminDashboard
+              adminSession={instructorSession}
+              onPendingCountChange={setPendingApprovalCount}
+            />
+          ) : (
+            <LoginPage
+              initialMode="admin"
+              onLoginSuccess={handleLoginSuccess}
+              onNavigateToAssessment={() => navigateTo('assessment')}
+              onNavigateToSignUp={openSignUp}
+              onNavigateToForgotPassword={openForgotPassword}
+            />
+          ))}
+
+        {currentPage === 'instructor' &&
+          (instructorSession.isAuthenticated ? (
             <InstructorPortal
               onNavigateToAssessment={(testCode) => navigateTo('assessment', testCode)}
               onNavigateToResults={(testId) => navigateTo('results', testId)}
@@ -322,12 +411,13 @@ export default function App() {
             />
           ) : (
             <LoginPage
+              initialMode="instructor"
               onLoginSuccess={handleLoginSuccess}
               onNavigateToAssessment={() => navigateTo('assessment')}
-              onNavigateToSignUp={() => navigateTo('signup')}
+              onNavigateToSignUp={openSignUp}
+              onNavigateToForgotPassword={openForgotPassword}
             />
-          )
-        )}
+          ))}
 
         {currentPage === 'assessment' && (
           <AssessmentPortal
@@ -339,8 +429,8 @@ export default function App() {
           />
         )}
 
-        {currentPage === 'results' && (
-          instructorSession.isAuthenticated ? (
+        {currentPage === 'results' &&
+          (instructorSession.isAuthenticated ? (
             <ResultsDashboard
               selectedTestId={activeTestCode}
               onNavigateToInstructor={() => navigateTo('instructor')}
@@ -349,66 +439,90 @@ export default function App() {
             />
           ) : (
             <LoginPage
+              initialMode="instructor"
               onLoginSuccess={handleLoginSuccess}
               onNavigateToAssessment={() => navigateTo('assessment')}
-              onNavigateToSignUp={() => navigateTo('signup')}
+              onNavigateToSignUp={openSignUp}
+              onNavigateToForgotPassword={openForgotPassword}
             />
-          )
-        )}
+          ))}
 
         {currentPage === 'login' && (
           <LoginPage
+            initialMode={authFormMode}
             onLoginSuccess={handleLoginSuccess}
             onNavigateToAssessment={() => navigateTo('assessment')}
-            onNavigateToSignUp={() => navigateTo('signup')}
+            onNavigateToSignUp={openSignUp}
+            onNavigateToForgotPassword={openForgotPassword}
           />
         )}
 
         {currentPage === 'signup' && (
           <SignUpPage
+            initialMode={authFormMode}
             onSignUpSuccess={handleLoginSuccess}
-            onNavigateToLogin={() => navigateTo('login')}
+            onNavigateToLogin={openLogin}
             onNavigateToAssessment={() => navigateTo('assessment')}
+          />
+        )}
+
+        {currentPage === 'forgot-password' && (
+          <ForgotPasswordPage
+            initialEmail={forgotPasswordEmail}
+            onNavigateToLogin={openLogin}
           />
         )}
       </main>
 
-      {/* Institutional Footer (hidden during active full-screen exam) */}
+      {/* Institutional Footer */}
       {!isExamInProgress && (
         <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 px-4 text-xs font-mono">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <div>
-              <span className="font-bold text-slate-200">
-                Cadet Evaluation System
-              </span>
+              <span className="font-bold text-slate-200">Cadet Evaluation System</span>
               <p className="text-slate-400 text-[11px] mt-0.5">
-                Secure Assessment Terminal & Proctoring
+                Secure Assessment Terminal &amp; Proctoring
               </p>
             </div>
             {currentPage === 'assessment' || isExamInProgress ? (
               <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>🔒 Proctored Examination Terminal • Academic Integrity Protocols Active</span>
+                <span>Proctored Examination Terminal • Academic Integrity Protocols Active</span>
               </div>
             ) : (
-              <div className="flex items-center gap-4 text-[11px]">
-                <button 
-                  onClick={() => navigateTo('instructor')} 
-                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'instructor' ? 'text-blue-400 font-bold' : ''}`}
+              <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+                <button
+                  onClick={() => navigateTo('admin')}
+                  className={`hover:text-white transition-colors cursor-pointer ${
+                    currentPage === 'admin' ? 'text-amber-400 font-bold' : ''
+                  }`}
+                >
+                  Admin Console
+                </button>
+                <span className="text-slate-700">•</span>
+                <button
+                  onClick={() => navigateTo('instructor')}
+                  className={`hover:text-white transition-colors cursor-pointer ${
+                    currentPage === 'instructor' ? 'text-blue-400 font-bold' : ''
+                  }`}
                 >
                   Instructor Portal
                 </button>
                 <span className="text-slate-700">•</span>
-                <button 
-                  onClick={() => navigateTo('assessment', activeTestCode)} 
-                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'assessment' ? 'text-blue-400 font-bold' : ''}`}
+                <button
+                  onClick={() => navigateTo('assessment', activeTestCode)}
+                  className={`hover:text-white transition-colors cursor-pointer ${
+                    currentPage === 'assessment' ? 'text-blue-400 font-bold' : ''
+                  }`}
                 >
                   Cadet Terminal
                 </button>
                 <span className="text-slate-700">•</span>
-                <button 
-                  onClick={() => navigateTo('results')} 
-                  className={`hover:text-white transition-colors cursor-pointer ${currentPage === 'results' ? 'text-blue-400 font-bold' : ''}`}
+                <button
+                  onClick={() => navigateTo('results')}
+                  className={`hover:text-white transition-colors cursor-pointer ${
+                    currentPage === 'results' ? 'text-blue-400 font-bold' : ''
+                  }`}
                 >
                   Results History
                 </button>

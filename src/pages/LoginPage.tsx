@@ -1,186 +1,314 @@
-import React, { useState } from 'react';
-import { KeyRound, Building2, Lock, ShieldCheck, ArrowRight, UserPlus, Compass, Eye, EyeOff } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowRight, Eye, EyeOff, AlertCircle, Clock } from 'lucide-react';
 import { assessmentApi } from '../services/api';
-import { InstructorSession } from '../types';
+import { AdminBootstrapStatus, InstructorSession } from '../types';
 
 interface LoginPageProps {
   onLoginSuccess: (session: InstructorSession) => void;
   onNavigateToAssessment: () => void;
-  onNavigateToSignUp?: () => void;
+  onNavigateToSignUp?: (mode?: 'instructor' | 'admin') => void;
+  onNavigateToForgotPassword?: (email?: string) => void;
+  initialMode?: 'instructor' | 'admin';
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   onLoginSuccess,
   onNavigateToAssessment,
-  onNavigateToSignUp
+  onNavigateToSignUp,
+  onNavigateToForgotPassword,
+  initialMode = 'instructor',
 }) => {
-  const [accountOrEmail, setAccountOrEmail] = useState('instructor@samson.edu.ph');
-  const [password, setPassword] = useState('cadeteval2026');
+  const [portalMode, setPortalMode] = useState<'instructor' | 'admin'>(initialMode);
+  const [accountOrEmail, setAccountOrEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorCode, setErrorCode] = useState<string | undefined>(undefined);
+  const [bootstrapStatus, setBootstrapStatus] = useState<AdminBootstrapStatus | null>(null);
+
+  useEffect(() => {
+    setPortalMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    let active = true;
+    assessmentApi.getAdminBootstrapStatus().then((status) => {
+      if (active) setBootstrapStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accountOrEmail || !password) {
-      setErrorMsg('Please enter both corporate account and password.');
+    const cleanEmail = accountOrEmail.trim();
+    if (!cleanEmail || !password) {
+      setErrorMsg('Enter both your email address and password to continue.');
+      setErrorCode(undefined);
       return;
     }
 
     setLoading(true);
     setErrorMsg('');
+    setErrorCode(undefined);
 
     try {
-      const res = await assessmentApi.login(accountOrEmail, password);
-      if (res.success && res.instructor) {
+      const res = await assessmentApi.login(cleanEmail, password, portalMode);
+      const user = res.user || res.instructor;
+      if (res.success && user) {
         const session: InstructorSession = {
           isAuthenticated: true,
-          email: res.instructor.email || accountOrEmail,
-          name: res.instructor.name,
-          rank: res.instructor.rank
+          id: user.id,
+          email: user.email || cleanEmail,
+          name: user.name,
+          rank: user.rank,
+          department: user.department,
+          role: user.role || 'instructor',
+          status: user.status || 'approved',
+          isPrimaryAdmin: Boolean(user.isPrimaryAdmin),
+          token: res.token,
         };
         onLoginSuccess(session);
       } else {
         setErrorMsg(res.error || 'Invalid credentials.');
+        setErrorCode(res.code);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Login failed.');
+      setErrorMsg(err?.message || 'Sign-in failed.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFillDemoCredentials = () => {
-    setAccountOrEmail('instructor@samson.edu.ph');
-    setPassword('cadeteval2026');
-  };
+  const isAdminMode = portalMode === 'admin';
+  const needsFirstAdminSetup = bootstrapStatus !== null && !bootstrapStatus.hasAdmin;
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        {/* Header */}
-        <div className="bg-slate-900 p-6 text-white text-center border-b border-slate-800">
-          <div className="w-10 h-10 rounded bg-slate-800 border border-slate-700 text-blue-400 flex items-center justify-center mx-auto mb-3">
-            <Compass className="w-5 h-5 text-blue-400" />
-          </div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-100">
-            Instructor Authentication
-          </h1>
-          <p className="text-xs text-slate-400 font-mono mt-1">
-            Sign in to create automated assessments & review results
-          </p>
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-blue-400 border border-slate-700 uppercase tracking-wider">
-            <KeyRound className="w-3 h-3 text-blue-400" />
-            <span>Sign In</span>
-          </div>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleLogin} className="p-6 sm:p-8 space-y-4">
-          {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded text-xs font-mono font-bold text-rose-700">
-              {errorMsg}
+    <div className="min-h-[calc(100vh-140px)] bg-[#fafafa] flex items-center">
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          {/* Left Editorial Context Column */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-neutral-500">
+                {isAdminMode ? 'Administration' : 'Faculty Portal'}
+              </p>
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-neutral-950 [text-wrap:balance]">
+                {isAdminMode ? 'Administrator sign in' : 'Sign in to your account'}
+              </h1>
+              <p className="text-sm leading-relaxed text-neutral-600 max-w-sm">
+                {isAdminMode
+                  ? 'Review pending instructor registrations, issue recovery codes, and manage institutional access.'
+                  : 'Create proctored assessments, monitor active examinations, and review cadet submissions.'}
+              </p>
             </div>
-          )}
 
-          <div>
-            <label className="block text-[10px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-blue-600" />
-              <span>1. Corporate Account</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={accountOrEmail}
-              onChange={(e) => setAccountOrEmail(e.target.value)}
-              placeholder="e.g. instructor@samson.edu.ph or corp_user"
-              className="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded p-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-            />
-          </div>
+            <div className="hidden lg:block border-t border-neutral-200 pt-6 space-y-4 text-sm text-neutral-600">
+              <div>
+                <p className="font-medium text-neutral-900">Verified instructor access</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Every new instructor account is reviewed and approved by a system administrator.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-neutral-900">Protected session security</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Passwords are salted and hashed on the server with automatic lockout protection.
+                </p>
+              </div>
+            </div>
 
-          <div>
-            <label className="block text-[10px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-blue-600" />
-              <span>2. Password</span>
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded p-2.5 pr-10 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-              />
+            <div className="pt-1">
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                title={showPassword ? 'Hide password' : 'Show password'}
+                onClick={onNavigateToAssessment}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <span>Taking an exam? Open Cadet Terminal</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Quick Demo Fill Helper */}
-          <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs font-mono flex items-center justify-between">
-            <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Evaluation Credentials:</span>
-              <span className="font-mono text-slate-800 font-bold text-[11px]">instructor@samson.edu.ph / cadeteval2026</span>
+          {/* Right Form Surface */}
+          <div className="lg:col-span-7">
+            <div className="bg-white border border-neutral-200/90 rounded-2xl p-6 sm:p-8 lg:p-10">
+              {/* Role Segmented Switcher */}
+              <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-xl mb-7">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPortalMode('instructor');
+                    setErrorMsg('');
+                    setErrorCode(undefined);
+                  }}
+                  className={`h-9 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+                    !isAdminMode
+                      ? 'bg-white text-neutral-950 shadow-xs'
+                      : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  Instructor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPortalMode('admin');
+                    setErrorMsg('');
+                    setErrorCode(undefined);
+                  }}
+                  className={`h-9 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+                    isAdminMode
+                      ? 'bg-white text-neutral-950 shadow-xs'
+                      : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  Administrator
+                </button>
+              </div>
+
+              {/* First-Run Primary Admin Setup Notice */}
+              {needsFirstAdminSetup && (
+                <div className="mb-6 pb-6 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-neutral-950">
+                      Primary admin not configured
+                    </p>
+                    <p className="text-xs text-neutral-500 mt-0.5 leading-relaxed">
+                      Set up the first administrator account to approve instructor registrations.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToSignUp?.('admin')}
+                    className="h-9 px-4 rounded-lg border border-neutral-900 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Set up admin
+                  </button>
+                </div>
+              )}
+
+              {/* Error / Pending Status Notice */}
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className={`mb-6 p-3.5 rounded-xl border text-sm flex items-start gap-2.5 ${
+                    errorCode === 'PENDING_APPROVAL'
+                      ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                      : 'bg-rose-50/70 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  {errorCode === 'PENDING_APPROVAL' ? (
+                    <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-xs">
+                      {errorCode === 'PENDING_APPROVAL'
+                        ? 'Awaiting administrator approval'
+                        : 'Unable to sign in'}
+                    </p>
+                    <p className="text-xs opacity-90 leading-relaxed">{errorMsg}</p>
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="login-email"
+                    className="block text-sm font-medium text-neutral-700"
+                  >
+                    {isAdminMode ? 'Administrator email' : 'Email or corporate ID'}
+                  </label>
+                  <input
+                    id="login-email"
+                    type="text"
+                    required
+                    autoComplete="username"
+                    value={accountOrEmail}
+                    onChange={(e) => setAccountOrEmail(e.target.value)}
+                    placeholder={isAdminMode ? 'admin@institution.edu' : 'name@institution.edu'}
+                    className="w-full h-11 rounded-lg border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="login-password"
+                      className="block text-sm font-medium text-neutral-700"
+                    >
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToForgotPassword?.(accountOrEmail.trim())}
+                      className="text-xs font-medium text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full h-11 rounded-lg border border-neutral-200 bg-white pl-3.5 pr-11 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-11 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <span>
+                    {loading
+                      ? 'Signing in...'
+                      : isAdminMode
+                      ? 'Continue to Admin Console'
+                      : 'Sign in'}
+                  </span>
+                  {!loading && <ArrowRight className="w-4 h-4" />}
+                </button>
+              </form>
+
+              <div className="mt-7 pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
+                <span className="text-neutral-500">
+                  {isAdminMode ? 'Need an administrator account?' : 'New instructor?'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigateToSignUp?.(portalMode)}
+                  className="font-medium text-neutral-950 hover:text-blue-600 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {isAdminMode
+                    ? needsFirstAdminSetup
+                      ? 'Claim Primary Admin'
+                      : 'Register as Administrator'
+                    : 'Request Instructor Account'}
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={handleFillDemoCredentials}
-              className="text-xs font-mono font-bold text-blue-600 hover:text-blue-800 uppercase tracking-wider cursor-pointer"
-            >
-              Fill Demo
-            </button>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            {loading ? (
-              <span>Authenticating Instructor...</span>
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                <span>Sign In to Instructor Portal</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-
-          {/* Sign Up Option for New Users */}
-          <div className="pt-4 border-t border-slate-200 text-center space-y-2">
-            <p className="text-xs text-slate-500 font-mono">
-              New user without an account?
-            </p>
-            <button
-              type="button"
-              onClick={onNavigateToSignUp}
-              className="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-mono font-bold text-xs uppercase tracking-wider rounded border border-emerald-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Create Corporate Account (Sign Up)</span>
-            </button>
-          </div>
-
-          {/* Alternate flow for cadets */}
-          <div className="pt-2 text-center">
-            <button
-              type="button"
-              onClick={onNavigateToAssessment}
-              className="text-xs font-mono font-bold text-slate-500 hover:text-blue-600 uppercase tracking-wider flex items-center justify-center gap-1 mx-auto cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-              <span>Go to Cadet Assessment Portal</span>
-            </button>
-          </div>
-        </form>
+        </div>
       </div>
     </div>
   );

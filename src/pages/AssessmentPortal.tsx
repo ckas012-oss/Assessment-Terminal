@@ -187,17 +187,28 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const proctorSessionIdRef = useRef<string>('');
   const lastViolationRef = useRef<ViolationRecord | null>(null);
   const lastTabSwitchAtRef = useRef<number>(0);
+  const lastStrikeAtMsRef = useRef<number>(0);
+  const examStartedAtMsRef = useRef<number>(0);
+  const fullscreenTransitionAtMsRef = useRef<number>(0);
+  const lastTouchActivityAtRef = useRef<number>(0);
+  const hasTouchActivityRef = useRef<boolean>(false);
+  const lastInputFocusAtMsRef = useRef<number>(0);
+  const lastViewportResizeAtMsRef = useRef<number>(0);
   const hasEnteredNativeFullscreenRef = useRef<boolean>(false);
+  const examContainerRef = useRef<HTMLDivElement | null>(null);
   const testRef = useRef<AssessmentTest | null>(test);
   const cadetNameRef = useRef<string>(cadetName);
   const cadetIdRef = useRef<string>(cadetId);
   const sectionRef = useRef<string>(section);
   const examSubmittedRef = useRef<boolean>(examSubmitted);
   const responsesRef = useRef<Record<string, string>>(responses);
+  const flaggedQuestionsRef = useRef<Record<string, boolean>>(flaggedQuestions);
+  const questionOrderRef = useRef<string[]>(questionOrder);
+  const choiceOrdersRef = useRef<Record<string, number[]>>(choiceOrders);
   const currentQuestionIndexRef = useRef<number>(currentQuestionIndex);
   const timeRemainingRef = useRef<number>(timeRemainingSeconds);
   const isFullscreenRef = useRef<boolean>(isFullscreen);
-  const triggerAutoSubmissionRef = useRef<(strikes: number, reason?: string) => void>(() => {});
+  const triggerAutoSubmissionRef = useRef<(strikes: number, reason?: string, isViolationTermination?: boolean) => void>(() => {});
   const logViolationRef = useRef<(type: ViolationRecord['type'], description: string) => void>(() => {});
   const handleStrikeViolationRef = useRef<(message: string) => void>(() => {});
 
@@ -207,6 +218,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   sectionRef.current = section;
   examSubmittedRef.current = examSubmitted;
   responsesRef.current = responses;
+  flaggedQuestionsRef.current = flaggedQuestions;
+  questionOrderRef.current = questionOrder;
+  choiceOrdersRef.current = choiceOrders;
   currentQuestionIndexRef.current = currentQuestionIndex;
   timeRemainingRef.current = timeRemainingSeconds;
   isFullscreenRef.current = isFullscreen;
@@ -437,31 +451,67 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     }
   }, [test, examStarted, examSubmitted]);
 
-  // Auto-save progress every 15 seconds
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (examStarted && !examSubmitted && test) {
-      interval = setInterval(() => {
-        const stateToSave = {
-          responses,
-          flaggedQuestions,
-          timeRemainingSeconds,
-          currentQuestionIndex,
-          violationCount,
-          violationLog,
-          cadetName,
-          cadetId,
-          section,
-          questionOrder,
-          choiceOrders,
-          testId: test.id,
-          timestamp: Date.now()
-        };
-        localStorage.setItem(`cadet_exam_progress_${test.id}`, JSON.stringify(stateToSave));
-      }, 15000);
+  // Persist exam progress helper using refs so intervals never reset every second
+  const saveProgressSnapshot = () => {
+    const activeTest = testRef.current;
+    if (!activeTest || examSubmittedRef.current) return;
+    try {
+      const stateToSave = {
+        responses: responsesRef.current,
+        flaggedQuestions: flaggedQuestionsRef.current,
+        timeRemainingSeconds: timeRemainingRef.current,
+        currentQuestionIndex: currentQuestionIndexRef.current,
+        violationCount: violationCountRef.current,
+        violationLog: violationLogRef.current,
+        cadetName: cadetNameRef.current,
+        cadetId: cadetIdRef.current,
+        section: sectionRef.current,
+        questionOrder: questionOrderRef.current,
+        choiceOrders: choiceOrdersRef.current,
+        testId: activeTest.id,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(`cadet_exam_progress_${activeTest.id}`, JSON.stringify(stateToSave));
+    } catch {
+      // Ignore storage quota errors
     }
+  };
+
+  // Auto-save progress every 10 seconds (stable interval, not reset on timer ticks)
+  useEffect(() => {
+    if (!examStarted || examSubmitted || !test?.id) return;
+    const interval = setInterval(saveProgressSnapshot, 10000);
     return () => clearInterval(interval);
-  }, [examStarted, examSubmitted, responses, flaggedQuestions, timeRemainingSeconds, currentQuestionIndex, violationCount, violationLog, cadetName, cadetId, section, questionOrder, choiceOrders, test]);
+  }, [examStarted, examSubmitted, test?.id]);
+
+  // Save immediately (debounced) whenever cadet records an answer or navigates questions
+  useEffect(() => {
+    if (!examStarted || examSubmitted || !test?.id) return;
+    const t = setTimeout(saveProgressSnapshot, 400);
+    return () => clearTimeout(t);
+  }, [examStarted, examSubmitted, test?.id, responses, flaggedQuestions, currentQuestionIndex]);
+
+  // Lock body overscroll during active exam so tablet swipes don't trigger pull-to-refresh or swipe-back
+  useEffect(() => {
+    if (!examStarted || examSubmitted || typeof document === 'undefined') return;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [examStarted, examSubmitted]);
+
+  // Scroll question container back to top smoothly when moving between items
+  useEffect(() => {
+    if (!examStarted || examSubmitted) return;
+    examContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentQuestionIndex, examStarted, examSubmitted]);
 
   // Clear cadet inputs
   const handleClearCadetInputs = () => {
@@ -472,11 +522,12 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     setIsSampleData({ name: false, id: false, section: false });
   };
 
-  // Helper to test if device is a touch/tablet device
+  // Helper to test if device is a touch/tablet device (including iPadOS & Android tablets in Desktop Site mode)
   const isTouchDevice = typeof window !== 'undefined' && (
-    /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
+    /iPad|iPhone|iPod|Android|Tablet|Silk/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    ('ontouchstart' in window && navigator.maxTouchPoints > 0)
   );
 
   const isIOSDevice = typeof window !== 'undefined' && (
@@ -606,15 +657,77 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   };
 
   // Lockdown: Anti-Copy / Anti-Paste / Context Menu / Tab & Focus Loss listeners
+  // Calibrated for both Desktop and Touch/Tablet devices to eliminate false positives from taps, swipes, and virtual keyboards
   useEffect(() => {
     if (!examStarted || examSubmitted) return;
 
     let blurCheckTimer: ReturnType<typeof setTimeout> | null = null;
+    let hiddenCheckTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const isEditableElement = (el: Element | null): boolean => {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || (el as HTMLElement).isContentEditable === true;
+    };
+
+    const isTouchInteractionActive = (): boolean =>
+      isTouchDevice || hasTouchActivityRef.current || Date.now() - lastTouchActivityAtRef.current < 10000;
+
+    const isInStartupOrFullscreenGrace = (): boolean => {
+      const now = Date.now();
+      return (
+        now - examStartedAtMsRef.current < 3000 ||
+        now - fullscreenTransitionAtMsRef.current < 2500
+      );
+    };
+
+    const clearPendingBlurTimer = () => {
+      if (blurCheckTimer) {
+        clearTimeout(blurCheckTimer);
+        blurCheckTimer = null;
+      }
+    };
+
+    const markTouchActivity = () => {
+      hasTouchActivityRef.current = true;
+      lastTouchActivityAtRef.current = Date.now();
+      clearPendingBlurTimer();
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        markTouchActivity();
+      } else {
+        clearPendingBlurTimer();
+      }
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      clearPendingBlurTimer();
+      if (isEditableElement(e.target as Element | null)) {
+        lastInputFocusAtMsRef.current = Date.now();
+      }
+    };
+
+    const handleVisualViewportResize = () => {
+      // Virtual keyboard opening/closing on iPad & Android tablets triggers visualViewport resize + transient blur
+      lastViewportResizeAtMsRef.current = Date.now();
+      clearPendingBlurTimer();
+    };
+
+    const handleWindowFocus = () => {
+      clearPendingBlurTimer();
+      if (hiddenCheckTimer) {
+        clearTimeout(hiddenCheckTimer);
+        hiddenCheckTimer = null;
+      }
+    };
 
     const recordTabOrFocusSwitch = (description: string, warningText: string) => {
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
       const now = Date.now();
-      // Deduplicate rapid blur + visibilitychange/pagehide pair for the same switch
-      if (now - lastTabSwitchAtRef.current < 1500) {
+      // Deduplicate rapid blur + visibilitychange/pagehide/fullscreen pairs for the same switch
+      if (now - lastTabSwitchAtRef.current < 2000 || now - lastStrikeAtMsRef.current < 1500) {
         return;
       }
       lastTabSwitchAtRef.current = now;
@@ -624,80 +737,165 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     const preventCopyPaste = (e: ClipboardEvent) => {
       e.preventDefault();
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+      const now = Date.now();
+      if (now - lastStrikeAtMsRef.current < 1500) return;
       logViolationRef.current('copy_paste_attempt', 'Attempted copy/cut/paste action intercepted.');
       handleStrikeViolationRef.current('Clipboard operations (Copy/Paste) are strictly prohibited during the assessment.');
     };
 
     const preventContextMenu = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      // Allow native selection and cursor positioning in input and textarea fields
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      const target = e.target as HTMLElement | null;
+      // Allow native cursor positioning in input and textarea fields
+      if (isEditableElement(target)) {
         return;
       }
       e.preventDefault();
+
+      // On tablets/touchscreens, normal long-presses, slow taps, or swipe pauses fire `contextmenu`.
+      // Silently block the menu without issuing a false violation strike.
+      const pointerType = (e as unknown as PointerEvent).pointerType;
+      if (
+        pointerType === 'touch' ||
+        pointerType === 'pen' ||
+        isTouchDevice ||
+        Date.now() - lastTouchActivityAtRef.current < 3000
+      ) {
+        return;
+      }
+
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+      const now = Date.now();
+      if (now - lastStrikeAtMsRef.current < 1500) return;
       logViolationRef.current('context_menu', 'Right-click context menu invoked.');
       handleStrikeViolationRef.current('Right-click context menu is disabled by lockdown protocol.');
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return; // Never spam multiple strikes when a key is held down
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+
       const lowerKey = e.key.toLowerCase();
-      // Intercept Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+U, Ctrl+A, Ctrl+P
-      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'a', 'p'].includes(lowerKey)) {
+      const targetEditable = isEditableElement(e.target as Element | null);
+
+      // Allow Ctrl/Cmd+A inside essay/identification inputs so cadets can edit their own answers
+      const blockedCtrlKeys = targetEditable ? ['c', 'v', 'x', 'u', 'p'] : ['c', 'v', 'x', 'u', 'a', 'p'];
+      if ((e.ctrlKey || e.metaKey) && blockedCtrlKeys.includes(lowerKey)) {
         e.preventDefault();
+        if (Date.now() - lastStrikeAtMsRef.current < 1500) return;
         logViolationRef.current('devtools_or_key', `Restricted key combination pressed (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}).`);
         handleStrikeViolationRef.current(`Restricted keyboard shortcut (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+${e.key.toUpperCase()}) is locked.`);
+        return;
       }
       // Intercept DevTools shortcuts (Ctrl/Cmd+Shift+I/J/C)
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(lowerKey)) {
         e.preventDefault();
+        if (Date.now() - lastStrikeAtMsRef.current < 1500) return;
         logViolationRef.current('devtools_or_key', `Developer tools shortcut pressed (${e.ctrlKey ? 'Ctrl' : 'Cmd'}+Shift+${e.key.toUpperCase()}).`);
         handleStrikeViolationRef.current('Developer tools shortcuts are strictly prohibited during the assessment.');
+        return;
       }
       if (e.key === 'F12') {
         e.preventDefault();
+        if (Date.now() - lastStrikeAtMsRef.current < 1500) return;
         logViolationRef.current('devtools_or_key', 'F12 Developer Tools key attempted.');
         handleStrikeViolationRef.current('Developer tools inspection key (F12) is forbidden.');
       }
     };
 
-    // Tab switch & visibility change detection
+    // Tab switch & visibility change detection (primary signal on tablets & desktop)
     const handleVisibilityChange = () => {
       const isHidden = document.hidden || document.visibilityState === 'hidden';
-      if (isHidden) {
-        if (blurCheckTimer) {
-          clearTimeout(blurCheckTimer);
-          blurCheckTimer = null;
+      if (!isHidden) {
+        if (hiddenCheckTimer) {
+          clearTimeout(hiddenCheckTimer);
+          hiddenCheckTimer = null;
         }
-        recordTabOrFocusSwitch(
-          'Cadet switched away from assessment tab or minimized window.',
-          'Tab or window switch detected. Assessment focus lost.'
-        );
+        return;
       }
+
+      clearPendingBlurTimer();
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+      if (Date.now() - examStartedAtMsRef.current < 2000) return;
+
+      // Brief 250ms confirmation prevents sub-frame OS/fullscreen transition flickers while still catching every real tab/app switch
+      if (hiddenCheckTimer) clearTimeout(hiddenCheckTimer);
+      hiddenCheckTimer = setTimeout(() => {
+        hiddenCheckTimer = null;
+        if (examSubmittedRef.current || isSubmittingRef.current) return;
+        if (document.hidden || document.visibilityState === 'hidden') {
+          recordTabOrFocusSwitch(
+            'Cadet switched away from assessment tab or minimized window.',
+            'Tab or window switch detected. Assessment focus lost.'
+          );
+        }
+      }, 250);
     };
 
     // Mobile/WebView app switch or backgrounding detection
     const handlePageHide = () => {
+      saveProgressSnapshot();
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+      if (Date.now() - examStartedAtMsRef.current < 2500) return;
       recordTabOrFocusSwitch(
         'Cadet navigated away from the assessment page or backgrounded the browser.',
         'Assessment page backgrounded. Remain inside the examination window.'
       );
     };
 
-    // Window focus loss (clicking another app, split-screen, or dual-monitor window — even while focused in an input/textarea)
+    // Window focus loss: calibrated so tablet taps, swipes, edge-bar peeks, and virtual keyboards NEVER trigger false strikes
     const handleWindowBlur = () => {
-      if (blurCheckTimer) clearTimeout(blurCheckTimer);
+      if (examSubmittedRef.current || isSubmittingRef.current) return;
+      if (isInStartupOrFullscreenGrace()) return;
+
+      const touchSession = isTouchInteractionActive();
+      const now = Date.now();
+
+      // On touch/tablet devices, normal clicking/swiping, virtual keyboard open/close, and OS status bar peeks
+      // fire transient window blur events even while the assessment remains visible on screen.
+      if (touchSession) {
+        if (
+          isEditableElement(document.activeElement) ||
+          now - lastInputFocusAtMsRef.current < 2500 ||
+          now - lastViewportResizeAtMsRef.current < 2500 ||
+          now - lastTouchActivityAtRef.current < 2000
+        ) {
+          return;
+        }
+      }
+
+      clearPendingBlurTimer();
+      // Desktop: 450ms to filter browser fullscreen banners; Touch/Tablet: 3000ms sustained check to catch split-screen only
+      const verifyDelayMs = touchSession ? 3000 : 450;
+      const blurStartedAt = Date.now();
+
       blurCheckTimer = setTimeout(() => {
         blurCheckTimer = null;
         if (examSubmittedRef.current || isSubmittingRef.current) return;
-        // On touch devices, virtual keyboard opening does not drop document focus
+        if (isInStartupOrFullscreenGrace()) return;
         if (document.hasFocus()) return;
+
+        if (touchSession) {
+          // If the page is still visible and the cadet interacted inside the exam, opened a keyboard, or is typing, do not penalize
+          const stillVisible = !document.hidden && document.visibilityState !== 'hidden';
+          if (
+            stillVisible &&
+            (lastTouchActivityAtRef.current > blurStartedAt ||
+              lastInputFocusAtMsRef.current > blurStartedAt ||
+              lastViewportResizeAtMsRef.current > blurStartedAt ||
+              isEditableElement(document.activeElement))
+          ) {
+            return;
+          }
+        }
+
         recordTabOrFocusSwitch(
           document.hidden || document.visibilityState === 'hidden'
             ? 'Cadet switched away from assessment tab or minimized window.'
             : 'Assessment window lost active operating system focus.',
           'Window focus lost. Assessment must remain the frontmost active window.'
         );
-      }, 150);
+      }, verifyDelayMs);
     };
 
     const handleFullscreenChange = () => {
@@ -706,19 +904,63 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
       if (isNowFullscreen) {
         hasEnteredNativeFullscreenRef.current = true;
+        fullscreenTransitionAtMsRef.current = Date.now();
+        clearPendingBlurTimer();
         setIsFullscreen(true);
         setShowFullscreenOverlay(false);
         setFullscreenFallbackNotice(null);
         return;
       }
 
-      // Only enforce fullscreen exit modal & strikes if this device actually entered native fullscreen
-      if (hasEnteredNativeFullscreenRef.current && !examSubmittedRef.current) {
-        setIsFullscreen(false);
-        logViolationRef.current('fullscreen_exit', 'Cadet exited secure full-screen mode.');
-        setShowFullscreenOverlay(true);
-        handleStrikeViolationRef.current('Full-screen mode was terminated. Return to full-screen immediately.');
+      // Only handle fullscreen exit if this device actually entered native fullscreen and exam is still active
+      if (!hasEnteredNativeFullscreenRef.current || examSubmittedRef.current || isSubmittingRef.current) {
+        return;
       }
+
+      const now = Date.now();
+      fullscreenTransitionAtMsRef.current = now;
+      clearPendingBlurTimer();
+
+      // Ignore immediate transition jitter right after launching fullscreen
+      if (now - examStartedAtMsRef.current < 2500) {
+        return;
+      }
+
+      const touchSession = isTouchInteractionActive();
+
+      if (touchSession) {
+        const keyboardTriggered =
+          isEditableElement(document.activeElement) ||
+          now - lastInputFocusAtMsRef.current < 2500 ||
+          now - lastViewportResizeAtMsRef.current < 2500;
+
+        if (keyboardTriggered) {
+          // iPadOS / Android browsers frequently exit native fullscreen automatically when the virtual keyboard opens.
+          // Seamlessly stay in full-viewport immersive mode with zero penalty so the cadet can type uninterrupted.
+          hasEnteredNativeFullscreenRef.current = false;
+          setIsFullscreen(true);
+          setShowFullscreenOverlay(false);
+          return;
+        }
+
+        // On tablets, swiping to scroll near the top/bottom/side edges often exits native fullscreen accidentally
+        // while the exam stays completely visible. Prompt the cadet to resume without issuing a false strike.
+        if (!document.hidden && document.visibilityState !== 'hidden') {
+          setIsFullscreen(false);
+          setShowFullscreenOverlay(true);
+          return;
+        }
+      }
+
+      // Desktop deliberate fullscreen exit (Esc / F11)
+      setIsFullscreen(false);
+      setShowFullscreenOverlay(true);
+      if (now - lastStrikeAtMsRef.current < 1500) {
+        return;
+      }
+      lastTabSwitchAtRef.current = now;
+      logViolationRef.current('fullscreen_exit', 'Cadet exited secure full-screen mode.');
+      handleStrikeViolationRef.current('Full-screen mode was terminated. Return to full-screen immediately.');
     };
 
     document.addEventListener('copy', preventCopyPaste);
@@ -729,13 +971,20 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
+    document.addEventListener('touchstart', markTouchActivity, { passive: true });
+    document.addEventListener('touchmove', markTouchActivity, { passive: true });
+    document.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    document.addEventListener('focusin', handleFocusIn);
+    window.visualViewport?.addEventListener('resize', handleVisualViewportResize);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
     document.addEventListener('mozfullscreenchange', handleFullscreenChange);
     document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 
     return () => {
-      if (blurCheckTimer) clearTimeout(blurCheckTimer);
+      clearPendingBlurTimer();
+      if (hiddenCheckTimer) clearTimeout(hiddenCheckTimer);
       document.removeEventListener('copy', preventCopyPaste);
       document.removeEventListener('cut', preventCopyPaste);
       document.removeEventListener('paste', preventCopyPaste);
@@ -744,6 +993,12 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
+      document.removeEventListener('touchstart', markTouchActivity);
+      document.removeEventListener('touchmove', markTouchActivity);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('focusin', handleFocusIn);
+      window.visualViewport?.removeEventListener('resize', handleVisualViewportResize);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
       document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
@@ -767,6 +1022,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const handleStrikeViolation = (message: string) => {
     if (isSubmittingRef.current || examSubmittedRef.current) return;
 
+    lastStrikeAtMsRef.current = Date.now();
     violationCountRef.current += 1;
     const nextCount = violationCountRef.current;
     setViolationCount(nextCount);
@@ -803,7 +1059,11 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     if (nextCount >= threshold) {
       // Enforce automatic submission immediately
-      triggerAutoSubmissionRef.current(nextCount, `Lockdown violation threshold reached (${nextCount} of ${threshold} strikes logged).`);
+      triggerAutoSubmissionRef.current(
+        nextCount,
+        `Lockdown violation threshold reached (${nextCount} of ${threshold} strikes logged).`,
+        true
+      );
     } else {
       setActiveWarningModal(
         `LOCKDOWN VIOLATION (Strike ${nextCount} of ${threshold}): ${message}\nRepeated violations will trigger automatic test termination.`
@@ -812,23 +1072,27 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   };
   handleStrikeViolationRef.current = handleStrikeViolation;
 
-  // Countdown timer effect
+  // Countdown timer effect (pure state tick; expiration handled cleanly outside state updater)
   useEffect(() => {
     if (!examStarted || examSubmitted) return;
 
     const timer = setInterval(() => {
-      setTimeRemainingSeconds(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          triggerAutoSubmission(violationCountRef.current, 'Time limit expired.');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeRemainingSeconds(prev => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(timer);
   }, [examStarted, examSubmitted]);
+
+  // Trigger normal (non-violation) auto-submission when countdown reaches zero
+  useEffect(() => {
+    if (examStarted && !examSubmitted && timeRemainingSeconds <= 0 && !isSubmittingRef.current) {
+      triggerAutoSubmissionRef.current(
+        violationCountRef.current,
+        'Time limit expired. Submitting your recorded answers automatically.',
+        false
+      );
+    }
+  }, [examStarted, examSubmitted, timeRemainingSeconds]);
 
   // Request Fullscreen synchronously inside the user gesture (critical for iPadOS Safari & Android tablets)
   const triggerNativeFullscreenSync = (): Promise<boolean> => {
@@ -903,11 +1167,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   };
 
   const enterFullscreen = async () => {
+    fullscreenTransitionAtMsRef.current = Date.now();
     const enteredNative = await triggerNativeFullscreenSync();
     const isNowNative = enteredNative || Boolean(getFullscreenElement());
 
     if (isNowNative) {
       hasEnteredNativeFullscreenRef.current = true;
+      fullscreenTransitionAtMsRef.current = Date.now();
       setIsNativeFullscreen(true);
       setIsFullscreen(true);
       setShowFullscreenOverlay(false);
@@ -917,6 +1183,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     // Fallback: Engage full-viewport immersive lockdown mode for tablets/browsers
     // that restrict native OS Fullscreen API (e.g., Chrome/Edge on iPadOS, QR in-app WebViews)
+    hasEnteredNativeFullscreenRef.current = false;
     setIsNativeFullscreen(false);
     setIsFullscreen(true);
     setShowFullscreenOverlay(false);
@@ -958,6 +1225,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
     // Invoke native fullscreen FIRST synchronously within the tap/click gesture before any state/async work
     hasEnteredNativeFullscreenRef.current = false;
+    examStartedAtMsRef.current = Date.now();
+    fullscreenTransitionAtMsRef.current = Date.now();
     const fullscreenPromise = enterFullscreen();
 
     setLaunchValidationError(null);
@@ -966,11 +1235,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     violationCountRef.current = initialViolationCount;
     violationLogRef.current = initialViolationLog;
     lastTabSwitchAtRef.current = 0;
+    lastStrikeAtMsRef.current = 0;
     isSubmittingRef.current = false;
     setViolationCount(initialViolationCount);
     setViolationLog(initialViolationLog);
 
     await fullscreenPromise;
+    examStartedAtMsRef.current = Date.now();
     const startedIso = new Date().toISOString();
     startTimeRef.current = startedIso;
     setInstructorWarningBanner(null);
@@ -1044,27 +1315,32 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     }));
   };
 
-  // Final Assessment Submission
-  const handleSubmitAssessment = async (forcedStatus?: 'auto_submitted_violation', explicitStrikes?: number) => {
-    if (!test || isSubmittingRef.current) return;
+  // Final Assessment Submission (reads latest refs so timer/proctor auto-submit never drops answers)
+  const handleSubmitAssessment = async (forcedStatus?: 'completed' | 'auto_submitted_violation', explicitStrikes?: number) => {
+    const activeTest = testRef.current;
+    if (!activeTest || isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
 
+    const latestResponses = { ...responsesRef.current };
+    const latestCadetName = cadetNameRef.current;
+    const latestCadetId = cadetIdRef.current;
+    const latestSection = sectionRef.current;
     const currentStrikes = explicitStrikes !== undefined ? explicitStrikes : violationCountRef.current;
-    const threshold = test.lockdownStrictness === 'moderate' ? 5 : test.lockdownStrictness === 'relaxed' ? 99 : 3;
+    const threshold = activeTest.lockdownStrictness === 'moderate' ? 5 : activeTest.lockdownStrictness === 'relaxed' ? 99 : 3;
     const finalStatus = forcedStatus || (currentStrikes >= threshold ? 'auto_submitted_violation' : 'completed');
 
     const subPayload: Partial<CadetSubmission> = {
-      testId: test.id,
-      instructorId: test.instructorId,
-      cadetName,
-      cadetId,
-      section,
+      testId: activeTest.id,
+      instructorId: activeTest.instructorId,
+      cadetName: latestCadetName,
+      cadetId: latestCadetId,
+      section: latestSection,
       startedAt: startTimeRef.current || new Date().toISOString(),
       status: finalStatus,
       violationCount: currentStrikes,
       violationLog: [...violationLogRef.current],
-      responses
+      responses: latestResponses
     };
 
     try {
@@ -1075,17 +1351,17 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         // Fallback local submission object so cadet is never locked or stuck
         const fallbackSub: CadetSubmission = {
           id: `sub-${Date.now().toString(36)}`,
-          testId: test.id,
-          instructorId: test.instructorId,
-          cadetName,
-          cadetId,
-          section,
+          testId: activeTest.id,
+          instructorId: activeTest.instructorId,
+          cadetName: latestCadetName,
+          cadetId: latestCadetId,
+          section: latestSection,
           startedAt: startTimeRef.current || new Date().toISOString(),
           submittedAt: new Date().toISOString(),
           status: finalStatus,
           violationCount: currentStrikes,
           violationLog: [...violationLogRef.current],
-          responses,
+          responses: latestResponses,
           mcqScore: 0,
           identificationScore: 0,
           identificationScores: {},
@@ -1094,7 +1370,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
           essayFeedback: {},
           isGradingComplete: false,
           totalScore: 0,
-          maxScore: test.totalPoints,
+          maxScore: activeTest.totalPoints,
           percentage: 0,
           passed: false
         };
@@ -1104,14 +1380,12 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       setShowSubmitConfirmModal(false);
       setActiveWarningModal(null);
       setShowFullscreenOverlay(false);
-      
-      if (test) {
-        localStorage.removeItem(`cadet_exam_progress_${test.id}`);
-        setHasSavedProgress(false);
-      }
+
+      localStorage.removeItem(`cadet_exam_progress_${activeTest.id}`);
+      setHasSavedProgress(false);
 
       if (proctorSessionIdRef.current) {
-        const answered = Object.keys(responsesRef.current).filter(k => (responsesRef.current[k] || '').trim().length > 0).length;
+        const answered = Object.keys(latestResponses).filter(k => (latestResponses[k] || '').trim().length > 0).length;
         const activeClient = proctorClientRef.current;
         activeClient?.sendSubmit({
           sessionId: proctorSessionIdRef.current,
@@ -1146,17 +1420,17 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
       console.error('Submission processing error:', err);
       const fallbackSub: CadetSubmission = {
         id: `sub-${Date.now().toString(36)}`,
-        testId: test.id,
-        instructorId: test.instructorId,
-        cadetName,
-        cadetId,
-        section,
+        testId: activeTest.id,
+        instructorId: activeTest.instructorId,
+        cadetName: latestCadetName,
+        cadetId: latestCadetId,
+        section: latestSection,
         startedAt: startTimeRef.current || new Date().toISOString(),
         submittedAt: new Date().toISOString(),
         status: finalStatus,
         violationCount: currentStrikes,
         violationLog: [...violationLogRef.current],
-        responses,
+        responses: latestResponses,
         mcqScore: 0,
         identificationScore: 0,
         identificationScores: {},
@@ -1165,7 +1439,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
         essayFeedback: {},
         isGradingComplete: false,
         totalScore: 0,
-        maxScore: test.totalPoints,
+        maxScore: activeTest.totalPoints,
         percentage: 0,
         passed: false
       };
@@ -1179,14 +1453,18 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
     }
   };
 
-  const triggerAutoSubmission = (strikes: number, reason?: string) => {
-    if (isSubmittingRef.current || examSubmitted) return;
-    const desc = reason || `Lockdown violation threshold reached (${strikes} strikes logged).`;
+  const triggerAutoSubmission = (strikes: number, reason?: string, isViolationTermination: boolean = true) => {
+    if (isSubmittingRef.current || examSubmittedRef.current) return;
+    const desc =
+      reason ||
+      (isViolationTermination
+        ? `Lockdown violation threshold reached (${strikes} strikes logged).`
+        : 'Time limit expired. Submitting assessment.');
     setAutoSubmittingReason(desc);
     setActiveWarningModal(null);
     setShowFullscreenOverlay(false);
     setShowSubmitConfirmModal(false);
-    handleSubmitAssessment('auto_submitted_violation', strikes);
+    handleSubmitAssessment(isViolationTermination ? 'auto_submitted_violation' : 'completed', strikes);
   };
   triggerAutoSubmissionRef.current = triggerAutoSubmission;
 
@@ -1557,7 +1835,17 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               <ul className="text-xs text-amber-950 space-y-1 list-disc list-inside">
                 <li><strong>Full-Screen Mode:</strong> Entering the assessment locks your screen into dedicated full-screen mode.</li>
                 <li><strong>Prohibited Actions:</strong> Copying, pasting, cutting, and right-click context menus are completely blocked.</li>
-                <li><strong>Focus Lost / Tab Switch:</strong> Navigating away from this window triggers an infraction strike. <strong>{test.lockdownStrictness === 'strict' ? '3 strikes' : '5 strikes'}</strong> will trigger instant automatic submission.</li>
+                <li>
+                  <strong>Focus Lost / Tab Switch:</strong> Navigating away from this window triggers an infraction strike.{' '}
+                  <strong>
+                    {test.lockdownStrictness === 'strict'
+                      ? '3 strikes'
+                      : test.lockdownStrictness === 'moderate'
+                        ? '5 strikes'
+                        : 'All incidents are logged for instructor review'}
+                  </strong>
+                  {test.lockdownStrictness !== 'relaxed' ? ' will trigger instant automatic submission.' : '.'}
+                </li>
               </ul>
             </div>
 
@@ -1795,10 +2083,13 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
   const currentQuestion = activeQuestions[currentQuestionIndex] || activeQuestions[0];
   const isLastQuestion = currentQuestionIndex === activeQuestions.length - 1;
   const answeredCount = Object.keys(responses).filter(k => (responses[k] || '').trim().length > 0).length;
-  const progressPercent = Math.round((answeredCount / activeQuestions.length) * 100);
+  const progressPercent = activeQuestions.length > 0 ? Math.round((answeredCount / activeQuestions.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-40 h-[100dvh] w-screen overflow-y-auto overscroll-none bg-slate-50 text-slate-900 select-none pb-12">
+    <div
+      ref={examContainerRef}
+      className="fixed inset-0 z-40 h-[100dvh] w-screen overflow-y-auto overscroll-none bg-slate-50 text-slate-900 select-none [-webkit-touch-callout:none] pb-12"
+    >
       {/* Live Proctor Warning Banner from Instructor */}
       {instructorWarningBanner && (
         <div className="bg-rose-600 text-white px-4 py-3 border-b-2 border-rose-800 sticky top-0 z-50 shadow-md">
@@ -1815,7 +2106,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <button
               type="button"
               onClick={() => setInstructorWarningBanner(null)}
-              className="px-3 py-1.5 bg-white text-rose-700 hover:bg-rose-50 rounded text-xs font-mono font-bold uppercase tracking-wider shrink-0 cursor-pointer"
+              className="px-3 py-1.5 bg-white text-rose-700 hover:bg-rose-50 rounded text-xs font-mono font-bold uppercase tracking-wider shrink-0 cursor-pointer touch-manipulation"
             >
               Acknowledge
             </button>
@@ -1844,7 +2135,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               <button
                 type="button"
                 onClick={() => { void enterFullscreen(); }}
-                className="px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-500 transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-500 transition-colors cursor-pointer touch-manipulation"
                 title="Engage full-screen mode"
               >
                 <Maximize className="w-3.5 h-3.5" />
@@ -1878,8 +2169,9 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
             {/* Submit Early Button */}
             <button
+              type="button"
               onClick={() => setShowSubmitConfirmModal(true)}
-              className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer"
+              className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
             >
               Finish & Submit
             </button>
@@ -1898,7 +2190,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <button
               type="button"
               onClick={() => setFullscreenFallbackNotice(null)}
-              className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer shrink-0"
+              className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer shrink-0 touch-manipulation"
               aria-label="Dismiss fullscreen notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -1926,7 +2218,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-200 mb-6">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-1 rounded bg-slate-900 text-white font-mono font-bold text-xs">
-                      Question {currentQuestionIndex + 1} of {test.questions.length}
+                      Question {currentQuestionIndex + 1} of {activeQuestions.length}
                     </span>
                   </div>
 
@@ -1934,7 +2226,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleFlag(currentQuestion.id)}
-                      className={`flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded border transition-colors ${
+                      className={`flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded border transition-colors touch-manipulation cursor-pointer ${
                         flaggedQuestions[currentQuestion.id]
                           ? 'bg-amber-100 text-amber-900 border-amber-300'
                           : 'text-slate-500 hover:bg-slate-50 border-slate-200'
@@ -1958,7 +2250,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
 
                 {/* 1. MCQ Radio Selection */}
                 {currentQuestion.format === 'mcq' && currentQuestion.options && (
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5" role="radiogroup" aria-label="Answer choices">
                     {(test.shuffleChoices && choiceOrders[currentQuestion.id]?.length === currentQuestion.options.length
                       ? choiceOrders[currentQuestion.id]
                       : currentQuestion.options.map((_, i) => i)
@@ -1969,13 +2261,16 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       const isSelected = responses[currentQuestion.id] === canonicalLetter;
 
                       return (
-                        <div
+                        <button
                           key={origIdx}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
                           onClick={() => handleRecordAnswer(currentQuestion.id, canonicalLetter)}
-                          className={`p-3.5 rounded border text-sm flex items-center gap-3 cursor-pointer transition-all ${
+                          className={`w-full text-left p-3.5 rounded border text-sm flex items-center gap-3 cursor-pointer transition-all touch-manipulation ${
                             isSelected
                               ? 'bg-blue-50/70 border-blue-500 text-slate-900 font-medium'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 active:bg-slate-100'
                           }`}
                         >
                           <div className={`w-6 h-6 rounded flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors ${
@@ -1986,7 +2281,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                           <span className="leading-snug">
                             <MathRenderer text={opt} inline />
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -2003,7 +2298,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
                       placeholder="Type regulatory doctrine, terminology, or keyword..."
-                      className="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                      className="w-full text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 select-text [-webkit-touch-callout:default]"
                     />
                     <p className="text-[11px] text-slate-400 font-mono">
                       Answer is evaluated case-insensitively against authorized assessment keys.
@@ -2025,7 +2320,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       value={responses[currentQuestion.id] || ''}
                       onChange={(e) => handleRecordAnswer(currentQuestion.id, e.target.value)}
                       placeholder="Compose your structured operational reasoning. Address statutory regulations, contingency procedures, and command decision matrices..."
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded p-4 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed font-normal"
+                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded p-4 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 leading-relaxed font-normal select-text [-webkit-touch-callout:default]"
                     />
                     {currentQuestion.rubrics && currentQuestion.rubrics.length > 0 && (
                       <div className="p-3 bg-blue-50/50 rounded border border-blue-200 text-xs text-slate-700">
@@ -2049,7 +2344,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                   type="button"
                   disabled={currentQuestionIndex === 0}
                   onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
-                  className="px-4 py-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous Item</span>
@@ -2059,7 +2354,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSubmitConfirmModal(true)}
-                    className="px-6 py-2 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                    className="px-6 py-2 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors cursor-pointer touch-manipulation"
                   >
                     <span>Final Review & Submit</span>
                     <Send className="w-4 h-4" />
@@ -2067,8 +2362,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setCurrentQuestionIndex(prev => Math.min(test.questions.length - 1, prev + 1))}
-                    className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                    onClick={() => setCurrentQuestionIndex(prev => Math.min(activeQuestions.length - 1, prev + 1))}
+                    className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer touch-manipulation"
                   >
                     <span>Next Item</span>
                     <ChevronRight className="w-4 h-4" />
@@ -2115,7 +2410,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                       key={q.id}
                       type="button"
                       onClick={() => setCurrentQuestionIndex(idx)}
-                      className={`h-9 rounded text-xs font-mono border flex items-center justify-center transition-all cursor-pointer ${cellStyle}`}
+                      className={`h-9 rounded text-xs font-mono border flex items-center justify-center transition-all cursor-pointer touch-manipulation ${cellStyle}`}
                     >
                       {idx + 1}
                     </button>
@@ -2200,7 +2495,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <button
               type="button"
               onClick={() => setActiveWarningModal(null)}
-              className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer"
+              className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer touch-manipulation"
             >
               I Acknowledge & Return to Assessment
             </button>
@@ -2224,8 +2519,8 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={enterFullscreen}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                onClick={() => { void enterFullscreen(); }}
+                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation"
               >
                 <Maximize className="w-4 h-4" />
                 <span>Resume Full-Screen Examination</span>
@@ -2233,12 +2528,15 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  hasEnteredNativeFullscreenRef.current = false;
+                  fullscreenTransitionAtMsRef.current = Date.now();
+                  setIsNativeFullscreen(false);
                   setIsFullscreen(true);
                   setShowFullscreenOverlay(false);
                 }}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[11px] font-bold uppercase tracking-wider rounded transition-colors cursor-pointer"
+                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[11px] font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
               >
-                Continue on Tablet / iPad
+                Continue in Immersive Tablet Mode
               </button>
             </div>
           </div>
@@ -2254,7 +2552,11 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
             </div>
             <div className="space-y-1">
               <h3 className="text-base font-bold text-slate-900">
-                {autoSubmittingReason ? 'Lockdown Enforcement Activated' : 'Securing Assessment Submission'}
+                {autoSubmittingReason
+                  ? autoSubmittingReason.toLowerCase().includes('time limit')
+                    ? 'Time Limit Reached — Auto-Submitting'
+                    : 'Lockdown Enforcement Activated'
+                  : 'Securing Assessment Submission'}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed font-mono">
                 {autoSubmittingReason || 'Transmitting and encrypting your examination responses with the institutional server...'}
@@ -2313,7 +2615,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(false)}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer"
+                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-mono font-bold uppercase tracking-wider rounded transition-colors cursor-pointer touch-manipulation"
               >
                 Return to Questions
               </button>
@@ -2321,7 +2623,7 @@ export const AssessmentPortal: React.FC<AssessmentPortalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleSubmitAssessment()}
-                className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider rounded shadow-xs transition-colors cursor-pointer touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? 'Submitting...' : 'Confirm & Submit'}
               </button>

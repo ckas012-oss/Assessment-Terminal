@@ -9,6 +9,7 @@ import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { AssessmentTest, CadetSubmission, DistributionMatrix, Question, BloomsLevel, QuestionFormat, ViolationRecord, LiveProctorSession, LiveViolationAlert, sortQuestionsByExamType } from "./src/types";
 import { matchesTestIdentifier, normalizeAccessCodeInput } from "./src/utils/url";
 import { sampleTests, sampleSubmissions } from "./src/data/sampleTests";
+import { registerAuthAndAdminRoutes } from "./server/authStore";
 
 import fs from "fs";
 import { initializeApp } from "firebase/app";
@@ -506,111 +507,8 @@ const app = express();
     }
   });
 
-  // In-memory corporate user database
-  const registeredUsers = new Map<string, { corporateAccount: string; password: string; name: string; rank: string; department: string }>();
-
-  // Prepopulate standard demo corporate user
-  registeredUsers.set("instructor@samson.edu.ph", {
-    corporateAccount: "instructor@samson.edu.ph",
-    password: "cadeteval2026",
-    name: "Capt. E. V. Ramirez, MM",
-    rank: "Master Mariner / Senior Instructor",
-    department: "Department of Maritime Studies & Training"
-  });
-
-  // Corporate User Sign Up
-  app.post("/api/auth/signup", (req, res) => {
-    const { corporateAccount, password } = req.body;
-    if (!corporateAccount || !password) {
-      return res.status(400).json({ error: "Corporate account identifier and password are required" });
-    }
-
-    const cleanAccount = String(corporateAccount).trim();
-    if (cleanAccount.length < 3) {
-      return res.status(400).json({ error: "Corporate account identifier must be at least 3 characters" });
-    }
-    if (String(password).length < 4) {
-      return res.status(400).json({ error: "Password must be at least 4 characters" });
-    }
-
-    const accountPart = cleanAccount.includes('@') ? cleanAccount.split('@')[0] : cleanAccount;
-    const formattedName = accountPart
-      .replace(/[._-]/g, ' ')
-      .replace(/\b\w/g, (c: string) => c.toUpperCase());
-
-    const userProfile = {
-      corporateAccount: cleanAccount,
-      password: String(password),
-      name: formattedName || "Corporate Evaluator",
-      rank: "Faculty Officer / Assessment Author",
-      department: "Department of Academic Evaluation"
-    };
-
-    registeredUsers.set(cleanAccount.toLowerCase(), userProfile);
-    console.log(`[Auth] Registered new corporate user: ${cleanAccount}`);
-
-    return res.json({
-      success: true,
-      instructor: {
-        email: cleanAccount,
-        name: userProfile.name,
-        rank: userProfile.rank,
-        department: userProfile.department
-      }
-    });
-  });
-
-  // Instructor / Corporate Authentication
-  app.post("/api/auth/login", (req, res) => {
-    const { email, corporateAccount, password } = req.body;
-    const accountInput = String(corporateAccount || email || '').trim();
-
-    if (!accountInput || !password) {
-      return res.status(400).json({ error: "Corporate account and password are required" });
-    }
-
-    // Check registered corporate users
-    const matched = registeredUsers.get(accountInput.toLowerCase());
-    if (matched) {
-      if (matched.password === String(password)) {
-        return res.json({
-          success: true,
-          instructor: {
-            email: matched.corporateAccount,
-            name: matched.name,
-            rank: matched.rank,
-            department: matched.department
-          }
-        });
-      } else {
-        return res.status(401).json({ error: "Incorrect password for this corporate account." });
-      }
-    }
-
-    // Demo instructor authentication
-    if (password === "cadeteval2026" || password === "admin123" || accountInput.includes("samson.edu.ph") || accountInput.includes("maap.edu.ph") || accountInput.includes("instructor")) {
-      return res.json({
-        success: true,
-        instructor: {
-          email: accountInput,
-          name: accountInput.split("@")[0].replace(".", " ").toUpperCase(),
-          rank: "Instructor / Master Mariner",
-          department: "Department of Maritime Studies & Training"
-        }
-      });
-    }
-
-    // Allow general login for evaluation
-    return res.json({
-      success: true,
-      instructor: {
-        email: accountInput,
-        name: accountInput.split("@")[0].replace(".", " ").toUpperCase(),
-        rank: "Faculty Officer",
-        department: "Department of Academic Assessment"
-      }
-    });
-  });
+  // Hardened Authentication, Instructor Approval, Forgot Password & Admin Console Routes
+  registerAuthAndAdminRoutes(app);
 
   // Generate Questions via Gemini API aligned with Bloom's Taxonomy
   app.post("/api/generate-test", async (req, res) => {
