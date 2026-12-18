@@ -22,12 +22,13 @@ import type {
   AdminInviteCode,
   PasswordResetRequest,
   UserAccount,
-} from "../src/types";
+} from "../src/types.js";
 import {
   getServerDb,
   getWritableDataDir,
+  isServerlessRuntime,
   sanitizeForFirestore,
-} from "./firebaseServer";
+} from "./firebaseServer.js";
 
 interface StoredAccount {
   id: string;
@@ -309,7 +310,12 @@ async function saveAccountToFirestore(account: StoredAccount): Promise<void> {
   persistLocalAuthStore();
 
   const db = getServerDb();
-  if (!db) return;
+  if (!db) {
+    if (isServerlessRuntime()) {
+      throw new Error("Cloud Firestore is not connected in this serverless environment.");
+    }
+    return;
+  }
   await setDoc(doc(db, ACCOUNTS_COLLECTION, account.id), sanitizeForFirestore(account));
 }
 

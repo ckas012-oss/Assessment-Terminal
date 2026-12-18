@@ -4,8 +4,8 @@ import express from "express";
 import path from "path";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer as createViteServer } from "vite";
-import type { LiveProctorSession } from "./src/types";
-import { createApiApp, matchesInstructorScope } from "./server/apiApp";
+import type { LiveProctorSession } from "./src/types.js";
+import { createApiApp, matchesInstructorScope } from "./server/apiApp.js";
 
 async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;

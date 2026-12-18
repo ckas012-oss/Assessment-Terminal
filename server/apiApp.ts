@@ -22,15 +22,15 @@ import {
   LiveProctorSession,
   LiveViolationAlert,
   sortQuestionsByExamType,
-} from "../src/types";
-import { matchesTestIdentifier, normalizeAccessCodeInput } from "../src/utils/url";
-import { sampleTests, sampleSubmissions } from "../src/data/sampleTests";
-import { registerAuthAndAdminRoutes } from "./authStore";
+} from "../src/types.js";
+import { matchesTestIdentifier, normalizeAccessCodeInput } from "../src/utils/url.js";
+import { registerAuthAndAdminRoutes } from "./authStore.js";
 import {
   getServerDb,
+  getServerFirebaseConfig,
   getWritableDataDir,
   sanitizeForFirestore,
-} from "./firebaseServer";
+} from "./firebaseServer.js";
 
 export interface ProctorBroadcaster {
   broadcastToInstructors?: (
@@ -164,11 +164,6 @@ async function deleteTest(id: string): Promise<boolean> {
 
 async function getAllTests(): Promise<AssessmentTest[]> {
   const mergedMap = new Map<string, AssessmentTest>();
-  sampleTests.forEach((t) => {
-    if (!deletedTestIds.has(t.id) && !deletedTestIds.has(t.accessCode)) {
-      mergedMap.set(t.id, t);
-    }
-  });
   testsDatabase.forEach((t, id) => {
     if (!deletedTestIds.has(id) && !deletedTestIds.has(t.id) && !deletedTestIds.has(t.accessCode)) {
       mergedMap.set(id, t);
@@ -248,8 +243,7 @@ async function getTest(id: string): Promise<AssessmentTest | null> {
   const direct = testsDatabase.get(cleanId);
   const foundInMemory =
     (direct && !isDeleted(direct) ? direct : null) ||
-    Array.from(testsDatabase.values()).find((t) => !isDeleted(t) && matchesTestIdentifier(t, cleanId)) ||
-    sampleTests.find((t) => !isDeleted(t) && matchesTestIdentifier(t, cleanId));
+    Array.from(testsDatabase.values()).find((t) => !isDeleted(t) && matchesTestIdentifier(t, cleanId));
 
   if (foundInMemory) {
     return {
@@ -321,7 +315,6 @@ async function saveSubmission(sub: CadetSubmission) {
 
 async function getSubmissionsForTest(testId: string) {
   const mergedMap = new Map<string, CadetSubmission>();
-  sampleSubmissions.forEach((s) => mergedMap.set(s.id, s));
 
   if (testId === "all" || !testId) {
     for (const list of submissionsDatabase.values()) {
@@ -501,9 +494,11 @@ export function createApiApp(broadcaster: ProctorBroadcaster = {}) {
 
   // Health Check
   app.get("/api/health", (_req, res) => {
+    const cfg = getServerFirebaseConfig();
     res.json({
       status: "ok",
       firestoreConnected: Boolean(getServerDb()),
+      hasFirebaseConfig: Boolean(cfg.projectId && cfg.firestoreDatabaseId),
       timestamp: new Date().toISOString(),
     });
   });

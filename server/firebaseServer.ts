@@ -1,9 +1,9 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { fileURLToPath } from "url";
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getFirestore, type Firestore } from "firebase/firestore";
-import firebaseAppletConfig from "../firebase-applet-config.json";
 
 export interface FirebaseAppletConfig {
   projectId?: string;
@@ -17,26 +17,49 @@ export interface FirebaseAppletConfig {
 
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
+let cachedConfig: FirebaseAppletConfig | null = null;
 let initializedAttempted = false;
 let resolvedDataDir: string | null = null;
 
+/**
+ * Loads firebase-applet-config.json safely across:
+ * - Vercel Node.js ESM Serverless Functions (no JSON import attribute needed)
+ * - Local tsx dev server
+ * - Bundled CJS production server (dist/server.cjs)
+ */
 function resolveFirebaseConfig(): FirebaseAppletConfig {
-  const staticCfg = (firebaseAppletConfig || {}) as FirebaseAppletConfig;
-  if (staticCfg.apiKey && staticCfg.projectId && staticCfg.firestoreDatabaseId) {
-    return staticCfg;
-  }
+  if (cachedConfig) return cachedConfig;
 
-  // Fallback for runtimes where config is provided alongside cwd
+  const candidates: string[] = [];
+
   try {
-    const filePath = path.join(process.cwd(), "firebase-applet-config.json");
-    if (fs.existsSync(filePath)) {
-      return JSON.parse(fs.readFileSync(filePath, "utf8")) as FirebaseAppletConfig;
+    if (typeof import.meta !== "undefined" && import.meta.url) {
+      const thisDir = path.dirname(fileURLToPath(import.meta.url));
+      candidates.push(path.resolve(thisDir, "../firebase-applet-config.json"));
+      candidates.push(path.resolve(thisDir, "../../firebase-applet-config.json"));
     }
   } catch {
-    // Ignore read errors on read-only/bundled serverless environments
+    // Expected in CJS bundle where import.meta.url is not a file URL
   }
 
-  return staticCfg;
+  candidates.push(path.join(process.cwd(), "firebase-applet-config.json"));
+  candidates.push(path.resolve(process.cwd(), "..", "firebase-applet-config.json"));
+
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as FirebaseAppletConfig;
+        if (parsed && parsed.projectId && parsed.firestoreDatabaseId) {
+          cachedConfig = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // Try next candidate path
+    }
+  }
+
+  return {};
 }
 
 export function getServerFirebaseConfig(): FirebaseAppletConfig {
