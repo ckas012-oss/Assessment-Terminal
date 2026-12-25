@@ -176,7 +176,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const [editExpTime, setEditExpTime] = useState('');
   const [savingExpiration, setSavingExpiration] = useState(false);
   const [expirationSavedNotice, setExpirationSavedNotice] = useState(false);
-  const [collapsedTopics, setCollapsedTopics] = useState<Record<string, boolean>>({});
+  const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
 
   const buildExpirationIso = (dateStr: string, timeStr: string): string | undefined => {
     const cleanDate = dateStr.trim();
@@ -236,7 +236,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
     }
   };
   const toggleTopicCollapse = (topic: string) => {
-    setCollapsedTopics(prev => ({ ...prev, [topic]: !prev[topic] }));
+    setExpandedTopics(prev => ({ ...prev, [topic]: !prev[topic] }));
   };
 
   // Question Bank State
@@ -2143,10 +2143,10 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                             onClick={() => toggleTopicCollapse(topic)}
                             className="flex items-center gap-2 cursor-pointer text-left focus:outline-none min-w-0"
                           >
-                            {collapsedTopics[topic] ? (
-                              <ChevronRight className="w-4 h-4 text-ocean-500 shrink-0" />
-                            ) : (
+                            {expandedTopics[topic] ? (
                               <ChevronDown className="w-4 h-4 text-ocean-500 shrink-0" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4 text-ocean-500 shrink-0" />
                             )}
                             <h3 className="text-sm font-semibold text-ocean-950 select-none truncate">
                               {topic}
@@ -2195,7 +2195,7 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                     </div>
 
                     {/* Topic Questions List */}
-                    {!collapsedTopics[topic] && (
+                    {expandedTopics[topic] && (
                       <div className="bg-white max-h-[460px] overflow-y-auto divide-y divide-ocean-100 border-t border-ocean-200/80">
                         {questions.length === 0 ? (
                           <p className="text-xs text-slate-400 py-6 text-center">
