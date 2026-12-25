@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React, { useMemo } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';

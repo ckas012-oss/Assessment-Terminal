@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import { Question } from '../types';
 import { convertXmlFormulasToLatex, decodeHtmlEntities } from './mathConverter';
 

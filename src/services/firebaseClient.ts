@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {

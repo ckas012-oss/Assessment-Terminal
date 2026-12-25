@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';

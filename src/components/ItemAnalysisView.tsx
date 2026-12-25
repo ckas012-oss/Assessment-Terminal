@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React, { useState, useMemo } from 'react';
 import { 
   BarChart3, 

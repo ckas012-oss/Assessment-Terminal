@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import "dotenv/config";
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import fs from "fs";

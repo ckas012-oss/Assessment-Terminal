@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React from 'react';
 import { Lock, LogOut, Radio, ShieldAlert } from 'lucide-react';
 import { InstructorSession } from '../types';

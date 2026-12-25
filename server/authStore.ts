@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";

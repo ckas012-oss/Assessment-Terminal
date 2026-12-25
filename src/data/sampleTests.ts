@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import { AssessmentTest, CadetSubmission, DistributionMatrix } from '../types';
 
 export const defaultDistribution: DistributionMatrix = {

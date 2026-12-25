@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import QRCode from 'qrcode';
 import { buildAssessmentPath, getPublicUrl, matchesTestIdentifier, normalizeAccessCodeInput } from '../utils/url';

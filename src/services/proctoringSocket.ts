@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import { LiveProctorSession, LiveViolationAlert, ViolationRecord } from '../types';
 import { proctorFirestoreService, sanitizeFirestoreDocId } from './firebaseClient';
 

@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 /**
  * Robust MathML / Moodle XML Formula & Symbol to LaTeX Converter
  *

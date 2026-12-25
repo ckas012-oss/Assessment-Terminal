@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import type { IncomingMessage, ServerResponse } from "http";
 import { createApiApp } from "../server/apiApp.js";
 

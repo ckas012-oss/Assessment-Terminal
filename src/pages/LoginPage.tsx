@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Eye, EyeOff, AlertCircle, Clock } from 'lucide-react';
 import { assessmentApi } from '../services/api';

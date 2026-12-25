@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 export function getPublicUrl(path: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const cleanOrigin = origin.replace(/\/+$/, '');

@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Paolo Angelo D. Samson. All rights reserved.
+ */
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header, HeaderAppPage } from './components/Header';
 import { InstructorPortal } from './pages/InstructorPortal';
@@ -481,7 +485,9 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
               <span className="font-semibold text-ocean-900">Cadet Evaluation System</span>
               <span className="text-ocean-300">·</span>
-              <span className="text-slate-500">Secure Assessment &amp; Proctoring</span>
+              <span className="text-slate-500">
+                &copy; {new Date().getFullYear()} Paolo Angelo D. Samson. All rights reserved.
+              </span>
             </div>
             {currentPage === 'assessment' || isExamInProgress ? (
               <span className="text-slate-500">
