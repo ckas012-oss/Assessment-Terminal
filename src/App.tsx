@@ -65,6 +65,9 @@ export default function App() {
     if (path.includes('login') || pageParam === 'login') {
       return { page: 'login', testCode: testId };
     }
+    if (path.includes('question-bank') || pageParam === 'question-bank') {
+      return { page: 'question-bank', testCode: testId };
+    }
     if (path.includes('instructor') || pageParam === 'instructor') {
       return { page: 'instructor', testCode: testId };
     }
@@ -291,11 +294,15 @@ export default function App() {
 
     if (session.role === 'admin') {
       const adminDest: AppPage =
-        intendedPage === 'results' || intendedPage === 'instructor' ? intendedPage : 'admin';
+        intendedPage === 'results' || intendedPage === 'instructor' || intendedPage === 'question-bank'
+          ? intendedPage
+          : 'admin';
       navigateTo(adminDest);
     } else {
       const dest: AppPage =
-        intendedPage === 'results' || intendedPage === 'instructor' ? intendedPage : 'instructor';
+        intendedPage === 'results' || intendedPage === 'instructor' || intendedPage === 'question-bank'
+          ? intendedPage
+          : 'instructor';
       navigateTo(dest);
     }
   };
@@ -393,9 +400,11 @@ export default function App() {
             />
           ))}
 
-        {currentPage === 'instructor' &&
+        {(currentPage === 'instructor' || currentPage === 'question-bank') &&
           (instructorSession.isAuthenticated ? (
             <InstructorPortal
+              isQuestionBankPage={currentPage === 'question-bank'}
+              onNavigateToQuestionBank={() => navigateTo('question-bank')}
               onNavigateToAssessment={(testCode) => navigateTo('assessment', testCode)}
               onNavigateToResults={(testId) => navigateTo('results', testId)}
               instructorSession={instructorSession}
@@ -489,49 +498,10 @@ export default function App() {
                 &copy; {new Date().getFullYear()} Paolo Angelo D. Samson. All rights reserved.
               </span>
             </div>
-            {currentPage === 'assessment' || isExamInProgress ? (
+            {currentPage === 'assessment' && (
               <span className="text-slate-500">
                 Proctored examination terminal · Academic integrity protocols active
               </span>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('admin')}
-                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
-                    currentPage === 'admin' ? 'text-ocean-800 font-semibold' : ''
-                  }`}
-                >
-                  Admin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('instructor')}
-                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
-                    currentPage === 'instructor' ? 'text-ocean-800 font-semibold' : ''
-                  }`}
-                >
-                  Instructor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('assessment', activeTestCode)}
-                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
-                    currentPage === 'assessment' ? 'text-ocean-800 font-semibold' : ''
-                  }`}
-                >
-                  Assessment
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('results')}
-                  className={`hover:text-ocean-700 transition-colors cursor-pointer ${
-                    currentPage === 'results' ? 'text-ocean-800 font-semibold' : ''
-                  }`}
-                >
-                  Results
-                </button>
-              </div>
             )}
           </div>
         </footer>

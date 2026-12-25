@@ -15,7 +15,6 @@ import {
   ExternalLink, 
   RefreshCw, 
   ShieldAlert, 
-  Layers, 
   BookOpen, 
   Clock, 
   Percent, 
@@ -34,7 +33,6 @@ import {
   HelpCircle,
   CheckSquare,
   Square,
-  Radio,
   Shuffle,
   Calendar
 } from 'lucide-react';
@@ -48,6 +46,8 @@ import { LatexQuickToolbar } from '../components/LatexQuickToolbar';
 import { LiveMonitoringPanel } from '../components/LiveMonitoringPanel';
 
 interface InstructorPortalProps {
+  isQuestionBankPage?: boolean;
+  onNavigateToQuestionBank?: () => void;
   onNavigateToAssessment: (testIdOrCode: string) => void;
   onNavigateToResults: (testId?: string) => void;
   instructorSession?: InstructorSession | null;
@@ -100,6 +100,8 @@ const BLOOM_DETAILS: Record<BloomsLevel, { label: string; color: string; desc: s
 };
 
 export const InstructorPortal: React.FC<InstructorPortalProps> = ({
+  isQuestionBankPage = false,
+  onNavigateToQuestionBank,
   onNavigateToAssessment,
   onNavigateToResults,
   instructorSession,
@@ -147,17 +149,23 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
   const qrRequestIdRef = useRef<number>(0);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'monitor'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'preview' | 'bank' | 'monitor'>(
+    isQuestionBankPage ? 'bank' : 'create'
+  );
 
   useEffect(() => {
     if (requestedTab) {
       setActiveTab(requestedTab);
       onClearRequestedTab?.();
+      return;
     }
-  }, [requestedTab, onClearRequestedTab]);
+    if (isQuestionBankPage) {
+      setActiveTab('bank');
+    } else {
+      setActiveTab((prev) => (prev === 'bank' ? 'create' : prev));
+    }
+  }, [isQuestionBankPage, requestedTab, onClearRequestedTab]);
 
-  const activeExamineeCount = liveSessions.filter((s) => s.status === 'active' || s.status === 'flagged').length;
-  const unackViolationCount = liveAlerts.filter((a) => !a.acknowledged).length;
   const [generationStepText, setGenerationStepText] = useState('');
   const [maxAttempts, setMaxAttempts] = useState(1);
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
@@ -1012,86 +1020,47 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-ocean-200/80">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ocean-950 [text-wrap:balance]">
-            Instructor portal
+            {isQuestionBankPage ? 'Question bank' : 'Instructor portal'}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Build assessments from your question bank, distribute QR access codes, and monitor live sessions.
+            {isQuestionBankPage
+              ? 'Organize topics, author items with LaTeX formulas, or import from Moodle XML.'
+              : 'Build assessments from your question bank, distribute QR access codes, and monitor live sessions.'}
           </p>
         </div>
 
         {/* Segmented Tab Bar */}
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-ocean-100/80 rounded-xl self-start lg:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('create')}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'create'
-                ? 'bg-white text-ocean-950 shadow-xs'
-                : 'text-ocean-800/75 hover:text-ocean-950'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Quiz Generator</span>
-          </button>
-
-          {generatedTest && (
+        {!isQuestionBankPage && (
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-ocean-100/80 rounded-xl self-start lg:self-auto">
             <button
               type="button"
-              onClick={() => setActiveTab('preview')}
+              onClick={() => setActiveTab('create')}
               className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
-                activeTab === 'preview'
+                activeTab === 'create'
                   ? 'bg-white text-ocean-950 shadow-xs'
                   : 'text-ocean-800/75 hover:text-ocean-950'
               }`}
             >
-              <QrCode className="w-3.5 h-3.5" />
-              <span>Active Quiz & QR</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Quiz Generator</span>
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('bank')}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'bank'
-                ? 'bg-white text-ocean-950 shadow-xs'
-                : 'text-ocean-800/75 hover:text-ocean-950'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Question Bank</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('monitor')}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'monitor'
-                ? 'bg-white text-ocean-950 shadow-xs'
-                : unackViolationCount > 0
-                ? 'text-rose-700 hover:text-rose-800'
-                : 'text-ocean-800/75 hover:text-ocean-950'
-            }`}
-          >
-            <Radio
-              className={`w-3.5 h-3.5 ${
-                unackViolationCount > 0 ? 'text-rose-600' : activeTab === 'monitor' ? 'text-ocean-700' : 'text-ocean-600/70'
-              }`}
-            />
-            <span>Live Monitor</span>
-            {(unackViolationCount > 0 || activeExamineeCount > 0) && (
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-semibold ${
-                  unackViolationCount > 0
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-ocean-200/80 text-ocean-900'
+            {generatedTest && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('preview')}
+                className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer ${
+                  activeTab === 'preview'
+                    ? 'bg-white text-ocean-950 shadow-xs'
+                    : 'text-ocean-800/75 hover:text-ocean-950'
                 }`}
               >
-                {unackViolationCount > 0 ? `${unackViolationCount}` : activeExamineeCount}
-              </span>
+                <QrCode className="w-3.5 h-3.5" />
+                <span>Active Quiz & QR</span>
+              </button>
             )}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Main Views */}
@@ -1139,7 +1108,9 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
                       </p>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('bank')}
+                        onClick={() =>
+                          onNavigateToQuestionBank ? onNavigateToQuestionBank() : setActiveTab('bank')
+                        }
                         className="mt-4 h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />

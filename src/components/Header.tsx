@@ -8,6 +8,7 @@ import { InstructorSession } from '../types';
 
 export type HeaderAppPage =
   | 'instructor'
+  | 'question-bank'
   | 'assessment'
   | 'results'
   | 'login'
@@ -114,6 +115,18 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 Instructor
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('question-bank')}
+                className={`h-9 px-3 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  currentPage === 'question-bank'
+                    ? 'bg-ocean-800 text-white'
+                    : 'text-ocean-200 hover:text-white hover:bg-ocean-800/60'
+                }`}
+              >
+                Question Bank
               </button>
 
               <button
@@ -257,6 +270,15 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             Instructor
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('question-bank')}
+            className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap ${
+              currentPage === 'question-bank' ? 'bg-ocean-800 text-white' : 'text-ocean-200'
+            }`}
+          >
+            Question Bank
           </button>
           <button
             type="button"
