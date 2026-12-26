@@ -7,12 +7,26 @@ import http from "http";
 import express from "express";
 import path from "path";
 import { WebSocketServer, WebSocket } from "ws";
-import { createServer as createViteServer } from "vite";
+import { createServer as createViteServer, type ViteDevServer } from "vite";
 import type { LiveProctorSession } from "./src/types.js";
 import { createApiApp, matchesInstructorScope } from "./server/apiApp.js";
 
+function parseCliArg(flag: string): string | undefined {
+  const idx = process.argv.indexOf(flag);
+  if (idx !== -1 && idx + 1 < process.argv.length) {
+    return process.argv[idx + 1];
+  }
+  return undefined;
+}
+
+process.on("unhandledRejection", (reason) => {
+  console.warn("[Server] Unhandled promise rejection:", reason);
+});
+
 async function startServer() {
-  const PORT = Number(process.env.PORT) || 3000;
+  const cliPort = Number(parseCliArg("--port"));
+  const PORT = (Number.isFinite(cliPort) && cliPort > 0 ? cliPort : 0) || Number(process.env.PORT) || 3000;
+  const HOST = parseCliArg("--host") || process.env.HOST || "0.0.0.0";
 
   const instructorClients = new Map<WebSocket, { instructorId?: string }>();
   const cadetSocketToSession = new Map<WebSocket, string>();
@@ -46,13 +60,21 @@ async function startServer() {
     sendToCadet,
   });
 
+  const httpServer = http.createServer(app);
+  let viteServer: ViteDevServer | null = null;
+
   // Vite middleware for development vs static serve for production
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
+    const disableHmr = process.env.DISABLE_HMR === "true";
+    viteServer = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: disableHmr ? false : { server: httpServer },
+        ...(disableHmr ? { ws: false } : {}),
+      },
       appType: "spa",
     });
-    app.use(vite.middlewares);
+    app.use(viteServer.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
@@ -61,7 +83,6 @@ async function startServer() {
     });
   }
 
-  const httpServer = http.createServer(app);
   const wss = new WebSocketServer({ server: httpServer, path: "/ws/proctoring" });
 
   wss.on("connection", (ws: WebSocket) => {
@@ -121,11 +142,23 @@ async function startServer() {
     });
   });
 
-  httpServer.listen(PORT, "0.0.0.0", () => {
+  const shutdown = () => {
+    wss.close();
+    viteServer?.close().catch(() => {});
+    httpServer.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+
+  httpServer.listen(PORT, HOST, () => {
     console.log(
-      `Educational Assessment System running on http://0.0.0.0:${PORT} (WebSocket proctoring at /ws/proctoring)`
+      `Educational Assessment System running on http://${HOST}:${PORT} (WebSocket proctoring at /ws/proctoring)`
     );
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error("[Server] Fatal startup error:", err);
+  process.exit(1);
+});

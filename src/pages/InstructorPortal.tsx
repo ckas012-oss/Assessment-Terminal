@@ -2004,38 +2004,27 @@ export const InstructorPortal: React.FC<InstructorPortalProps> = ({
               </div>
             )}
 
-            {/* Question Bank Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-ocean-100 mb-6">
-              <div>
-                <h2 className="text-lg font-semibold text-ocean-950 tracking-tight">
-                  Question bank
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Organize topics, author items with LaTeX formulas, or import from Moodle XML.
-                </p>
-              </div>
+            {/* Question Bank Actions */}
+            <div className="flex flex-wrap items-center justify-end gap-2 pb-5 border-b border-ocean-100 mb-6">
+              <button
+                type="button"
+                onClick={() => setIsAddingTopic(true)}
+                className="h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add topic</span>
+              </button>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddingTopic(true)}
-                  className="h-10 px-4 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add topic</span>
-                </button>
-
-                <label className="cursor-pointer h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium rounded-lg transition-colors border border-ocean-200 inline-flex items-center gap-1.5">
-                  <UploadCloud className="w-4 h-4 text-ocean-600" />
-                  <span>Import Moodle XML</span>
-                  <input
-                    type="file"
-                    accept=".xml"
-                    className="hidden"
-                    onChange={handleImportMoodleXML}
-                  />
-                </label>
-              </div>
+              <label className="cursor-pointer h-10 px-4 bg-white hover:bg-ocean-50 text-ocean-900 text-sm font-medium rounded-lg transition-colors border border-ocean-200 inline-flex items-center gap-1.5">
+                <UploadCloud className="w-4 h-4 text-ocean-600" />
+                <span>Import Moodle XML</span>
+                <input
+                  type="file"
+                  accept=".xml"
+                  className="hidden"
+                  onChange={handleImportMoodleXML}
+                />
+              </label>
             </div>
 
             {/* Drag & Drop Dropzone */}
